@@ -7,6 +7,7 @@ import { isVersionConflict } from '../types/daywise'
 
 type Props = {
   task: DaywiseTask | null
+  initialPlannedDate?: string
   lists: DaywiseList[]
   onClose: () => void
   onSave: (draft: TaskDraft) => Promise<void>
@@ -14,8 +15,11 @@ type Props = {
   onReload: () => Promise<void>
 }
 
-export default function TaskEditor({ task, lists, onClose, onSave, onDelete, onReload }: Props) {
-  const original = useMemo(() => taskToDraft(task), [task])
+export default function TaskEditor({ task, initialPlannedDate, lists, onClose, onSave, onDelete, onReload }: Props) {
+  const original = useMemo(() => {
+    const draft = taskToDraft(task)
+    return task ? draft : { ...draft, planned_date: initialPlannedDate ?? '' }
+  }, [task, initialPlannedDate])
   const [draft, setDraft] = useState<TaskDraft>(original)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

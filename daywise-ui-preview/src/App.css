@@ -9,3 +9,69 @@
 @media(max-width:950px){.dashboard-grid{grid-template-columns:1fr}.dashboard-aside{display:grid;grid-template-columns:1fr 1fr}.aside-quote{display:none}.workspace-chip{display:none}.sidebar{width:205px;min-width:205px}.table-list-name{display:none}.task-table-header,.task-table-row{grid-template-columns:minmax(150px,2.5fr) 75px 78px 78px 70px}.task-table-header span:nth-child(2){display:none}}
 @media(max-width:767px){.app-shell{display:block;padding-bottom:68px}.sidebar{position:fixed;top:0;left:0;height:100dvh;transform:translateX(-105%);transition:transform .2s;width:270px;z-index:31;box-shadow:10px 0 25px rgba(25,35,50,.1)}.sidebar.mobile-open{transform:translateX(0)}.mobile-menu-shade{display:block;border:0;background:rgba(16,25,42,.3);position:fixed;inset:0;z-index:30}.topbar{height:58px;min-height:58px;padding:0 16px}.topbar-date{font-size:12px;gap:8px}.topbar-right{gap:10px}.mobile-menu-button{display:grid}.topbar-add{display:none}.signout-button{display:none}.main-view{padding:23px 16px 55px}.page-stack{gap:20px}.page-title-row{align-items:flex-start}.page-title-row h1{font-size:25px}.page-subtitle{font-size:12px;line-height:1.5}.title-action .btn{padding:9px 10px;font-size:10px}.progress-card{padding:20px;flex-direction:column;align-items:stretch;gap:18px}.progress-right{width:100%;max-width:none}.progress-big{font-size:37px}.progress-stats{justify-content:space-between;gap:10px}.dashboard-grid{grid-template-columns:1fr}.dashboard-aside{display:grid;grid-template-columns:1fr}.aside-quote{display:none}.section-heading h2{font-size:15px}.task-card-meta{gap:5px 9px}.task-card-actions .btn{font-size:10px;padding:7px}.view-tabs{align-self:flex-start;margin-top:-2px}.toolbar{padding:10px}.toolbar-search{flex-basis:100%}.toolbar-select{flex:1}.toolbar-select select{width:100%}.task-pills{flex-wrap:nowrap;overflow-x:auto;padding:0 0 5px}.task-pills button{flex-shrink:0}.task-table-header{display:none}.task-table-row{grid-template-columns:1fr auto;gap:8px 15px;position:relative;padding:13px 14px;min-height:75px}.task-name-cell{grid-column:1/-1}.task-table-row>div:nth-child(3){grid-column:1}.task-table-row>div:nth-child(4),.task-table-row>div:nth-child(5){display:none}.task-table-row .table-actions{grid-column:2;grid-row:2}.table-footer span:last-child{display:none}.task-card{gap:9px}.bottom-nav{position:fixed;display:flex;justify-content:space-around;align-items:center;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--border);height:67px;padding-bottom:env(safe-area-inset-bottom)}.bottom-nav button{display:flex;flex-direction:column;gap:3px;align-items:center;border:0;background:transparent;color:#8791a0;font-size:10px;min-width:50px}.bottom-nav button.active{color:var(--accent);font-weight:730}.bottom-add{height:29px;width:29px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;margin-top:-2px}.task-editor{width:100%;height:100dvh}.editor-header{padding:19px 18px 16px}.editor-form{padding:18px 18px 0;gap:17px}.editor-footer{padding-bottom:max(17px,env(safe-area-inset-bottom))}.confirm-dialog{padding:22px}.table-list-name{display:none}}
 @media(max-width:370px){.topbar-date{font-size:10px}.avatar{width:29px;height:29px}.page-title-row h1{font-size:23px}.title-action .btn{font-size:0;gap:0}.title-action .btn svg{width:18px;height:18px}.editor-two-cols{gap:8px}.footer-right{gap:5px}.btn{padding:10px 12px}}
+
+/* Milestone 13: Planner — uses the existing Daywise design tokens. */
+.planner-page{max-width:1480px}
+.planner-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.planner-stats>div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--shadow)}
+.planner-stats span{font-size:12px;color:var(--muted)}
+.planner-stats strong{font-size:23px;color:var(--ink)}
+.planner-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start;gap:20px}
+.planner-calendar,.planner-agenda,.planner-backlog{border:1px solid var(--border);background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.planner-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:21px 20px 18px}
+.planner-calendar-head h2{font-size:19px;letter-spacing:-.025em}
+.planner-calendar-head p{font-size:11px;color:var(--muted);margin-top:5px}
+.planner-calendar-actions{display:flex;align-items:center;gap:5px}
+.planner-arrow{border:1px solid var(--border);background:#fff;color:var(--ink);height:33px;width:33px;display:grid;place-items:center;border-radius:8px}
+.planner-arrow:hover{background:var(--accent-tint);color:var(--accent)}
+.planner-left-chevron{transform:rotate(180deg)}
+.planner-weekdays,.planner-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.planner-weekdays{padding:9px 0;border-top:1px solid var(--border);background:#fafafb}
+.planner-weekdays span{font-size:10px;font-weight:700;text-align:center;color:var(--muted)}
+.planner-calendar-grid{border-top:1px solid var(--border)}
+.planner-day{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;min-height:93px;padding:10px 7px;border:0;border-right:1px solid #edf0f3;border-bottom:1px solid #edf0f3;background:#fff;color:var(--ink)}
+.planner-day:nth-child(7n){border-right:0}
+.planner-day:hover{background:#f8f9ff}
+.planner-day.outside{color:#a7adba;background:#fbfbfc}
+.planner-day.today .planner-day-number{background:var(--accent);color:#fff}
+.planner-day.selected{background:#eff1ff;box-shadow:inset 0 0 0 2px var(--accent);position:relative;z-index:1}
+.planner-day-number{font-size:12px;font-weight:700;display:grid;place-items:center;height:25px;width:25px;border-radius:50%}
+.planner-day-labels{display:flex;flex-direction:column;align-items:start;gap:3px}
+.planner-count{font-size:10px;border-radius:4px;padding:3px 5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.planner-count.planned{background:var(--accent-tint);color:var(--accent-dark)}
+.planner-count.due{background:var(--amber-bg);color:#9e631a}
+.planner-count.done{background:var(--green-bg);color:#087b57}
+.planner-legend{display:flex;gap:17px;flex-wrap:wrap;padding:14px 18px;color:var(--muted);font-size:11px}
+.planner-legend span{display:flex;align-items:center;gap:6px}
+.planner-legend i{display:block;width:8px;height:8px;border-radius:50%}
+.planner-legend .planned{background:var(--accent)}
+.planner-legend .due{background:var(--amber)}
+.planner-legend .done{background:var(--green)}
+.planner-right{display:flex;flex-direction:column;gap:18px;min-width:0}
+.planner-agenda,.planner-backlog{padding:20px}
+.planner-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.planner-section-head h2{font-size:17px;letter-spacing:-.025em;margin-top:4px}
+.planner-date-note{font-size:11px;color:var(--muted);margin-top:12px;margin-bottom:14px}
+.planner-list{display:flex;flex-direction:column;gap:8px}
+.planner-task{background:#fff;display:flex;align-items:center;text-align:left;gap:10px;width:100%;border:1px solid var(--border);border-radius:9px;padding:12px 10px}
+.planner-task:hover{background:#fafbff;border-color:#b8bfe1}
+.planner-task-text{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.planner-task-text strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.planner-task-text small{color:var(--muted);font-size:10px;line-height:1.4}
+.planner-task>svg{color:#8790a2;flex-shrink:0}
+.planner-priority-dot{width:9px;height:9px;flex-shrink:0;border-radius:50%}
+.planner-priority-high{background:var(--rose)}
+.planner-priority-medium{background:var(--amber)}
+.planner-priority-low{background:var(--blue)}
+.planner-subheading{color:#5d687c;font-size:11px;font-weight:700;margin:18px 0 10px}
+.planner-empty{color:#98a1af;font-size:12px;border:1px dashed var(--border);border-radius:9px;padding:19px 13px;line-height:1.5;margin-top:12px}
+.planner-backlog-list{display:flex;flex-direction:column;gap:0;margin-top:15px}
+.planner-backlog-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #eff1f5;padding:10px 0}
+.planner-backlog-item:last-child{border-bottom:none}
+.planner-backlog-name{display:flex;flex-direction:column;gap:4px;text-align:left;min-width:0;flex:1;background:transparent;border:0;color:var(--ink);font-size:12px;font-weight:620}
+.planner-backlog-name:hover{color:var(--accent)}
+.planner-backlog-name small{font-size:10px;color:var(--muted);font-weight:400}
+.planner-help,.planner-more{color:var(--muted);font-size:11px;line-height:1.6;margin-top:13px}
+@media(max-width:1120px){.planner-layout{grid-template-columns:1fr}.planner-right{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
+@media(max-width:767px){.planner-stats{gap:7px}.planner-stats>div{padding:12px;flex-direction:column;align-items:start;gap:5px}.planner-stats span{font-size:10px}.planner-stats strong{font-size:18px}.planner-right{grid-template-columns:1fr}.planner-calendar-head{padding:15px 12px;align-items:start}.planner-calendar-head h2{font-size:17px}.planner-calendar-head p{max-width:180px;line-height:1.4}.planner-day{min-height:69px;padding:7px 3px;gap:4px}.planner-day-number{font-size:11px;height:23px;width:23px}.planner-count{font-size:8px;padding:2px 3px}.planner-calendar-actions{gap:3px}.planner-arrow{width:28px;height:31px}.planner-legend{gap:11px;font-size:10px}.planner-agenda,.planner-backlog{padding:16px}}
+@media(max-width:370px){.planner-day{min-height:62px}.planner-count{font-size:7px}.planner-calendar-head p{display:none}.planner-calendar-actions .btn{padding:8px 7px}}

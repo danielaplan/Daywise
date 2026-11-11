@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import Icon from './components/Icons'
 import type { IconName } from './components/Icons'
 import TaskEditor from './components/TaskEditor'
+import PlannerPage from './components/PlannerPage'
 import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
   moveToToday, readTask, renameList, saveTaskChanges,
 } from './lib/daywiseApi'
 import { neon } from './lib/neon'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
-import { dateInTimeZone, formatDate, sortTasks, timeGreeting } from './types/daywise'
+import { dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
 import './App.css'
 
 type Route = 'myday' | 'tasks' | 'planner' | 'vault' | 'habits' | 'focus' | 'insights' | 'settings'
@@ -18,7 +19,7 @@ type TaskScope = 'all' | 'inbox' | 'completed' | `list:${string}`
 const navigation: { route: Route; label: string; icon: IconName; ready: boolean }[] = [
   { route: 'myday', label: 'My Day', icon: 'sun', ready: true },
   { route: 'tasks', label: 'Tasks', icon: 'check-square', ready: true },
-  { route: 'planner', label: 'Planner', icon: 'calendar', ready: false },
+  { route: 'planner', label: 'Planner', icon: 'calendar', ready: true },
   { route: 'vault', label: 'Vault', icon: 'folder', ready: false },
   { route: 'habits', label: 'Habits', icon: 'flame', ready: false },
   { route: 'focus', label: 'Focus', icon: 'timer', ready: false },
@@ -189,6 +190,8 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
   const [tasks, setTasks] = useState<DaywiseTask[]>([])
   const [lists, setLists] = useState<DaywiseList[]>([])
   const [timezone, setTimezone] = useState('UTC')
+  const [weekStartsOn, setWeekStartsOn] = useState(1)
+  const [newPlannedDate, setNewPlannedDate] = useState('')
   const [hasSettings, setHasSettings] = useState(true)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -202,6 +205,7 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
     setTasks(data.tasks)
     setLists(data.lists)
     setTimezone(data.timezone)
+    setWeekStartsOn(data.weekStartsOn)
     setHasSettings(data.hasSettings)
   }, [])
 
@@ -210,7 +214,7 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
     void loadWorkspace().then(data => {
       if (!active) return
       setTasks(data.tasks); setLists(data.lists)
-      setTimezone(data.timezone); setHasSettings(data.hasSettings)
+      setTimezone(data.timezone); setWeekStartsOn(data.weekStartsOn); setHasSettings(data.hasSettings)
     }).catch(caught => { if (active) setError(caught instanceof Error ? caught.message : 'Failed to load Daywise') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -230,7 +234,15 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
   }
 
   function openTask(task: DaywiseTask) { setEditor(task) }
-  function openNewTask() { setEditor('new') }
+  function openNewTask() { setNewPlannedDate(''); setEditor('new') }
+  function openNewForDate(date: string) { setNewPlannedDate(date); setEditor('new') }
+  function planTaskForDate(task: DaywiseTask, date: string) {
+    if (task.status !== 'open') return
+    void mutate(
+      () => saveTaskChanges(task, { ...taskToDraft(task), planned_date: date }),
+      `Task planned for ${formatDate(date)}.`,
+    )
+  }
   async function saveEditor(draft: TaskDraft) {
     setBusy(true); setError('')
     try {
@@ -241,8 +253,8 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
       setEditor(null)
       setNotice(editor === 'new' ? 'Task created successfully.' : 'Task changes saved.')
     } catch (caught) {
-      // Important: title and detail mutations are separate calls. Reload workspace
-      // to reflect a possible partial save, without replacing the local editor draft.
+      // Atomic save rejects the entire change on an error. Refresh the workspace
+      // while retaining the unsaved editor draft for conflict handling.
       try { await refresh() } catch { /* retain initial failure */ }
       throw caught
     } finally { setBusy(false) }
@@ -304,12 +316,13 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>User settings not initialized. Dates use UTC until settings are configured.</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
           <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')}/> : route === 'tasks' ?
-          <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> :
+          <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
+          <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           <div className="coming-page"><PageTitle eyebrow="Daywise workspace" title={route[0].toUpperCase() + route.slice(1)} caption="This module is part of the planned Daywise MVP."/><EmptyState icon={route === 'settings' ? 'settings' : 'sparkle'} title="Coming in a future milestone" subtitle="My Day and Tasks are connected to Neon now. We'll build this module next, without using demo data." action={<button className="btn btn-secondary" onClick={() => navigate('myday')}><Icon name="arrow-right" size={16}/> Back to My Day</button>}/></div>}
       </main>
     </div>
     <nav className="bottom-nav" aria-label="Mobile navigation">{navigation.slice(0, 4).map(item => <button key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={21}/><span>{item.label}</span></button>)}<button onClick={openNewTask}><span className="bottom-add"><Icon name="plus" size={21}/></span><span>Add</span></button></nav>
-    {editor !== null && <TaskEditor key={editor === 'new' ? 'new' : `${editor.id}:${editor.version}`} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
+    {editor !== null && <TaskEditor key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
   </div>
 }
 

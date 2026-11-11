@@ -16,11 +16,14 @@ export async function loadWorkspace() {
   throwIfError(tasksResult.error)
   throwIfError(listsResult.error)
   throwIfError(settingsResult.error)
+  const settings = settingsResult.data as { timezone: string; week_starts_on: number } | null
+  const weekStartsOn = Number(settings?.week_starts_on)
   return {
     tasks: (tasksResult.data ?? []) as DaywiseTask[],
     lists: (listsResult.data ?? []) as DaywiseList[],
-    timezone: (settingsResult.data as { timezone: string } | null)?.timezone ?? 'UTC',
-    hasSettings: Boolean(settingsResult.data),
+    timezone: settings?.timezone ?? 'UTC',
+    weekStartsOn: Number.isInteger(weekStartsOn) && weekStartsOn >= 1 && weekStartsOn <= 7 ? weekStartsOn : 1,
+    hasSettings: Boolean(settings),
   }
 }
 
@@ -45,46 +48,30 @@ export async function createTask(draft: TaskDraft): Promise<string> {
 }
 
 export async function saveTaskChanges(original: DaywiseTask, draft: TaskDraft): Promise<void> {
-  let version = original.version
-  let titleSaved = false
   const trimmedTitle = draft.title.trim()
-
-  // Migrations 0003 and 0009 expose two separate mutations. If both fields
-  // change, save title first and clearly report a PARTIAL save if details fail.
-  if (trimmedTitle !== original.title) {
-    const result = await neon.rpc('update_task_title', {
-      p_task_id: original.id,
-      p_expected_version: version,
-      p_new_title: trimmedTitle,
-    })
-    throwIfError(result.error)
-    version = Number(result.data)
-    titleSaved = true
-  }
-
-  const detailsChanged =
+  const changed =
+    trimmedTitle !== original.title ||
     draft.description !== (original.description ?? '') ||
     draft.priority !== original.priority ||
     draft.planned_date !== (original.planned_date ?? '') ||
     draft.due_date !== (original.due_date ?? '') ||
     draft.list_id !== (original.list_id ?? '')
 
-  if (!detailsChanged) return
-  const result = await neon.rpc('update_task_details', {
+  if (!changed) return
+
+  // One version-protected RPC: title and all details save together, or
+  // the database rejects the entire operation. Migration 0010 required.
+  const { error } = await neon.rpc('save_task_atomic', {
     p_task_id: original.id,
-    p_expected_version: version,
+    p_expected_version: original.version,
+    p_title: trimmedTitle,
     p_description: draft.description || null,
     p_priority: draft.priority,
     p_planned_date: draft.planned_date || null,
     p_due_date: draft.due_date || null,
     p_list_id: draft.list_id || null,
   })
-  if (result.error) {
-    const prefix = titleSaved
-      ? 'Your title was saved, but the other changes were not. Reload the latest task before trying again. '
-      : ''
-    throw new Error(prefix + result.error.message)
-  }
+  throwIfError(error)
 }
 
 export async function changeCompletion(task: DaywiseTask): Promise<void> {

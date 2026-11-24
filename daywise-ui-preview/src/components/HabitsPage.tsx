@@ -1,0 +1,711 @@
+
+import { useEffect, useMemo, useState } from "react";
+import { neon } from "../lib/neon";
+
+type Habit = {
+  id: string;
+  name: string;
+  description: string;
+  version: number;
+  created_at: string;
+};
+
+type Checkin = {
+  habit_id: string;
+  checkin_date: string;
+};
+
+type Editor = {
+  id: string | null;
+  version: number;
+  name: string;
+  description: string;
+  originalName: string;
+  originalDescription: string;
+};
+
+function localDate(timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+
+  const value = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
+function addDays(iso: string, days: number) {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(
+    Date.UTC(year, month - 1, day + days)
+  ).toISOString().slice(0, 10);
+}
+
+function getStreak(dates: Set<string>, today: string) {
+  let date = dates.has(today) ? today : addDays(today, -1);
+  let count = 0;
+
+  while (dates.has(date) && count < 10000) {
+    count++;
+    date = addDays(date, -1);
+  }
+
+  return count;
+}
+
+const css = `
+.dw-habits{max-width:1180px;margin:auto;padding:32px 25px 70px;color:#222a43}
+.dw-habits *{box-sizing:border-box}
+.dw-habits button{cursor:pointer;font:inherit}
+.dw-habits button:disabled{opacity:.55;cursor:not-allowed}
+.dh-header,.dh-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dh-header{margin-bottom:25px}
+.dh-eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:#5365ab}
+.dw-habits h1{font-size:30px;margin:7px 0}
+.dh-muted{color:#7b8499;font-size:13px}
+.dh-primary{background:#4f5faa;color:white;border:0;border-radius:9px;padding:11px 16px;font-weight:700}
+.dh-secondary{background:white;border:1px solid #dfe3ed;border-radius:9px;padding:10px 13px;color:#37425f}
+.dh-danger{background:#fff4f4;color:#b63c49;border:1px solid #f0ced2;border-radius:9px;padding:10px 13px}
+.dh-summary,.dh-card{background:white;border:1px solid #e5e8ef;border-radius:14px;padding:20px}
+.dh-summary{margin-bottom:18px}
+.dh-number{font-size:32px;font-weight:800;margin:5px 0}
+.dh-meter{height:9px;background:#e9ecf3;border-radius:12px;overflow:hidden;width:220px;max-width:35vw}
+.dh-meter span{display:block;height:100%;background:#5367b1}
+.dh-toolbar{margin:20px 0 14px}
+.dh-input{font:inherit;padding:11px;border:1px solid #dce1eb;border-radius:9px;color:#222a43;background:white}
+.dh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dh-card h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}
+.dh-description{color:#7b8499;font-size:13px;min-height:35px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
+.dh-day{text-align:center;font-size:11px;color:#808ba0}
+.dh-date{padding:8px 0;border-radius:8px;background:#f1f3f7;margin-top:5px}
+.dh-date.checked{color:white;background:#5367b1}
+.dh-pill{background:#eff2ff;color:#5264ad;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
+.dh-check{background:#eef1fc;color:#4f5faa;border:1px solid #dce2f8;padding:10px;border-radius:9px;font-weight:700}
+.dh-check.checked{background:#eaf8ef;color:#287d50;border-color:#c6e7d1}
+.dh-message{margin:12px 0;padding:12px;background:#eef1fc;color:#3e5095;border-radius:9px;font-size:13px}
+.dh-message.error{background:#fff1ef;color:#a53f37}
+.dh-empty{text-align:center;padding:60px 20px;background:white;border:1px dashed #dce1ec;border-radius:14px;color:#7b8499}
+.dh-overlay{position:fixed;inset:0;z-index:100;background:#17213b70;display:flex;align-items:center;justify-content:center;padding:16px}
+.dh-dialog{width:min(520px,100%);max-height:92vh;overflow-y:auto;background:white;border-radius:16px;padding:24px}
+.dh-dialog h2{margin:0 0 14px}
+.dh-dialog label{display:block;font-weight:700;font-size:13px;margin:14px 0 7px}
+.dh-dialog input,.dh-dialog textarea{width:100%;font:inherit;border:1px solid #dce1eb;border-radius:9px;padding:12px;color:#222a43;background:white}
+.dh-dialog textarea{min-height:115px;resize:vertical}
+.dh-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
+@media(max-width:720px){
+  .dw-habits{padding:20px 14px 90px}
+  .dw-habits h1{font-size:25px}
+  .dh-grid{grid-template-columns:1fr}
+  .dh-summary{padding:16px}
+  .dh-overlay{padding:0;align-items:stretch}
+  .dh-dialog{width:100%;height:100%;max-height:100vh;border-radius:0}
+}
+`;
+
+export default function HabitsPage() {
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [timezone, setTimezone] = useState("UTC");
+  const [search, setSearch] = useState("");
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState(false);
+
+  const today = localDate(timezone);
+  const week = Array.from(
+    { length: 7 },
+    (_, index) => addDays(today, index - 6)
+  );
+
+  const datesByHabit = useMemo(() => {
+    const result = new Map<string, Set<string>>();
+
+    for (const checkin of checkins) {
+      if (!result.has(checkin.habit_id)) {
+        result.set(checkin.habit_id, new Set());
+      }
+
+      result.get(checkin.habit_id)!.add(checkin.checkin_date);
+    }
+
+    return result;
+  }, [checkins]);
+
+  const completedToday = habits.filter(
+    (habit) => datesByHabit.get(habit.id)?.has(today)
+  ).length;
+
+  const visibleHabits = habits.filter((habit) =>
+    `${habit.name} ${habit.description}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  );
+
+  async function loadData(): Promise<Habit[]> {
+    const [habitResult, checkinResult, settingsResult] =
+      await Promise.all([
+        neon.from("habits")
+          .select("id,name,description,version,created_at")
+          .order("created_at", { ascending: false }),
+
+        neon.from("habit_checkins")
+          .select("habit_id,checkin_date"),
+
+        neon.from("user_settings")
+          .select("timezone")
+          .maybeSingle(),
+      ]);
+
+    if (habitResult.error) {
+      throw new Error(habitResult.error.message);
+    }
+    if (checkinResult.error) {
+      throw new Error(checkinResult.error.message);
+    }
+    if (settingsResult.error) {
+      throw new Error(settingsResult.error.message);
+    }
+    if (!settingsResult.data?.timezone) {
+      throw new Error("Initialize user settings first.");
+    }
+
+    const loaded = (habitResult.data ?? []) as Habit[];
+
+    setHabits(loaded);
+    setCheckins((checkinResult.data ?? []) as Checkin[]);
+    setTimezone(settingsResult.data.timezone);
+
+    return loaded;
+  }
+
+  useEffect(() => {
+    void loadData()
+      .catch((error: unknown) => {
+        setErrorMessage(true);
+        setMessage(
+          error instanceof Error ? error.message : "Load failed"
+        );
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function refresh() {
+    setBusy(true);
+    try {
+      await loadData();
+      setErrorMessage(false);
+      setMessage("Latest habits loaded.");
+    } catch (error) {
+      setErrorMessage(true);
+      setMessage(
+        error instanceof Error ? error.message : "Refresh failed"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function confirmDiscard() {
+    if (!editor) return true;
+
+    const dirty =
+      editor.name !== editor.originalName ||
+      editor.description !== editor.originalDescription;
+
+    return !dirty || window.confirm("Discard unsaved changes?");
+  }
+
+  function createNew() {
+    if (!confirmDiscard()) return;
+
+    setEditor({
+      id: null,
+      version: 0,
+      name: "",
+      description: "",
+      originalName: "",
+      originalDescription: "",
+    });
+    setMessage("");
+  }
+
+  function editHabit(habit: Habit) {
+    if (!confirmDiscard()) return;
+
+    setEditor({
+      id: habit.id,
+      version: habit.version,
+      name: habit.name,
+      description: habit.description,
+      originalName: habit.name,
+      originalDescription: habit.description,
+    });
+    setMessage("");
+  }
+
+  function closeEditor() {
+    if (confirmDiscard()) setEditor(null);
+  }
+
+  async function saveHabit() {
+    if (!editor) return;
+
+    const name = editor.name.trim();
+
+    if (!name || name.length > 100 ||
+        editor.description.length > 500) {
+      setErrorMessage(true);
+      setMessage(
+        "Name must be 1–100 characters; description at most 500."
+      );
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      if (editor.id) {
+        const { data, error } = await neon.rpc("update_habit", {
+          p_habit_id: editor.id,
+          p_expected_version: editor.version,
+          p_name: name,
+          p_description: editor.description,
+        });
+
+        if (error) throw new Error(error.message);
+        if (Number(data) !== editor.version + 1) {
+          throw new Error("Unexpected saved version.");
+        }
+      } else {
+        const { data, error } = await neon.rpc("create_habit", {
+          p_name: name,
+          p_description: editor.description,
+        });
+
+        if (error) throw new Error(error.message);
+        if (typeof data !== "string") {
+          throw new Error("Unexpected habit ID.");
+        }
+      }
+
+      await loadData();
+      setEditor(null);
+      setErrorMessage(false);
+      setMessage("Habit saved successfully.");
+    } catch (error) {
+      setErrorMessage(true);
+      setMessage(
+        error instanceof Error ? error.message : "Save failed"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleToday(habit: Habit) {
+    const alreadyDone =
+      datesByHabit.get(habit.id)?.has(today) ?? false;
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      const { data, error } = await neon.rpc(
+        "set_habit_today",
+        {
+          p_habit_id: habit.id,
+          p_expected_version: habit.version,
+          p_completed: !alreadyDone,
+        }
+      );
+
+      if (error) throw new Error(error.message);
+
+      if (Number(data) !== habit.version + 1) {
+        throw new Error("Unexpected saved version.");
+      }
+
+      await loadData();
+      setErrorMessage(false);
+      setMessage(
+        alreadyDone
+          ? "Today's check-in removed."
+          : "Habit completed for today!"
+      );
+    } catch (error) {
+      setErrorMessage(true);
+      setMessage(
+        (error instanceof Error ? error.message : "Check-in failed") +
+        " Refresh if the habit changed elsewhere."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteHabit() {
+    if (!editor?.id) return;
+
+    if (!window.confirm(
+      "Permanently delete this habit and all its check-in history?"
+    )) return;
+
+    setBusy(true);
+    setMessage("");
+
+    try {
+      const { data, error } = await neon.rpc("delete_habit", {
+        p_habit_id: editor.id,
+        p_expected_version: editor.version,
+      });
+
+      if (error) throw new Error(error.message);
+      if (data !== editor.id) {
+        throw new Error("Unexpected deleted habit ID.");
+      }
+
+      await loadData();
+      setEditor(null);
+      setErrorMessage(false);
+      setMessage("Habit and history deleted.");
+    } catch (error) {
+      setErrorMessage(true);
+      setMessage(
+        error instanceof Error ? error.message : "Delete failed"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reloadEditor() {
+    if (!editor?.id) return;
+
+    if (!window.confirm(
+      "Reload the latest version and discard your current edits?"
+    )) return;
+
+    setBusy(true);
+
+    try {
+      const latest = await loadData();
+      const found = latest.find((habit) => habit.id === editor.id);
+
+      if (!found) {
+        setEditor(null);
+        setMessage("This habit is no longer available.");
+      } else {
+        setEditor({
+          id: found.id,
+          version: found.version,
+          name: found.name,
+          description: found.description,
+          originalName: found.name,
+          originalDescription: found.description,
+        });
+        setMessage("Latest version loaded.");
+      }
+
+      setErrorMessage(false);
+    } catch (error) {
+      setErrorMessage(true);
+      setMessage(
+        error instanceof Error ? error.message : "Reload failed"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="dw-habits">
+      <style>{css}</style>
+
+      <div className="dh-header">
+        <div>
+          <div className="dh-eyebrow">DAILY ROUTINES</div>
+          <h1>Habits</h1>
+          <div className="dh-muted">
+            Build consistency, one day at a time.
+          </div>
+        </div>
+
+        <button
+          className="dh-primary"
+          disabled={busy}
+          onClick={createNew}
+        >
+          + New habit
+        </button>
+      </div>
+
+      <section className="dh-summary">
+        <div className="dh-row">
+          <div>
+            <div className="dh-muted">TODAY'S PROGRESS</div>
+            <div className="dh-number">
+              {completedToday} / {habits.length}
+            </div>
+            <div className="dh-muted">
+              {today} · {timezone}
+            </div>
+          </div>
+          <div>
+            <strong>
+              {habits.length
+                ? Math.round(completedToday / habits.length * 100)
+                : 0}%
+            </strong>
+            <div className="dh-meter">
+              <span
+                style={{
+                  width: `${
+                    habits.length
+                      ? completedToday / habits.length * 100
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {message && (
+        <div
+          className={
+            "dh-message" + (errorMessage ? " error" : "")
+          }
+          role="status"
+        >
+          {message}
+        </div>
+      )}
+
+      <div className="dh-row dh-toolbar">
+        <strong>My daily habits</strong>
+
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            className="dh-input"
+            aria-label="Search habits"
+            placeholder="Search habits..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <button
+            className="dh-secondary"
+            disabled={busy}
+            onClick={() => void refresh()}
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="dh-empty">Loading habits...</div>
+      ) : visibleHabits.length === 0 ? (
+        <div className="dh-empty">
+          {search
+            ? "No matching habits."
+            : "No habits yet. Create your first daily habit."}
+        </div>
+      ) : (
+        <div className="dh-grid">
+          {visibleHabits.map((habit) => {
+            const dates =
+              datesByHabit.get(habit.id) ?? new Set<string>();
+
+            const done = dates.has(today);
+            const streak = getStreak(dates, today);
+
+            return (
+              <article className="dh-card" key={habit.id}>
+                <div className="dh-row">
+                  <div>
+                    <h3>{habit.name}</h3>
+                    <div className="dh-description">
+                      {habit.description || "No description"}
+                    </div>
+                  </div>
+
+                  <button
+                    className="dh-secondary"
+                    disabled={busy}
+                    onClick={() => editHabit(habit)}
+                  >
+                    Edit
+                  </button>
+                </div>
+
+                <div className="dh-week">
+                  {week.map((date) => {
+                    const checked = dates.has(date);
+
+                    const weekday =
+                      new Intl.DateTimeFormat("en", {
+                        weekday: "short",
+                        timeZone: "UTC",
+                      }).format(
+                        new Date(`${date}T12:00:00Z`)
+                      );
+
+                    return (
+                      <div key={date} className="dh-day">
+                        <div>{weekday}</div>
+                        <div
+                          className={
+                            "dh-date" +
+                            (checked ? " checked" : "")
+                          }
+                          title={date}
+                        >
+                          {checked ? "✓" : Number(date.slice(-2))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="dh-row">
+                  <div>
+                    <span className="dh-pill">
+                      🔥 {streak} day streak
+                    </span>
+                    <span className="dh-muted">
+                      {" "}Version {habit.version}
+                    </span>
+                  </div>
+
+                  <button
+                    className={
+                      "dh-check" + (done ? " checked" : "")
+                    }
+                    disabled={busy}
+                    onClick={() => void toggleToday(habit)}
+                  >
+                    {done ? "✓ Done · Undo" : "Mark today done"}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {editor && (
+        <div className="dh-overlay">
+          <section
+            className="dh-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="habit-dialog-title"
+          >
+            <h2 id="habit-dialog-title">
+              {editor.id ? "Edit habit" : "New daily habit"}
+            </h2>
+
+            {editor.id && (
+              <div className="dh-muted">
+                Saved version: {editor.version}
+              </div>
+            )}
+
+            {message && (
+              <div
+                role="alert"
+                className={
+                  "dh-message" +
+                  (errorMessage ? " error" : "")
+                }
+              >
+                {message}
+              </div>
+            )}
+
+            <label htmlFor="habit-name">Habit name</label>
+            <input
+              id="habit-name"
+              maxLength={100}
+              value={editor.name}
+              placeholder="e.g. Read for 20 minutes"
+              onChange={(event) =>
+                setEditor({
+                  ...editor,
+                  name: event.target.value,
+                })
+              }
+            />
+
+            <label htmlFor="habit-description">
+              Description (optional)
+            </label>
+            <textarea
+              id="habit-description"
+              maxLength={500}
+              value={editor.description}
+              placeholder="What does success look like?"
+              onChange={(event) =>
+                setEditor({
+                  ...editor,
+                  description: event.target.value,
+                })
+              }
+            />
+
+            <div className="dh-muted">
+              {editor.description.length}/500 characters
+            </div>
+
+            <div className="dh-actions">
+              {editor.id && (
+                <button
+                  className="dh-danger"
+                  disabled={busy}
+                  onClick={() => void deleteHabit()}
+                >
+                  Delete habit
+                </button>
+              )}
+
+              {editor.id && (
+                <button
+                  className="dh-secondary"
+                  disabled={busy}
+                  onClick={() => void reloadEditor()}
+                >
+                  Reload latest
+                </button>
+              )}
+
+              <button
+                className="dh-secondary"
+                disabled={busy}
+                onClick={closeEditor}
+              >
+                Cancel
+              </button>
+
+              <button
+                className="dh-primary"
+                disabled={busy}
+                onClick={() => void saveHabit()}
+              >
+                {busy ? "Saving..." : "Save habit"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}

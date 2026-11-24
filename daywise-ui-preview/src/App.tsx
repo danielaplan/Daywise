@@ -4,6 +4,9 @@ import Icon from './components/Icons'
 import type { IconName } from './components/Icons'
 import TaskEditor from './components/TaskEditor'
 import PlannerPage from './components/PlannerPage'
+import VaultPage from './components/VaultPage'
+import HabitsPage from "./components/HabitsPage";
+
 import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
   moveToToday, readTask, renameList, saveTaskChanges,
@@ -20,8 +23,8 @@ const navigation: { route: Route; label: string; icon: IconName; ready: boolean 
   { route: 'myday', label: 'My Day', icon: 'sun', ready: true },
   { route: 'tasks', label: 'Tasks', icon: 'check-square', ready: true },
   { route: 'planner', label: 'Planner', icon: 'calendar', ready: true },
-  { route: 'vault', label: 'Vault', icon: 'folder', ready: false },
-  { route: 'habits', label: 'Habits', icon: 'flame', ready: false },
+  { route: 'vault', label: 'Vault', icon: 'folder', ready: true },
+  { route: 'habits', label: 'Habits', icon: 'flame', ready: true },
   { route: 'focus', label: 'Focus', icon: 'timer', ready: false },
   { route: 'insights', label: 'Insights', icon: 'chart', ready: false },
 ]
@@ -318,6 +321,8 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
           <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')}/> : route === 'tasks' ?
           <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
+          route === 'vault' ? <VaultPage key={userId} /> :
+          route === 'habits' ? <HabitsPage key={userId} /> :
           <div className="coming-page"><PageTitle eyebrow="Daywise workspace" title={route[0].toUpperCase() + route.slice(1)} caption="This module is part of the planned Daywise MVP."/><EmptyState icon={route === 'settings' ? 'settings' : 'sparkle'} title="Coming in a future milestone" subtitle="My Day and Tasks are connected to Neon now. We'll build this module next, without using demo data." action={<button className="btn btn-secondary" onClick={() => navigate('myday')}><Icon name="arrow-right" size={16}/> Back to My Day</button>}/></div>}
       </main>
     </div>

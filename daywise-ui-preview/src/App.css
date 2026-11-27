@@ -75,3 +75,10 @@
 @media(max-width:1120px){.planner-layout{grid-template-columns:1fr}.planner-right{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
 @media(max-width:767px){.planner-stats{gap:7px}.planner-stats>div{padding:12px;flex-direction:column;align-items:start;gap:5px}.planner-stats span{font-size:10px}.planner-stats strong{font-size:18px}.planner-right{grid-template-columns:1fr}.planner-calendar-head{padding:15px 12px;align-items:start}.planner-calendar-head h2{font-size:17px}.planner-calendar-head p{max-width:180px;line-height:1.4}.planner-day{min-height:69px;padding:7px 3px;gap:4px}.planner-day-number{font-size:11px;height:23px;width:23px}.planner-count{font-size:8px;padding:2px 3px}.planner-calendar-actions{gap:3px}.planner-arrow{width:28px;height:31px}.planner-legend{gap:11px;font-size:10px}.planner-agenda,.planner-backlog{padding:16px}}
 @media(max-width:370px){.planner-day{min-height:62px}.planner-count{font-size:7px}.planner-calendar-head p{display:none}.planner-calendar-actions .btn{padding:8px 7px}}
+
+/* Workspace settings navigation */
+.sidebar-settings.active {
+  background: #eef1fc;
+  color: var(--accent, #4f5faa);
+  font-weight: 700;
+}

@@ -1,0 +1,460 @@
+/* ==========================================
+   DAYWISE MILESTONE 18C
+   Workspace Settings
+   ========================================== */
+
+.dw-settings {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 5px 0 35px;
+  color: var(--ink, #222a43);
+}
+
+.dw-settings * {
+  box-sizing: border-box;
+}
+
+.dw-settings button,
+.dw-settings input,
+.dw-settings select {
+  font-family: inherit;
+}
+
+.dw-settings button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* HEADER */
+
+.ds-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ds-eyebrow {
+  color: var(--accent, #4f5faa);
+
+  font-size: 10px;
+  font-weight: 750;
+
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.ds-header h1 {
+  font-size: 32px;
+  font-weight: 720;
+
+  letter-spacing: -.04em;
+
+  margin: 6px 0;
+}
+
+.ds-muted {
+  color: var(--muted, #778196);
+
+  font-size: 12px;
+  line-height: 1.65;
+
+  margin: 5px 0;
+}
+
+.ds-card {
+  background: #fff;
+
+  border: 1px solid var(--border, #e3e7ef);
+  border-radius: 14px;
+
+  padding: 24px;
+  margin-bottom: 18px;
+
+  box-shadow: var(--shadow, none);
+}
+
+.ds-card h2 {
+  font-size: 17px;
+  font-weight: 700;
+
+  margin-bottom: 6px;
+}
+
+/* ACCOUNT */
+
+.ds-account {
+  display: flex;
+  align-items: center;
+
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.ds-avatar {
+  display: grid;
+  place-items: center;
+
+  width: 49px;
+  height: 49px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: #eef1fc;
+  color: var(--accent, #4f5faa);
+
+  font-weight: 750;
+  font-size: 21px;
+}
+
+.ds-account-info {
+  flex: 1;
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+}
+
+.ds-account-info strong {
+  font-size: 15px;
+}
+
+.ds-private {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 5px;
+
+  font-size: 11px;
+  font-weight: 650;
+
+  color: #27835a;
+}
+
+/* PREFERENCES */
+
+.ds-form {
+  display: flex;
+  flex-direction: column;
+
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.ds-field {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+.ds-field label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ds-field input,
+.ds-field select {
+  width: 100%;
+  min-width: 0;
+
+  min-height: 44px;
+
+  padding: 11px 13px;
+
+  border: 1px solid #dce1eb;
+  border-radius: 9px;
+
+  background: #fff;
+
+  font-size: 14px;
+  color: var(--ink, #222a43);
+}
+
+.ds-field input:focus,
+.ds-field select:focus {
+  border-color: var(--accent, #4f5faa);
+  outline: 2px solid #e5e9fa;
+}
+
+.ds-field input[aria-invalid="true"] {
+  border-color: #cc7373;
+}
+
+.ds-field input:disabled,
+.ds-field select:disabled {
+  background: #f6f7f9;
+  color: #778196;
+}
+
+.ds-validation {
+  color: #b04444;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ds-device {
+  align-self: flex-start;
+
+  padding: 3px 0;
+
+  text-align: left;
+  white-space: normal;
+}
+
+.ds-separator {
+  height: 1px;
+  background: #edf0f5;
+}
+
+/* CALENDAR PREVIEW */
+
+.ds-week-preview {
+  display: grid;
+  grid-template-columns:
+    repeat(7, minmax(0, 1fr));
+
+  gap: 6px;
+
+  border-radius: 9px;
+  padding: 10px;
+
+  background: #f5f6f9;
+}
+
+.ds-week-day {
+  background: #fff;
+  color: #778196;
+
+  border-radius: 6px;
+  padding: 12px 2px;
+
+  font-size: 12px;
+  text-align: center;
+
+  font-weight: 650;
+}
+
+.ds-week-day.selected {
+  background: var(--accent, #4f5faa);
+  color: #fff;
+}
+
+/* SAVE ACTIONS */
+
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+
+  gap: 9px;
+}
+
+.ds-save-status {
+  color: var(--muted, #778196);
+
+  font-size: 11px;
+  text-align: right;
+}
+
+/* PRIVACY */
+
+.ds-privacy {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+  padding: 18px 0;
+}
+
+.ds-privacy > svg {
+  flex-shrink: 0;
+  color: var(--accent, #4f5faa);
+}
+
+.ds-privacy strong,
+.ds-signout-row strong {
+  font-size: 13px;
+}
+
+.ds-signout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 18px;
+  padding-top: 20px;
+}
+
+.ds-signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+  min-height: 42px;
+
+  padding: 10px 15px;
+
+  border: 1px solid #edced1;
+  border-radius: 8px;
+
+  background: #fff4f4;
+  color: #ae4148;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  white-space: nowrap;
+}
+
+.ds-signout:hover:not(:disabled) {
+  background: #fce5e7;
+}
+
+/* STATUS AND ERROR STATES */
+
+.ds-loading {
+  padding: 40px 10px;
+
+  text-align: center;
+  color: var(--muted, #778196);
+
+  font-size: 13px;
+}
+
+.ds-notice {
+  margin-bottom: 16px;
+  padding: 13px 15px;
+
+  border-radius: 9px;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.ds-notice.success {
+  border: 1px solid #d9ebde;
+  background: #eff9f2;
+
+  color: #286c47;
+}
+
+.ds-notice.error {
+  border: 1px solid #f0d0d0;
+  background: #fff1f1;
+
+  color: #a53e38;
+}
+
+.ds-notice.info {
+  background: #eef1fc;
+  color: #4f5faa;
+}
+
+/* DEVELOPMENT CONTROLS */
+
+.ds-test-panel {
+  border: 1px dashed #cbd2e6;
+  border-radius: 12px;
+
+  background: #fafbfe;
+  padding: 16px;
+
+  margin-bottom: 18px;
+}
+
+.ds-test-panel summary {
+  color: #53619c;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.ds-test-buttons {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ds-footer {
+  text-align: center;
+  color: var(--muted, #778196);
+
+  font-size: 11px;
+  line-height: 1.7;
+
+  padding: 12px 0;
+}
+
+/* ACCESSIBILITY */
+
+.dw-settings button:focus-visible {
+  outline: 2px solid #8392d4;
+  outline-offset: 3px;
+}
+
+/* MOBILE */
+
+@media (max-width: 767px) {
+
+  .dw-settings {
+    padding-bottom: 30px;
+  }
+
+  .ds-header {
+    align-items: flex-start;
+  }
+
+  .ds-header h1 {
+    font-size: 26px;
+  }
+
+  .ds-header > button {
+    font-size: 11px;
+    padding: 9px 11px;
+  }
+
+  .ds-card {
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+
+  .ds-field input,
+  .ds-field select {
+    font-size: 16px;
+  }
+
+  .ds-week-preview {
+    gap: 3px;
+    padding: 7px;
+  }
+
+  .ds-week-day {
+    font-size: 10px;
+  }
+
+  .ds-actions > button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .ds-signout-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ds-signout {
+    width: 100%;
+    min-height: 44px;
+  }
+}

@@ -9,6 +9,7 @@ import FocusPage from './components/FocusPage'
 import InsightsPage from './components/InsightsPage'
 import HabitsPage from "./components/HabitsPage";
 import MyDayOverview from './components/MyDayOverview'
+import SettingsPage from './components/SettingsPage'
 
 import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
@@ -211,7 +212,19 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   </div>
 }
 
-function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId: string; onSignOut: () => Promise<void>; authBusy: boolean }) {
+function Workspace({
+  name,
+  userId,
+  onSignOut,
+  authBusy,
+  authError,
+}: {
+  name: string;
+  userId: string;
+  onSignOut: () => Promise<void>;
+  authBusy: boolean;
+  authError: string;
+}) {
   const [route, setRoute] = useState<Route>('myday')
   const [scope, setScope] = useState<TaskScope>('all')
   const [search, setSearch] = useState('')
@@ -227,6 +240,20 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<DaywiseTask | 'new' | null>(null)
   const [mobileMenu, setMobileMenu] = useState(false)
+
+  const applyPreferences = useCallback(
+    (
+      settings: {
+        timezone: string;
+        week_starts_on: number;
+      } | null
+    ) => {
+      setTimezone(settings?.timezone ?? 'UTC')
+      setWeekStartsOn(Number(settings?.week_starts_on ?? 1))
+      setHasSettings(Boolean(settings))
+    },
+    [],
+  )
 
   const refresh = useCallback(async () => {
     const data = await loadWorkspace()
@@ -331,7 +358,15 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
     <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
     <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={() => { setScope(`list:${list.id}`); navigate('tasks') }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
-    <button className="sidebar-settings" onClick={() => navigate('settings')}><Icon name="settings" size={19}/> Settings</button>
+    <button
+      type="button"
+      className={`sidebar-settings ${route === 'settings' ? 'active' : ''}`}
+      aria-current={route === 'settings' ? 'page' : undefined}
+      onClick={() => navigate('settings')}
+    >
+      <Icon name="settings" size={19} />
+      Settings
+    </button>
   </>
 
   return <div className="app-shell">
@@ -350,7 +385,14 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
           route === 'habits' ? <HabitsPage key={userId} /> :
           route === 'focus' ? <FocusPage timezone={timezone} /> :
           route === 'insights' ? <InsightsPage timezone={timezone} /> :
-          <div className="coming-page"><PageTitle eyebrow="Daywise workspace" title={route[0].toUpperCase() + route.slice(1)} caption="This module is part of the planned Daywise MVP."/><EmptyState icon={route === 'settings' ? 'settings' : 'sparkle'} title="Coming in a future milestone" subtitle="My Day and Tasks are connected to Neon now. We'll build this module next, without using demo data." action={<button className="btn btn-secondary" onClick={() => navigate('myday')}><Icon name="arrow-right" size={16}/> Back to My Day</button>}/></div>}
+          <SettingsPage
+            key={userId}
+            name={name}
+            onPreferences={applyPreferences}
+            onSignOut={onSignOut}
+            authBusy={authBusy}
+            authError={authError}
+          />}
       </main>
     </div>
     <nav className="bottom-nav" aria-label="Mobile navigation">{navigation.slice(0, 4).map(item => <button key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={21}/><span>{item.label}</span></button>)}<button onClick={openNewTask}><span className="bottom-add"><Icon name="plus" size={21}/></span><span>Add</span></button></nav>
@@ -384,7 +426,16 @@ function App() {
 
   if (isPending) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Daywise</h1><p>Checking your session...</p></div></div>
   if (!session?.user) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Welcome to Daywise</h1><p>Your day. Your priorities. Your progress.</p><button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy}>{authBusy ? 'Please wait...' : 'Continue with Google'} <Icon name="arrow-right" size={18}/></button>{(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Authentication session error.'}</div>}<small>One private workspace for your tasks and daily plans.</small></div></div>
-  return <Workspace key={session.user.id} userId={session.user.id} name={session.user.name || 'You'} onSignOut={signOut} authBusy={authBusy}/>
+  return (
+    <Workspace
+      key={session.user.id}
+      userId={session.user.id}
+      name={session.user.name || 'You'}
+      onSignOut={signOut}
+      authBusy={authBusy}
+      authError={authError}
+    />
+  )
 }
 
 export default App

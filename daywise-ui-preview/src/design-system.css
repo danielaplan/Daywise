@@ -1,0 +1,1168 @@
+
+/* ==============================================
+   DAYWISE DESIGN SYSTEM
+   Milestone 18D — Design Consistency
+
+   Shared visual tokens and compatibility rules.
+
+   Preserve existing component behavior,
+   calendar layouts, mobile navigation,
+   editor positioning and database logic.
+   ============================================== */
+
+
+/* ==============================================
+   1. DESIGN TOKENS
+   ============================================== */
+
+:root {
+
+  /* Core palette */
+
+  --dw-primary: #4f5faa;
+  --dw-primary-hover: #435194;
+  --dw-primary-soft: #eef0fb;
+
+  --dw-canvas: #fafaf7;
+  --dw-surface: #ffffff;
+  --dw-surface-soft: #f3f4f6;
+
+  --dw-text: #202637;
+  --dw-text-muted: #64748b;
+
+  --dw-border: #e3e6ec;
+  --dw-divider: #edf0f5;
+  --dw-input-border: #aeb8c8;
+
+  /* Semantic colors */
+
+  --dw-success: #15805d;
+  --dw-success-bg: #ecfdf5;
+  --dw-success-border: #c5e7d5;
+
+  --dw-warning: #946016;
+  --dw-warning-bg: #fef7ed;
+  --dw-warning-border: #f0dfbc;
+
+  --dw-danger: #b83f46;
+  --dw-danger-hover: #a33138;
+  --dw-danger-bg: #fdf2f2;
+  --dw-danger-border: #efcbd0;
+
+  --dw-info: #435194;
+  --dw-info-bg: #eef0fb;
+  --dw-info-border: #dce2f5;
+
+  /* Priority colors */
+
+  --dw-priority-high: #b83f46;
+  --dw-priority-medium: #946016;
+  --dw-priority-low: #2c65ba;
+
+  /* Typography */
+
+  --dw-font:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  --dw-page-title:
+    clamp(25px, 2.5vw, 34px);
+
+  --dw-section-title: 17px;
+  --dw-body-size: 14px;
+  --dw-caption-size: 12px;
+  --dw-eyebrow-size: 10px;
+
+  /* Corners */
+
+  --dw-radius-sm: 6px;
+  --dw-radius-control: 9px;
+  --dw-radius-card: 14px;
+  --dw-radius-dialog: 16px;
+  --dw-radius-pill: 999px;
+
+  /* Spacing */
+
+  --dw-space-1: 4px;
+  --dw-space-2: 8px;
+  --dw-space-3: 12px;
+  --dw-space-4: 16px;
+  --dw-space-5: 20px;
+  --dw-space-6: 24px;
+  --dw-space-8: 32px;
+
+  --dw-card-padding: 20px;
+
+  /* Shadows */
+
+  --dw-shadow-card:
+    0 1px 3px rgba(32, 38, 55, .04);
+
+  --dw-shadow-dialog:
+    0 22px 70px rgba(21, 32, 58, .20);
+
+  /* Keyboard focus */
+
+  --dw-focus-ring: #4f5faa;
+
+  /* Motion */
+
+  --dw-transition: 150ms ease;
+
+
+  /* ==========================================
+     Compatibility with existing App.css
+     ========================================== */
+
+  --canvas: var(--dw-canvas);
+  --surface: var(--dw-surface);
+  --surface-subtle: var(--dw-surface-soft);
+  --sidebar: var(--dw-surface);
+
+  --border: var(--dw-border);
+
+  --ink: var(--dw-text);
+  --muted: var(--dw-text-muted);
+
+  --accent: var(--dw-primary);
+  --accent-dark: var(--dw-primary-hover);
+  --accent-tint: var(--dw-primary-soft);
+
+  --green: var(--dw-success);
+  --green-bg: var(--dw-success-bg);
+
+  --rose: var(--dw-danger);
+  --rose-bg: var(--dw-danger-bg);
+
+  --amber-bg: var(--dw-warning-bg);
+
+  --shadow: var(--dw-shadow-card);
+
+  font-family: var(--dw-font);
+
+  color: var(--dw-text);
+  background: var(--dw-canvas);
+
+}
+
+
+/* ==============================================
+   2. SHARED BASE STYLES
+   ============================================== */
+
+body {
+  background: var(--dw-canvas);
+  color: var(--dw-text);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  transition:
+    background-color var(--dw-transition),
+    border-color var(--dw-transition),
+    color var(--dw-transition);
+}
+
+button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--dw-focus-ring);
+  outline-offset: 3px;
+}
+
+
+/* ==============================================
+   3. PAGE ALIGNMENT
+
+   main-view already supplies outer padding.
+
+   Remove duplicated module padding, but
+   preserve all internal layouts.
+   ============================================== */
+
+.main-view > :is(
+  .dw-vault,
+  .dw-habits,
+  .dw-focus,
+  .dw-insights,
+  .dw-settings
+) {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+
+  margin: 0;
+  padding: 0;
+
+  color: var(--dw-text);
+  font-family: var(--dw-font);
+}
+
+
+/* Vault's original local variables */
+
+.main-view .dw-vault {
+  --vault-indigo: var(--dw-primary);
+  --vault-ink: var(--dw-text);
+  --vault-muted: var(--dw-text-muted);
+  --vault-line: var(--dw-border);
+  --vault-surface: var(--dw-surface);
+}
+
+
+/* Consistent page headers */
+
+.main-view :is(
+  .dw-vault__intro,
+  .dh-header,
+  .df-header,
+  .di-header,
+  .ds-header
+) {
+  align-items: flex-end;
+  gap: var(--dw-space-4);
+  margin-bottom: var(--dw-space-6);
+}
+
+.main-view :is(
+  .page-title-row,
+  .dw-vault__intro,
+  .dh-header,
+  .df-header,
+  .di-header,
+  .ds-header
+) h1 {
+  color: var(--dw-text);
+
+  font-size: var(--dw-page-title);
+  font-weight: 720;
+
+  line-height: 1.18;
+  letter-spacing: -.04em;
+
+  margin-top: 6px;
+  margin-bottom: 7px;
+}
+
+
+/* Eyebrows */
+
+.main-view :is(
+  .eyebrow,
+  .dw-vault__eyebrow,
+  .dh-eyebrow,
+  .df-eyebrow,
+  .di-eyebrow,
+  .ds-eyebrow
+) {
+  color: var(--dw-primary);
+
+  font-size: var(--dw-eyebrow-size);
+  font-weight: 750;
+
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+
+/* ==============================================
+   4. TEXT AND TYPOGRAPHY
+   ============================================== */
+
+.main-view :is(
+  .page-subtitle,
+  .dh-muted,
+  .df-muted,
+  .di-muted,
+  .ds-muted,
+  .dh-description,
+  .df-custom,
+  .df-session-info,
+  .di-footnote,
+  .planner-date-note,
+  .planner-help,
+  .planner-more,
+  .md-summary-caption,
+  .md-summary-message
+) {
+  color: var(--dw-text-muted);
+
+  font-size: var(--dw-caption-size);
+  line-height: 1.65;
+}
+
+.main-view .dw-vault__intro p:not(
+  .dw-vault__eyebrow
+) {
+  color: var(--dw-text-muted);
+  font-size: var(--dw-caption-size);
+  line-height: 1.65;
+}
+
+.main-view :is(
+  .section-heading h2,
+  .planner-section-head h2,
+  .dh-card h3,
+  .df-section-title,
+  .di-section-title,
+  .ds-card h2,
+  .dw-vault__listhead h2
+) {
+  color: var(--dw-text);
+
+  font-size: var(--dw-section-title);
+  font-weight: 700;
+
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+
+
+/* Task and note readability */
+
+.main-view :is(
+  .task-card-name,
+  .task-name-button,
+  .planner-task-text strong,
+  .planner-backlog-name,
+  .dw-vault__noteitemtop strong,
+  .df-history-title,
+  .di-habit-name,
+  .md-habit-name
+) {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.main-view :is(
+  .task-card-desc,
+  .task-name-button small,
+  .dw-vault__noteitem p,
+  .dw-vault__noteitemtop span,
+  .dw-vault__editorhint,
+  .dw-vault__editorfoot,
+  .dw-vault__privacy,
+  .dw-vault__notemeta,
+  .dw-vault__listhead span
+) {
+  color: var(--dw-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+
+/* Numerical displays */
+
+.main-view :is(
+  .progress-big,
+  .dh-number,
+  .df-clock,
+  .focus-clock,
+  .di-value,
+  .md-habit-count,
+  .planner-stats strong
+) {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+
+
+/* ==============================================
+   5. SHARED CARD APPEARANCE
+
+   Do not override priority-colored borders
+   or change grid and flex layouts.
+   ============================================== */
+
+.main-view :is(
+  .progress-card,
+  .task-card,
+  .task-table,
+  .toolbar,
+  .aside-card,
+  .empty-state,
+  .planner-calendar,
+  .planner-agenda,
+  .planner-backlog,
+  .planner-stats > div,
+  .dw-vault__workspace,
+  .dh-summary,
+  .dh-card,
+  .df-card,
+  .di-card,
+  .ds-card
+) {
+  background: var(--dw-surface);
+
+  border-radius: var(--dw-radius-card);
+  box-shadow: var(--dw-shadow-card);
+}
+
+
+/* These cards have no priority-specific border */
+
+.main-view :is(
+  .dw-vault__workspace,
+  .dh-summary,
+  .dh-card,
+  .df-card,
+  .di-card,
+  .ds-card
+) {
+  border-color: var(--dw-border);
+}
+
+
+/* Standard content-card padding */
+
+.main-view :is(
+  .dh-summary,
+  .dh-card,
+  .df-card,
+  .di-card,
+  .ds-card
+) {
+  padding: var(--dw-card-padding);
+}
+
+
+/* Keep Settings comfortable to read */
+
+.main-view .ds-card {
+  max-width: 850px;
+}
+
+
+/* Maintain the signature indigo Focus card */
+
+.main-view .focus-preview {
+  border-radius: var(--dw-radius-card);
+
+  background: linear-gradient(
+    145deg,
+    #344886,
+    var(--dw-primary)
+  );
+}
+
+
+/* ==============================================
+   6. PRIMARY BUTTONS
+   ============================================== */
+
+.app-shell :is(
+  .btn-primary,
+  .dw-vault__primary,
+  .dh-primary,
+  .df-primary
+),
+.auth-screen .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  background: var(--dw-primary);
+  color: #ffffff;
+
+  border: 1px solid var(--dw-primary);
+  border-radius: var(--dw-radius-control);
+
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.app-shell :is(
+  .btn-primary,
+  .dw-vault__primary,
+  .dh-primary,
+  .df-primary
+):hover:not(:disabled),
+.auth-screen .btn-primary:hover:not(:disabled) {
+  background: var(--dw-primary-hover);
+  border-color: var(--dw-primary-hover);
+}
+
+
+/* ==============================================
+   7. SECONDARY BUTTONS
+   ============================================== */
+
+.app-shell :is(
+  .btn-secondary,
+  .dw-vault__secondary,
+  .dh-secondary,
+  .df-secondary,
+  .di-button,
+  .df-preset
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  background: var(--dw-surface);
+  color: var(--dw-text);
+
+  border: 1px solid var(--dw-border);
+  border-radius: var(--dw-radius-control);
+
+  font-size: 13px;
+  font-weight: 650;
+
+  line-height: 1.3;
+}
+
+.app-shell :is(
+  .btn-secondary,
+  .dw-vault__secondary,
+  .dh-secondary,
+  .df-secondary,
+  .di-button,
+  .df-preset
+):hover:not(:disabled) {
+  background: var(--dw-surface-soft);
+}
+
+
+/* Selected duration and reporting filters */
+
+.app-shell :is(
+  .df-preset.selected,
+  .di-button.selected
+) {
+  background: var(--dw-primary);
+  color: #ffffff;
+  border-color: var(--dw-primary);
+}
+
+.app-shell :is(
+  .df-preset.selected,
+  .di-button.selected
+):hover:not(:disabled) {
+  background: var(--dw-primary-hover);
+}
+
+
+/* ==============================================
+   8. DESTRUCTIVE ACTIONS
+   ============================================== */
+
+.app-shell :is(
+  .btn-danger-ghost,
+  .dh-danger,
+  .df-danger,
+  .ds-signout
+) {
+  background: var(--dw-danger-bg);
+  color: var(--dw-danger);
+
+  border: 1px solid var(--dw-danger-border);
+  border-radius: var(--dw-radius-control);
+
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.app-shell :is(
+  .btn-danger-ghost,
+  .dh-danger,
+  .df-danger,
+  .ds-signout
+):hover:not(:disabled) {
+  background: #f8e4e6;
+}
+
+
+/* Confirmed destructive actions */
+
+.app-shell :is(
+  .btn-danger,
+  .dw-vault__danger
+) {
+  background: var(--dw-danger);
+  color: #ffffff;
+
+  border: 1px solid var(--dw-danger);
+  border-radius: var(--dw-radius-control);
+}
+
+.app-shell :is(
+  .btn-danger,
+  .dw-vault__danger
+):hover:not(:disabled) {
+  background: var(--dw-danger-hover);
+}
+
+
+/* Compact actions remain compact */
+
+.app-shell .btn-small {
+  font-size: 11px;
+  padding: 8px 12px;
+}
+
+
+/* ==============================================
+   9. SHARED FORM CONTROLS
+
+   Vault's writing surface stays borderless.
+   Calendar and checkbox controls retain
+   their original specialized appearance.
+   ============================================== */
+
+.app-shell :is(
+  .field input,
+  .field textarea,
+  .field select,
+  .dh-input,
+  .dh-dialog input,
+  .dh-dialog textarea,
+  .df-custom input,
+  .ds-field input,
+  .ds-field select
+) {
+  color: var(--dw-text);
+
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-input-border);
+
+  border-radius: var(--dw-radius-control);
+
+  font-family: var(--dw-font);
+  font-size: var(--dw-body-size);
+}
+
+.app-shell :is(
+  .field input,
+  .field textarea,
+  .field select,
+  .dh-input,
+  .dh-dialog input,
+  .dh-dialog textarea,
+  .df-custom input,
+  .ds-field input,
+  .ds-field select
+):focus {
+  border-color: var(--dw-primary);
+
+  outline: 2px solid var(--dw-primary);
+  outline-offset: 1px;
+}
+
+.app-shell :is(
+  input,
+  select,
+  textarea
+):disabled {
+  background-color: var(--dw-surface-soft);
+  color: var(--dw-text-muted);
+}
+
+.app-shell .ds-field input[
+  aria-invalid="true"
+] {
+  border-color: var(--dw-danger);
+}
+
+
+/* Search input wrappers */
+
+.main-view :is(
+  .toolbar-search,
+  .toolbar-select,
+  .dw-vault__search
+) {
+  border-color: var(--dw-input-border);
+  border-radius: var(--dw-radius-control);
+}
+
+.main-view :is(
+  .toolbar-search,
+  .toolbar-select,
+  .dw-vault__search
+):focus-within {
+  border-color: var(--dw-primary);
+  outline: 2px solid var(--dw-primary);
+  outline-offset: 2px;
+}
+
+
+/* Vault writing surface */
+
+.main-view :is(
+  .dw-vault__titleinput,
+  .dw-vault__contentinput
+) {
+  color: var(--dw-text);
+}
+
+.main-view :is(
+  .dw-vault__titleinput,
+  .dw-vault__contentinput
+):focus-visible {
+  outline: 2px solid var(--dw-focus-ring);
+  outline-offset: 3px;
+}
+
+
+/* ==============================================
+   10. STATUS AND PRIORITY COLORS
+   ============================================== */
+
+.main-view .badge-high {
+  color: var(--dw-priority-high);
+  background: var(--dw-danger-bg);
+}
+
+.main-view .badge-medium {
+  color: var(--dw-priority-medium);
+  background: var(--dw-warning-bg);
+}
+
+.main-view .badge-low {
+  color: var(--dw-priority-low);
+  background: #eff6ff;
+}
+
+.main-view :is(
+  .badge-success,
+  .df-status.completed,
+  .dh-check.checked
+) {
+  color: var(--dw-success);
+  background: var(--dw-success-bg);
+}
+
+.main-view .dh-check.checked {
+  border-color: var(--dw-success-border);
+}
+
+.main-view .df-status.canceled {
+  color: var(--dw-text-muted);
+  background: var(--dw-surface-soft);
+}
+
+.main-view :is(
+  .dh-pill,
+  .di-pill,
+  .count-bubble
+) {
+  color: var(--dw-primary);
+  background: var(--dw-primary-soft);
+
+  border-radius: var(--dw-radius-pill);
+}
+
+.main-view .dh-check:not(.checked) {
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
+  border-color: var(--dw-info-border);
+}
+
+.main-view .dh-date.checked {
+  background: var(--dw-primary);
+  color: #ffffff;
+}
+
+.main-view .dh-date:not(.checked) {
+  background: var(--dw-surface-soft);
+}
+
+
+/* ==============================================
+   11. PROGRESS BARS AND CHARTS
+   ============================================== */
+
+.main-view :is(
+  .progress-track,
+  .dh-meter,
+  .di-progress,
+  .di-bar-track
+) {
+  background: #e9ecf3;
+}
+
+.main-view :is(
+  .progress-track > div,
+  .dh-meter > span,
+  .di-progress > span,
+  .di-bar
+) {
+  background: var(--dw-primary);
+}
+
+.main-view .di-metric-icon {
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
+}
+
+.main-view .df-ring circle:first-of-type {
+  stroke: #e7eaf3;
+}
+
+.main-view .df-ring circle:last-of-type {
+  stroke: var(--dw-primary);
+}
+
+
+/* ==============================================
+   12. SHARED MESSAGES
+
+   Preserve original success/error
+   distinctions and accessible roles.
+   ============================================== */
+
+.app-shell :is(
+  .notice-banner,
+  .inline-error,
+  .dw-vault__notice,
+  .dh-message,
+  .df-notice,
+  .di-error,
+  .ds-notice
+) {
+  border-radius: var(--dw-radius-control);
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* Informational messages */
+
+.app-shell :is(
+  .dw-vault__notice,
+  .dh-message,
+  .df-notice,
+  .ds-notice.info
+) {
+  background: var(--dw-info-bg);
+  color: var(--dw-info);
+
+  border: 1px solid var(--dw-info-border);
+}
+
+
+/* Success messages */
+
+.app-shell :is(
+  .notice-banner:not(.notice-error):not(.notice-warning),
+  .dw-vault__notice--success,
+  .ds-notice.success
+) {
+  background: var(--dw-success-bg);
+  color: var(--dw-success);
+
+  border: 1px solid var(--dw-success-border);
+}
+
+
+/* Warning messages */
+
+.app-shell .notice-banner.notice-warning {
+  background: var(--dw-warning-bg);
+  color: var(--dw-warning);
+
+  border: 1px solid var(--dw-warning-border);
+}
+
+
+/* Error messages */
+
+.app-shell :is(
+  .notice-banner.notice-error,
+  .inline-error,
+  .dw-vault__notice--error,
+  .dh-message.error,
+  .df-notice.error,
+  .di-error,
+  .ds-notice.error
+),
+.auth-screen .inline-error {
+  background: var(--dw-danger-bg);
+  color: var(--dw-danger);
+
+  border: 1px solid var(--dw-danger-border);
+}
+
+
+/* ==============================================
+   13. EMPTY AND LOADING STATES
+   ============================================== */
+
+.main-view :is(
+  .loading-state,
+  .empty-state p,
+  .subtle-card,
+  .planner-empty,
+  .dw-vault__placeholder,
+  .dh-empty,
+  .df-empty,
+  .di-empty,
+  .ds-loading
+) {
+  color: var(--dw-text-muted);
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.main-view :is(
+  .subtle-card,
+  .planner-empty,
+  .dh-empty
+) {
+  border-color: var(--dw-border);
+  border-radius: var(--dw-radius-card);
+}
+
+
+/* ==============================================
+   14. DIALOG APPEARANCE
+
+   Do not change modal positioning, stacking,
+   maximum heights or editor behavior.
+   ============================================== */
+
+.app-shell :is(
+  .confirm-dialog,
+  .dw-vault__dialog,
+  .dh-dialog
+) {
+  background: var(--dw-surface);
+  color: var(--dw-text);
+
+  border-radius: var(--dw-radius-dialog);
+
+  box-shadow: var(--dw-shadow-dialog);
+}
+
+.app-shell :is(
+  .confirm-dialog h3,
+  .dw-vault__dialog h2,
+  .dh-dialog h2
+) {
+  color: var(--dw-text);
+
+  font-size: 20px;
+  font-weight: 700;
+
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+
+.app-shell :is(
+  .confirm-dialog p,
+  .dw-vault__dialog p
+) {
+  color: var(--dw-text-muted);
+
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+
+/* ==============================================
+   15. KEYBOARD FOCUS AND ACCESSIBILITY
+   ============================================== */
+
+.app-shell :is(
+  button,
+  input,
+  select,
+  textarea,
+  summary
+):focus-visible,
+.auth-screen button:focus-visible {
+  outline: 2px solid var(--dw-focus-ring);
+  outline-offset: 3px;
+}
+
+
+/* Visible focus on the dark Focus card */
+
+.main-view .md-focus-button:focus-visible {
+  outline-color: #ffffff;
+}
+
+
+/* More readable secondary status labels */
+
+.main-view :is(
+  .df-status,
+  .di-pill,
+  .dh-pill
+) {
+  font-size: 12px;
+}
+
+
+/* ==============================================
+   16. RESPONSIVE CONSISTENCY
+
+   Preserve existing breakpoints and mobile
+   navigation. Adjust visual density only.
+   ============================================== */
+
+@media (max-width: 767px) {
+
+  :root {
+    --dw-page-title: 25px;
+    --dw-section-title: 16px;
+    --dw-card-padding: 16px;
+  }
+
+  .main-view :is(
+    .page-title-row,
+    .dw-vault__intro,
+    .dh-header,
+    .df-header,
+    .di-header,
+    .ds-header
+  ) {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .main-view :is(
+    .dw-vault__intro,
+    .dh-header,
+    .df-header,
+    .di-header,
+    .ds-header
+  ) {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .main-view :is(
+    .dh-primary,
+    .dh-secondary,
+    .df-primary,
+    .df-secondary,
+    .di-button,
+    .ds-actions .btn,
+    .ds-signout,
+    .md-focus-button
+  ) {
+    min-height: 44px;
+  }
+
+  .app-shell :is(
+    .field input,
+    .field textarea,
+    .field select,
+    .dh-input,
+    .dh-dialog input,
+    .dh-dialog textarea,
+    .df-custom input,
+    .ds-field input,
+    .ds-field select
+  ) {
+    font-size: 16px;
+  }
+
+  .main-view .dw-vault__contentinput {
+    font-size: 16px !important;
+  }
+
+  .main-view .di-value {
+    overflow-wrap: anywhere;
+  }
+
+  .main-view .di-chart-label {
+    font-size: 9px;
+  }
+
+  .main-view .ds-card {
+    max-width: 100%;
+  }
+
+  .main-view .md-habit-name {
+    overflow-wrap: anywhere;
+  }
+
+}
+
+
+/* Preserve Habits' full-screen mobile editor */
+
+@media (max-width: 720px) {
+
+  .app-shell .dh-dialog {
+    border-radius: 0;
+  }
+
+}
+
+
+/* Very small screens */
+
+@media (max-width: 370px) {
+
+  :root {
+    --dw-page-title: 23px;
+    --dw-card-padding: 14px;
+  }
+
+  .main-view .title-action .btn {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .main-view .title-action .btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .main-view .ds-week-preview {
+    gap: 2px;
+  }
+
+}
+
+
+/* ==============================================
+   17. REDUCED MOTION
+   ============================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .app-shell button,
+  .sidebar,
+  .progress-track > div,
+  .md-focus-progress > span,
+  .df-ring circle {
+    transition: none !important;
+  }
+
+}
+
+
+/* ==============================================
+   END OF DAYWISE DESIGN SYSTEM
+   ============================================== */

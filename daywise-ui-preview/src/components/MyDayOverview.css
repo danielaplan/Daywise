@@ -1,0 +1,258 @@
+/* ==========================================
+   DAYWISE MILESTONE 18A
+   My Day overview integration
+   ========================================== */
+
+.md-focus-card,
+.md-habits-card {
+  min-width: 0;
+}
+
+/* FOCUS CARD */
+
+.md-focus-card .focus-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.md-focus-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+
+  padding: 12px;
+  margin-top: 12px;
+
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 8px;
+
+  background: rgba(255,255,255,.14);
+  color: #fff;
+
+  font-size: 12px;
+  font-weight: 650;
+
+  cursor: pointer;
+
+  transition: background .15s;
+}
+
+.md-focus-button:hover {
+  background: rgba(255,255,255,.24);
+}
+
+.md-focus-progress {
+  height: 6px;
+  width: 100%;
+
+  margin: 0 0 14px;
+
+  border-radius: 99px;
+
+  background: rgba(255,255,255,.18);
+  overflow: hidden;
+}
+
+.md-focus-progress > span {
+  display: block;
+
+  height: 100%;
+
+  border-radius: inherit;
+  background: rgba(255,255,255,.9);
+
+  transition: width .3s linear;
+}
+
+.md-focus-loading {
+  text-align: center;
+  padding: 48px 5px;
+
+  font-size: 12px;
+  color: #fff;
+}
+
+.md-focus-error {
+  overflow-wrap: anywhere;
+}
+
+.md-focus-error p {
+  line-height: 1.6;
+}
+
+/* HABITS CARD */
+
+.md-habits-card .section-heading h3 {
+  color: var(--ink, #222a43);
+}
+
+.md-habit-count {
+  margin-top: 18px;
+
+  color: var(--ink, #222a43);
+
+  font-size: 32px;
+  line-height: 1.2;
+
+  font-weight: 740;
+  letter-spacing: -.04em;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.md-habit-count > span {
+  font-size: 21px;
+  font-weight: 550;
+
+  color: var(--muted, #778196);
+}
+
+.md-summary-caption {
+  margin-top: 5px;
+
+  font-size: 11px;
+  line-height: 1.5;
+
+  color: var(--muted, #778196);
+}
+
+.md-habit-progress {
+  margin: 15px 0;
+}
+
+.md-habit-list {
+  display: flex;
+  flex-direction: column;
+
+  gap: 11px;
+
+  margin: 15px 0;
+}
+
+.md-habit-row {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  min-width: 0;
+}
+
+.md-habit-check {
+  width: 17px;
+  height: 17px;
+
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  border: 1.5px solid #cbd2df;
+  border-radius: 5px;
+
+  background: #fff;
+  color: transparent;
+}
+
+.md-habit-row.is-done .md-habit-check {
+  color: #fff;
+
+  background: var(--green, #38956b);
+  border-color: var(--green, #38956b);
+}
+
+.md-habit-name {
+  min-width: 0;
+
+  font-size: 12px;
+  line-height: 1.5;
+
+  color: var(--ink, #222a43);
+
+  overflow-wrap: anywhere;
+}
+
+.md-habit-row.is-done .md-habit-name {
+  color: var(--muted, #778196);
+}
+
+.md-all-done {
+  font-size: 11px !important;
+  color: #27835a !important;
+}
+
+.md-summary-message {
+  color: var(--muted, #778196);
+  font-size: 12px;
+  line-height: 1.7;
+
+  margin: 15px 0;
+}
+
+.md-summary-error {
+  color: #ad4141 !important;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.md-wide {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.md-refresh {
+  justify-self: center;
+  align-self: center;
+
+  justify-content: center;
+
+  padding: 8px 12px;
+}
+
+.md-refresh:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ACCESSIBILITY */
+
+.md-focus-button:focus-visible,
+.md-habits-card button:focus-visible,
+.md-refresh:focus-visible {
+  outline: 2px solid #8392d4;
+  outline-offset: 3px;
+}
+
+/* RESPONSIVE LAYOUT */
+
+@media (max-width: 950px) {
+  .md-refresh {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .md-focus-card .focus-clock {
+    font-size: 43px;
+  }
+
+  .md-habits-card {
+    padding: 18px;
+  }
+
+  .md-focus-button,
+  .md-wide {
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-focus-progress > span,
+  .md-focus-button {
+    transition: none;
+  }
+}

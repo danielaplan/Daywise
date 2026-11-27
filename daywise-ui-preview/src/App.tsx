@@ -8,6 +8,7 @@ import VaultPage from './components/VaultPage'
 import FocusPage from './components/FocusPage'
 import InsightsPage from './components/InsightsPage'
 import HabitsPage from "./components/HabitsPage";
+import MyDayOverview from './components/MyDayOverview'
 
 import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
@@ -88,10 +89,32 @@ function EmptyState({ icon, title, subtitle, action }: { icon: IconName; title: 
   return <div className="empty-state"><div className="empty-symbol"><Icon name={icon} size={24} /></div><h3>{title}</h3><p>{subtitle}</p>{action}</div>
 }
 
-function MyDayPage({ tasks, lists, timezone, userName, onNew, onOpen, onComplete, onMove, onTasks }: {
-  tasks: DaywiseTask[]; lists: DaywiseList[]; timezone: string; userName: string
-  onNew: () => void; onOpen: (t: DaywiseTask) => void; onComplete: (t: DaywiseTask) => void
-  onMove: (t: DaywiseTask) => void; onTasks: () => void
+function MyDayPage({
+  tasks,
+  lists,
+  timezone,
+  userName,
+  onNew,
+  onOpen,
+  onComplete,
+  onMove,
+  onTasks,
+  onHabits,
+  onFocus,
+}: {
+  tasks: DaywiseTask[];
+  lists: DaywiseList[];
+  timezone: string;
+  userName: string;
+
+  onNew: () => void;
+  onOpen: (t: DaywiseTask) => void;
+  onComplete: (t: DaywiseTask) => void;
+  onMove: (t: DaywiseTask) => void;
+
+  onTasks: () => void;
+  onHabits: () => void;
+  onFocus: () => void;
 }) {
   const today = dateInTimeZone(timezone)
   const openTasks = tasks.filter(t => t.status === 'open')
@@ -128,7 +151,7 @@ function MyDayPage({ tasks, lists, timezone, userName, onNew, onOpen, onComplete
             {showCompleted && (doneToday.length ? <div className="task-stack completed-stack">{doneToday.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} today={today} onOpen={onOpen} onComplete={onComplete} compact />)}</div> : <div className="subtle-card">No tasks completed today yet.</div>)}
           </section>
         </div>
-        <aside className="dashboard-aside"><div className="focus-preview"><div className="focus-top"><span><Icon name="timer" size={16} /> Focus timer</span><span>Later milestone</span></div><h3>Deep focus</h3><p>Give one task your full attention.</p><div className="focus-clock">25:00</div><div className="focus-placeholder">Focus sessions coming soon</div></div><div className="aside-card"><div className="section-heading"><h3><Icon name="flame" size={18}/> Daily habits</h3><Badge>Coming soon</Badge></div><p>Habits and streak tracking will appear here when that module is built.</p></div><div className="aside-quote">“Small daily disciplines create extraordinary long-term momentum.”</div></aside>
+        <MyDayOverview timezone={timezone} onHabits={onHabits} onFocus={onFocus} />
       </div>
     </div>
   )
@@ -320,7 +343,7 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
         {(notice || error) && <div className={`notice-banner ${error ? 'notice-error' : ''}`} role={error ? 'alert' : 'status'}><Icon name={error ? 'alert' : 'check'} size={17}/><span>{error || notice}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => { setError(''); setNotice('') }}><Icon name="x" size={16}/></button></div>}
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>User settings not initialized. Dates use UTC until settings are configured.</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')}/> : route === 'tasks' ?
+          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} /> :

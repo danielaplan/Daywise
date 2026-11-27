@@ -6,6 +6,7 @@ import TaskEditor from './components/TaskEditor'
 import PlannerPage from './components/PlannerPage'
 import VaultPage from './components/VaultPage'
 import FocusPage from './components/FocusPage'
+import InsightsPage from './components/InsightsPage'
 import HabitsPage from "./components/HabitsPage";
 
 import {
@@ -27,7 +28,7 @@ const navigation: { route: Route; label: string; icon: IconName; ready: boolean 
   { route: 'vault', label: 'Vault', icon: 'folder', ready: true },
   { route: 'habits', label: 'Habits', icon: 'flame', ready: true },
   { route: 'focus', label: 'Focus', icon: 'timer', ready: true },
-  { route: 'insights', label: 'Insights', icon: 'chart', ready: false },
+  { route: 'insights', label: 'Insights', icon: 'chart', ready: true },
 ]
 
 function Badge({ children, kind = 'neutral' }: { children: ReactNode; kind?: string }) {
@@ -325,6 +326,7 @@ function Workspace({ name, userId, onSignOut, authBusy }: { name: string; userId
           route === 'vault' ? <VaultPage key={userId} /> :
           route === 'habits' ? <HabitsPage key={userId} /> :
           route === 'focus' ? <FocusPage timezone={timezone} /> :
+          route === 'insights' ? <InsightsPage timezone={timezone} /> :
           <div className="coming-page"><PageTitle eyebrow="Daywise workspace" title={route[0].toUpperCase() + route.slice(1)} caption="This module is part of the planned Daywise MVP."/><EmptyState icon={route === 'settings' ? 'settings' : 'sparkle'} title="Coming in a future milestone" subtitle="My Day and Tasks are connected to Neon now. We'll build this module next, without using demo data." action={<button className="btn btn-secondary" onClick={() => navigate('myday')}><Icon name="arrow-right" size={16}/> Back to My Day</button>}/></div>}
       </main>
     </div>

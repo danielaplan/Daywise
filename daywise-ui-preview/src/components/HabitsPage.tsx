@@ -1,6 +1,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { neon } from "../lib/neon";
+import {
+  useLeaveGuard,
+  useResumeRefresh,
+} from "../lib/workspaceSync";
 
 type Habit = {
   id: string;
@@ -117,6 +121,19 @@ export default function HabitsPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState(false);
+  const [recoveryRequired, setRecoveryRequired] =
+    useState(false);
+
+  const editorDirty = editor !== null && (
+    editor.name !== editor.originalName ||
+    editor.description !== editor.originalDescription
+  );
+
+  useLeaveGuard(
+    "habit draft",
+    editorDirty,
+    busy
+  );
 
   const today = localDate(timezone);
   const week = Array.from(
@@ -196,21 +213,51 @@ export default function HabitsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function refresh() {
+  async function refresh(
+    discardEditor = false
+  ) {
+    if (busy || loading) return;
+
+    if (editor && !discardEditor) {
+      return;
+    }
+
+    if (
+      discardEditor &&
+      !confirmDiscard()
+    ) {
+      return;
+    }
+
     setBusy(true);
+
     try {
       await loadData();
+      setRecoveryRequired(false);
+
+      if (discardEditor) {
+        setEditor(null);
+      }
+
       setErrorMessage(false);
       setMessage("Latest habits loaded.");
+
     } catch (error) {
       setErrorMessage(true);
       setMessage(
         error instanceof Error ? error.message : "Refresh failed"
       );
+
     } finally {
       setBusy(false);
     }
   }
+
+  useResumeRefresh(() => {
+    if (!editor && !recoveryRequired) {
+      void refresh();
+    }
+  });
 
   function confirmDiscard() {
     if (!editor) return true;
@@ -223,6 +270,7 @@ export default function HabitsPage() {
   }
 
   function createNew() {
+    if (busy || loading || recoveryRequired) return;
     if (!confirmDiscard()) return;
 
     setEditor({
@@ -237,6 +285,7 @@ export default function HabitsPage() {
   }
 
   function editHabit(habit: Habit) {
+    if (busy || loading || recoveryRequired) return;
     if (!confirmDiscard()) return;
 
     setEditor({
@@ -255,21 +304,32 @@ export default function HabitsPage() {
   }
 
   async function saveHabit() {
-    if (!editor) return;
+    if (
+      !editor ||
+      busy ||
+      loading ||
+      recoveryRequired
+    ) return;
 
     const name = editor.name.trim();
 
-    if (!name || name.length > 100 ||
-        editor.description.length > 500) {
+    if (
+      !name ||
+      name.length > 100 ||
+      editor.description.length > 500
+    ) {
       setErrorMessage(true);
       setMessage(
-        "Name must be 1–100 characters; description at most 500."
+        "Name must be 1–100 characters; " +
+        "description at most 500."
       );
       return;
     }
 
     setBusy(true);
     setMessage("");
+
+    let mutationAccepted = false;
 
     try {
       if (editor.id) {
@@ -281,6 +341,9 @@ export default function HabitsPage() {
         });
 
         if (error) throw new Error(error.message);
+
+        mutationAccepted = true;
+
         if (Number(data) !== editor.version + 1) {
           throw new Error("Unexpected saved version.");
         }
@@ -291,26 +354,53 @@ export default function HabitsPage() {
         });
 
         if (error) throw new Error(error.message);
+
+        mutationAccepted = true;
+
         if (typeof data !== "string") {
           throw new Error("Unexpected habit ID.");
         }
       }
 
-      await loadData();
       setEditor(null);
+
+      await loadData();
+
+      setRecoveryRequired(false);
       setErrorMessage(false);
       setMessage("Habit saved successfully.");
+
     } catch (error) {
+      setRecoveryRequired(true);
       setErrorMessage(true);
+
       setMessage(
-        error instanceof Error ? error.message : "Save failed"
+        (
+          mutationAccepted
+            ? "The save was accepted, but reloading failed. "
+            : "Unable to confirm the save. "
+        ) +
+        "Refresh your saved habits before retrying. " +
+        (
+          error instanceof Error
+            ? error.message
+            : "Save failed"
+        )
       );
+
     } finally {
       setBusy(false);
     }
   }
 
   async function toggleToday(habit: Habit) {
+    if (
+      busy ||
+      loading ||
+      recoveryRequired ||
+      editor
+    ) return;
+
     const alreadyDone =
       datesByHabit.get(habit.id)?.has(today) ?? false;
 
@@ -341,6 +431,7 @@ export default function HabitsPage() {
           : "Habit completed for today!"
       );
     } catch (error) {
+      setRecoveryRequired(true);
       setErrorMessage(true);
       setMessage(
         (error instanceof Error ? error.message : "Check-in failed") +
@@ -352,7 +443,12 @@ export default function HabitsPage() {
   }
 
   async function deleteHabit() {
-    if (!editor?.id) return;
+    if (
+      !editor?.id ||
+      busy ||
+      loading ||
+      recoveryRequired
+    ) return;
 
     if (!window.confirm(
       "Permanently delete this habit and all its check-in history?"
@@ -377,6 +473,7 @@ export default function HabitsPage() {
       setErrorMessage(false);
       setMessage("Habit and history deleted.");
     } catch (error) {
+      setRecoveryRequired(true);
       setErrorMessage(true);
       setMessage(
         error instanceof Error ? error.message : "Delete failed"
@@ -397,6 +494,7 @@ export default function HabitsPage() {
 
     try {
       const latest = await loadData();
+      setRecoveryRequired(false);
       const found = latest.find((habit) => habit.id === editor.id);
 
       if (!found) {
@@ -440,7 +538,7 @@ export default function HabitsPage() {
 
         <button
           className="dh-primary"
-          disabled={busy}
+          disabled={busy || loading || recoveryRequired}
           onClick={createNew}
         >
           + New habit
@@ -503,7 +601,7 @@ export default function HabitsPage() {
           />
           <button
             className="dh-secondary"
-            disabled={busy}
+            disabled={busy || loading}
             onClick={() => void refresh()}
           >
             Refresh
@@ -540,7 +638,7 @@ export default function HabitsPage() {
 
                   <button
                     className="dh-secondary"
-                    disabled={busy}
+                    disabled={busy || loading || recoveryRequired}
                     onClick={() => editHabit(habit)}
                   >
                     Edit
@@ -590,7 +688,7 @@ export default function HabitsPage() {
                     className={
                       "dh-check" + (done ? " checked" : "")
                     }
-                    disabled={busy}
+                    disabled={busy || recoveryRequired}
                     onClick={() => void toggleToday(habit)}
                   >
                     {done ? "✓ Done · Undo" : "Mark today done"}
@@ -637,6 +735,7 @@ export default function HabitsPage() {
               id="habit-name"
               maxLength={100}
               value={editor.name}
+              disabled={busy}
               placeholder="e.g. Read for 20 minutes"
               onChange={(event) =>
                 setEditor({
@@ -653,6 +752,7 @@ export default function HabitsPage() {
               id="habit-description"
               maxLength={500}
               value={editor.description}
+              disabled={busy}
               placeholder="What does success look like?"
               onChange={(event) =>
                 setEditor({
@@ -667,10 +767,21 @@ export default function HabitsPage() {
             </div>
 
             <div className="dh-actions">
+              {recoveryRequired && (
+                <button
+                  type="button"
+                  className="dh-secondary"
+                  disabled={busy}
+                  onClick={() => void refresh(true)}
+                >
+                  Reload saved habits
+                </button>
+              )}
+
               {editor.id && (
                 <button
                   className="dh-danger"
-                  disabled={busy}
+                  disabled={busy || recoveryRequired}
                   onClick={() => void deleteHabit()}
                 >
                   Delete habit
@@ -697,7 +808,7 @@ export default function HabitsPage() {
 
               <button
                 className="dh-primary"
-                disabled={busy}
+                disabled={busy || recoveryRequired}
                 onClick={() => void saveHabit()}
               >
                 {busy ? "Saving..." : "Save habit"}

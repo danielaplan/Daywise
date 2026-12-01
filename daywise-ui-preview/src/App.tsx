@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { ReactNode } from 'react'
 import Icon from './components/Icons'
 import type { IconName } from './components/Icons'
@@ -15,6 +21,12 @@ import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
   moveToToday, readTask, renameList, saveTaskChanges,
 } from './lib/daywiseApi'
+import {
+  WorkspaceSyncContext,
+  useResumeRefresh,
+  useWorkspaceClock,
+} from './lib/workspaceSync'
+import type { LeaveState } from './lib/workspaceSync'
 import { neon } from './lib/neon'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
 import { dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
@@ -240,6 +252,96 @@ function Workspace({
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<DaywiseTask | 'new' | null>(null)
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [syncError, setSyncError] = useState('')
+  const [syncing, setSyncing] = useState(false)
+  const [workspaceReady, setWorkspaceReady] = useState(false)
+
+  const guards = useRef(new Map<symbol, LeaveState>())
+  const mutationLock = useRef(false)
+  const backgroundLock = useRef(false)
+  const refreshGeneration = useRef(0)
+  const preferenceGeneration = useRef(0)
+
+  useWorkspaceClock()
+
+  const registerGuard = useCallback(
+    (key: symbol, state: LeaveState) => {
+      guards.current.set(key, state)
+
+      return () => {
+        guards.current.delete(key)
+      }
+    },
+    [],
+  )
+
+  const isProtected = useCallback(
+    () =>
+      [...guards.current.values()].some(
+        state => state.dirty || state.busy,
+      ),
+    [],
+  )
+
+  const guardContext = useMemo(
+    () => ({
+      register: registerGuard,
+      isProtected,
+    }),
+    [registerGuard, isProtected],
+  )
+
+  useEffect(() => {
+    if (!mobileMenu) return
+
+    const desktop = window.matchMedia('(min-width: 768px)')
+
+    if (desktop.matches) {
+      setMobileMenu(false)
+      return
+    }
+
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+
+    const sidebar = document.getElementById('workspace-sidebar')
+    const firstButton =
+      sidebar?.querySelector<HTMLButtonElement>(
+        '.sidebar-nav button.active',
+      ) ??
+      sidebar?.querySelector<HTMLButtonElement>(
+        '.sidebar-nav button',
+      )
+
+    firstButton?.focus()
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMobileMenu(false)
+      }
+    }
+
+    function handleResize() {
+      if (desktop.matches) {
+        setMobileMenu(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleEscape)
+    desktop.addEventListener('change', handleResize)
+
+    return () => {
+      window.removeEventListener('keydown', handleEscape)
+      desktop.removeEventListener('change', handleResize)
+
+      if (!desktop.matches && previousFocus?.isConnected) {
+        previousFocus.focus()
+      }
+    }
+  }, [mobileMenu])
 
   const applyPreferences = useCallback(
     (
@@ -248,6 +350,7 @@ function Workspace({
         week_starts_on: number;
       } | null
     ) => {
+      preferenceGeneration.current++
       setTimezone(settings?.timezone ?? 'UTC')
       setWeekStartsOn(Number(settings?.week_starts_on ?? 1))
       setHasSettings(Boolean(settings))
@@ -256,41 +359,221 @@ function Workspace({
   )
 
   const refresh = useCallback(async () => {
-    const data = await loadWorkspace()
-    setTasks(data.tasks)
-    setLists(data.lists)
-    setTimezone(data.timezone)
-    setWeekStartsOn(data.weekStartsOn)
-    setHasSettings(data.hasSettings)
+    const request = ++refreshGeneration.current
+    const preferencesAtStart = preferenceGeneration.current
+
+    try {
+      const data = await loadWorkspace()
+
+      if (request !== refreshGeneration.current) return false
+
+      setTasks(data.tasks)
+      setLists(data.lists)
+
+      if (preferencesAtStart === preferenceGeneration.current) {
+        setTimezone(data.timezone)
+        setWeekStartsOn(data.weekStartsOn)
+        setHasSettings(data.hasSettings)
+      }
+
+      setWorkspaceReady(true)
+      return true
+    } catch (caught) {
+      if (request !== refreshGeneration.current) return false
+
+      setWorkspaceReady(false)
+      throw caught
+    }
   }, [])
 
   useEffect(() => {
     let active = true
-    void loadWorkspace().then(data => {
-      if (!active) return
-      setTasks(data.tasks); setLists(data.lists)
-      setTimezone(data.timezone); setWeekStartsOn(data.weekStartsOn); setHasSettings(data.hasSettings)
-    }).catch(caught => { if (active) setError(caught instanceof Error ? caught.message : 'Failed to load Daywise') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [userId])
+    void refresh()
+      .catch(caught => {
+        if (!active) return
+        setSyncError(
+          caught instanceof Error
+            ? caught.message
+            : 'Unable to load Daywise.',
+        )
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
 
-  async function mutate(action: () => Promise<void>, success: string) {
-    setBusy(true); setError(''); setNotice('')
+    return () => {
+      active = false
+      refreshGeneration.current++
+    }
+  }, [userId, refresh])
+
+  const refreshWorkspace = useCallback(async () => {
+    if (
+      loading ||
+      busy ||
+      authBusy ||
+      editor ||
+      mutationLock.current ||
+      backgroundLock.current ||
+      isProtected()
+    ) {
+      return
+    }
+
+    backgroundLock.current = true
+    setSyncing(true)
+
     try {
-      await action()
-      await refresh()
-      setNotice(success)
+      if (await refresh()) {
+        setSyncError('')
+      }
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : 'Something went wrong.'
-      setError(message)
-      try { await refresh() } catch { /* keep original error */ }
-    } finally { setBusy(false) }
+      setSyncError(
+        'Unable to refresh workspace. Previously loaded records may be outdated. ' +
+        (caught instanceof Error ? caught.message : ''),
+      )
+    } finally {
+      backgroundLock.current = false
+      setSyncing(false)
+    }
+  }, [loading, busy, authBusy, editor, isProtected, refresh])
+
+  useResumeRefresh(() => {
+    void refreshWorkspace()
+  })
+
+  const previousRoute = useRef(route)
+
+  useEffect(() => {
+    const changed = previousRoute.current !== route
+    previousRoute.current = route
+
+    if (
+      changed &&
+      (route === 'myday' || route === 'tasks' || route === 'planner')
+    ) {
+      void refreshWorkspace()
+    }
+  }, [route, refreshWorkspace])
+
+  function canLeave(action: string) {
+    const states = [...guards.current.values()]
+
+    if (
+      authBusy ||
+      busy ||
+      mutationLock.current ||
+      states.some(state => state.busy)
+    ) {
+      setError('Please finish the current operation first.')
+      return false
+    }
+
+    const drafts = states.filter(state => state.dirty)
+
+    if (drafts.length > 0) {
+      const names = drafts.map(state => state.label).join(', ')
+      return window.confirm(
+        `Discard unsaved changes to ${names} and ${action}?`,
+      )
+    }
+
+    return true
   }
 
-  function openTask(task: DaywiseTask) { setEditor(task) }
-  function openNewTask() { setNewPlannedDate(''); setEditor('new') }
-  function openNewForDate(date: string) { setNewPlannedDate(date); setEditor('new') }
+  async function requestSignOut() {
+    const hasDraft = [...guards.current.values()].some(state => state.dirty)
+
+    if (!canLeave('sign out')) return
+
+    if (!hasDraft && !window.confirm('Sign out of Daywise?')) return
+
+    await onSignOut()
+  }
+
+  async function refreshAfterWrite() {
+    try {
+      if (await refresh()) {
+        setSyncError('')
+      }
+    } catch {
+      setSyncError(
+        'Your change was accepted, but the workspace could not be refreshed. ' +
+        'Reconnect and use Refresh tasks & preferences before continuing.',
+      )
+    }
+  }
+
+  async function mutate(action: () => Promise<void>, success: string) {
+    if (mutationLock.current) return
+
+    if (!workspaceReady) {
+      setError('Refresh the workspace before making changes.')
+      return
+    }
+
+    mutationLock.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+
+    try {
+      await action()
+      setNotice(success)
+      await refreshAfterWrite()
+    } catch (caught) {
+      const message =
+        caught instanceof Error ? caught.message : 'Something went wrong.'
+      setError(message + ' Check the latest records before retrying.')
+
+      try {
+        if (await refresh()) {
+          setSyncError('')
+        }
+      } catch {
+        setSyncError('Unable to refresh workspace.')
+      }
+    } finally {
+      mutationLock.current = false
+      setBusy(false)
+    }
+  }
+
+  function canOpenTaskEditor() {
+    if (
+      !workspaceReady ||
+      loading ||
+      busy ||
+      authBusy ||
+      mutationLock.current ||
+      editor ||
+      isProtected()
+    ) {
+      setError(
+        'Finish your current edit or refresh the workspace before opening another task.',
+      )
+      return false
+    }
+
+    return true
+  }
+
+  function openTask(task: DaywiseTask) {
+    if (!canOpenTaskEditor()) return
+    setEditor(task)
+  }
+
+  function openNewTask() {
+    if (!canOpenTaskEditor()) return
+    setNewPlannedDate('')
+    setEditor('new')
+  }
+
+  function openNewForDate(date: string) {
+    if (!canOpenTaskEditor()) return
+    setNewPlannedDate(date)
+    setEditor('new')
+  }
   function planTaskForDate(task: DaywiseTask, date: string) {
     if (task.status !== 'open') return
     void mutate(
@@ -299,28 +582,79 @@ function Workspace({
     )
   }
   async function saveEditor(draft: TaskDraft) {
-    setBusy(true); setError('')
+    if (mutationLock.current || !workspaceReady) {
+      throw new Error('Refresh the workspace before saving.')
+    }
+
+    mutationLock.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    const creating = editor === 'new'
+
     try {
-      if (editor === 'new') await createTask(draft)
-      else if (editor) await saveTaskChanges(editor, draft)
-      else throw new Error('No task selected')
-      await refresh()
+      if (creating) {
+        await createTask(draft)
+      } else if (editor) {
+        await saveTaskChanges(editor, draft)
+      } else {
+        throw new Error('No task selected')
+      }
+
       setEditor(null)
-      setNotice(editor === 'new' ? 'Task created successfully.' : 'Task changes saved.')
+
+      setNotice(
+        creating
+          ? 'Task created successfully.'
+          : 'Task changes saved.',
+      )
+
+      await refreshAfterWrite()
     } catch (caught) {
-      // Atomic save rejects the entire change on an error. Refresh the workspace
-      // while retaining the unsaved editor draft for conflict handling.
-      try { await refresh() } catch { /* retain initial failure */ }
+      try {
+        await refresh()
+        setSyncError('')
+      } catch {
+        setSyncError('Unable to refresh workspace.')
+      }
+
+      if (creating) {
+        throw new Error(
+          'Creation not confirmed. Copy your draft if needed, close this editor, ' +
+          'refresh the workspace and check whether the task was already created ' +
+          'before trying again. ' +
+          (caught instanceof Error ? caught.message : ''),
+        )
+      }
+
       throw caught
-    } finally { setBusy(false) }
+    } finally {
+      mutationLock.current = false
+      setBusy(false)
+    }
   }
+
   async function deleteEditorTask() {
     if (!editor || editor === 'new') return
-    await deleteTask(editor)
-    await refresh()
-    setEditor(null)
-    setNotice('Task permanently deleted.')
+
+    if (mutationLock.current || !workspaceReady) {
+      throw new Error('Refresh the workspace before deleting.')
+    }
+
+    mutationLock.current = true
+    setBusy(true)
+
+    try {
+      await deleteTask(editor)
+      setEditor(null)
+      setNotice('Task permanently deleted.')
+      await refreshAfterWrite()
+    } finally {
+      mutationLock.current = false
+      setBusy(false)
+    }
   }
+
   async function reloadEditorTask() {
     if (!editor || editor === 'new') return
     const updated = await readTask(editor.id)
@@ -331,12 +665,27 @@ function Workspace({
   function moveTask(task: DaywiseTask) { void mutate(() => moveToToday(task), 'Task moved to today.') }
   function completeTask(task: DaywiseTask) { void mutate(() => changeCompletion(task), task.status === 'open' ? 'Task completed.' : 'Task reopened.') }
   function newList() {
-    const input = window.prompt('New list name (up to 80 characters):')
+    const input = window.prompt(
+      'New list name (up to 80 characters):',
+    )
+
     if (input === null) return
-    if (!input.trim() || input.trim().length > 80) { setError('List name must be 1–80 characters.'); return }
+
+    if (!input.trim() || input.trim().length > 80) {
+      setError('List name must be 1–80 characters.')
+      return
+    }
+
+    if (!workspaceReady) {
+      setError('Refresh the workspace first.')
+      return
+    }
+
+    if (!navigate('tasks')) return
+
     void mutate(async () => {
       const id = await createList(input)
-      setScope(`list:${id}`); setRoute('tasks')
+      setScope(`list:${id}`)
     }, 'List created.')
   }
   function editList(list: DaywiseList) {
@@ -349,7 +698,20 @@ function Workspace({
     if (!window.confirm(`Delete “${list.name}”? Its tasks will be preserved and moved to Inbox.`)) return
     void mutate(async () => { await deleteList(list); setScope('all') }, 'List deleted. Tasks were preserved in Inbox.')
   }
-  function navigate(target: Route) { setRoute(target); setMobileMenu(false) }
+  function navigate(target: Route) {
+    if (target === route && !editor) {
+      setMobileMenu(false)
+      return true
+    }
+
+    if (!canLeave('leave this page')) return false
+
+    setEditor(null)
+    setRoute(target)
+    setMobileMenu(false)
+
+    return true
+  }
   const activeCount = useMemo(() => tasks.filter(t => t.status === 'open').length, [tasks])
   const dateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: timezone }).format(new Date())
 
@@ -357,7 +719,7 @@ function Workspace({
     <div className="sidebar-brand"><div className="brand-mark"><Icon name="sun" size={23}/></div><div><strong>Daywise</strong><small>Your day. Your priorities.<br/>Your progress.</small></div></div>
     <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
-    <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={() => { setScope(`list:${list.id}`); navigate('tasks') }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
+    <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={() => { if (navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
     <button
       type="button"
       className={`sidebar-settings ${route === 'settings' ? 'active' : ''}`}
@@ -369,19 +731,24 @@ function Workspace({
     </button>
   </>
 
-  return <div className="app-shell">
-    <aside className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>{navContents}</aside>
+  return (
+    <WorkspaceSyncContext.Provider value={guardContext}>
+      <div className="app-shell">
+    <aside id="workspace-sidebar" className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>{navContents}</aside>
     {mobileMenu && <button type="button" className="mobile-menu-shade" aria-label="Close navigation" onClick={() => setMobileMenu(false)}/>}
     <div className="app-right">
-      <header className="topbar"><button className="icon-button mobile-menu-button" title="Open navigation" aria-label="Open navigation" onClick={() => setMobileMenu(true)}><Icon name="menu"/></button><div className="topbar-date"><Icon name="calendar" size={17}/>{dateLabel}</div><div className="topbar-right"><span className="workspace-chip"><Icon name="shield" size={14}/> Private workspace</span><button className="btn btn-primary topbar-add" onClick={openNewTask}><Icon name="plus" size={16}/> Add task</button><div className="avatar" title={name}>{name.trim()[0]?.toUpperCase() ?? 'U'}</div><button className="icon-button signout-button" onClick={() => void onSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon name="log-out" size={19}/></button></div></header>
+      <header className="topbar"><button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={() => setMobileMenu(value => !value)}><Icon name="menu"/></button><div className="topbar-date"><Icon name="calendar" size={17}/>{dateLabel}</div><div className="topbar-right"><span className="workspace-chip"><Icon name="shield" size={14}/> Private workspace</span><button className="btn btn-primary topbar-add" onClick={openNewTask}><Icon name="plus" size={16}/> Add task</button><div className="avatar" title={name}>{name.trim()[0]?.toUpperCase() ?? 'U'}</div><button className="icon-button signout-button" onClick={() => void requestSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon name="log-out" size={19}/></button></div></header>
       <main className="main-view" aria-busy={loading || busy}>
         {(notice || error) && <div className={`notice-banner ${error ? 'notice-error' : ''}`} role={error ? 'alert' : 'status'}><Icon name={error ? 'alert' : 'check'} size={17}/><span>{error || notice}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => { setError(''); setNotice('') }}><Icon name="x" size={16}/></button></div>}
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>User settings not initialized. Dates use UTC until settings are configured.</span></div>}
+        {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span></div>}
+        {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
+        {!loading && <div className="workspace-sync-actions"><button type="button" className="text-link" disabled={syncing || busy || authBusy || editor !== null} onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } void refreshWorkspace() }}><Icon name="refresh" size={14}/>{syncing ? 'Refreshing...' : 'Refresh tasks & preferences'}</button></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
           <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
-          route === 'vault' ? <VaultPage key={userId} /> :
+          route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
           route === 'habits' ? <HabitsPage key={userId} /> :
           route === 'focus' ? <FocusPage timezone={timezone} /> :
           route === 'insights' ? <InsightsPage timezone={timezone} /> :
@@ -389,15 +756,52 @@ function Workspace({
             key={userId}
             name={name}
             onPreferences={applyPreferences}
-            onSignOut={onSignOut}
+            onSignOut={requestSignOut}
             authBusy={authBusy}
             authError={authError}
           />}
       </main>
     </div>
-    <nav className="bottom-nav" aria-label="Mobile navigation">{navigation.slice(0, 4).map(item => <button key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={21}/><span>{item.label}</span></button>)}<button onClick={openNewTask}><span className="bottom-add"><Icon name="plus" size={21}/></span><span>Add</span></button></nav>
+    <nav className="bottom-nav" aria-label="Mobile navigation">
+      {navigation.slice(0, 3).map(item => (
+        <button
+          type="button"
+          key={item.route}
+          className={route === item.route ? 'active' : ''}
+          aria-current={route === item.route ? 'page' : undefined}
+          onClick={() => navigate(item.route)}
+        >
+          <Icon name={item.icon} size={21} />
+          <span>{item.label}</span>
+        </button>
+      ))}
+
+      <button
+        type="button"
+        className={
+          mobileMenu ||
+          !navigation.slice(0, 3).some(item => item.route === route)
+            ? 'active'
+            : ''
+        }
+        aria-label="More workspace pages"
+        aria-expanded={mobileMenu}
+        aria-controls="workspace-sidebar"
+        onClick={() => setMobileMenu(value => !value)}
+      >
+        <Icon name="menu" size={21} />
+        <span>More</span>
+      </button>
+
+      <button type="button" aria-label="Add task" onClick={openNewTask}>
+        <span className="bottom-add"><Icon name="plus" size={21} /></span>
+        <span>Add</span>
+      </button>
+    </nav>
     {editor !== null && <TaskEditor key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
   </div>
+    </WorkspaceSyncContext.Provider>
+  )
 }
 
 function App() {
@@ -424,7 +828,7 @@ function App() {
     } finally { setAuthBusy(false) }
   }
 
-  if (isPending) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Daywise</h1><p>Checking your session...</p></div></div>
+  if (isPending && !session?.user) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Daywise</h1><p>Checking your session...</p></div></div>
   if (!session?.user) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Welcome to Daywise</h1><p>Your day. Your priorities. Your progress.</p><button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy}>{authBusy ? 'Please wait...' : 'Continue with Google'} <Icon name="arrow-right" size={18}/></button>{(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Authentication session error.'}</div>}<small>One private workspace for your tasks and daily plans.</small></div></div>
   return (
     <Workspace

@@ -6,6 +6,10 @@ import {
 } from "react";
 
 import { neon } from "../lib/neon";
+import {
+  useLeaveGuard,
+  useResumeRefresh,
+} from "../lib/workspaceSync";
 
 type FocusSession = {
   id: string;
@@ -399,6 +403,12 @@ export default function FocusPage({
   // for the same session version.
   const attemptedCompletion = useRef("");
 
+  useLeaveGuard(
+    "Focus request",
+    false,
+    busy
+  );
+
   const minutes = Number(duration);
 
   const validDuration =
@@ -712,6 +722,15 @@ export default function FocusPage({
       return "Latest focus sessions loaded.";
     });
   }
+
+  useResumeRefresh(() => {
+    if (
+      !loading &&
+      !actionLock.current
+    ) {
+      void runAction(async () => "");
+    }
+  });
 
   // ==========================================
   // DEVELOPMENT-ONLY SECURITY TESTS

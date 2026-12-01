@@ -349,6 +349,11 @@ export default function MyDayOverview({
       refreshOnReturn
     );
 
+    window.addEventListener(
+      "online",
+      refreshOnReturn
+    );
+
     document.addEventListener(
       "visibilitychange",
       refreshOnReturn
@@ -363,6 +368,11 @@ export default function MyDayOverview({
 
       window.removeEventListener(
         "focus",
+        refreshOnReturn
+      );
+
+      window.removeEventListener(
+        "online",
         refreshOnReturn
       );
 

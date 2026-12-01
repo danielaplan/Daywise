@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { neon } from '../lib/neon'
+import {
+  useLeaveGuard,
+  useResumeRefresh,
+} from '../lib/workspaceSync'
 import './VaultPage.css'
 
 type VaultNote = {
@@ -17,13 +21,14 @@ type Notice = { kind: 'success' | 'error' | 'info'; text: string } | null
 
 const emptyDraft: Draft = { title: '', content: '' }
 
-function formatUpdated(value: string) {
+function formatUpdated(value: string, timezone: string) {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return ''
   return new Intl.DateTimeFormat(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: timezone,
   }).format(parsed)
 }
 
@@ -53,7 +58,11 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'An unexpected error occurred.'
 }
 
-export default function VaultPage() {
+export default function VaultPage({
+  timezone = 'UTC',
+}: {
+  timezone?: string
+}) {
   const [notes, setNotes] = useState<VaultNote[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
@@ -65,12 +74,15 @@ export default function VaultPage() {
   const [notice, setNotice] = useState<Notice>(null)
   const [showDelete, setShowDelete] = useState(false)
   const [showConflict, setShowConflict] = useState(false)
+  const [recoveryRequired, setRecoveryRequired] = useState(false)
 
   const selected = notes.find((note) => note.id === selectedId) ?? null
   const dirty = creating
     ? draft.title.length > 0 || draft.content.length > 0
     : selected !== null &&
       (draft.title !== selected.title || draft.content !== selected.content)
+
+  useLeaveGuard('Vault note', dirty, busy)
 
   const filteredNotes = useMemo(() => {
     const query = search.trim().toLocaleLowerCase()
@@ -101,20 +113,12 @@ export default function VaultPage() {
     return () => { cancelled = true }
   }, [])
 
-  useEffect(() => {
-    if (!dirty) return
-    function warnBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault()
-    }
-    window.addEventListener('beforeunload', warnBeforeUnload)
-    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [dirty])
-
   function allowDiscard() {
     return !dirty || window.confirm('Discard unsaved note changes?')
   }
 
   function chooseNote(note: VaultNote) {
+    if (busy || loading) return
     if (note.id === selectedId && !creating) {
       setMobileView('editor')
       return
@@ -128,6 +132,7 @@ export default function VaultPage() {
   }
 
   function startNew() {
+    if (busy || loading) return
     if (!allowDiscard()) return
     setCreating(true)
     setSelectedId(null)
@@ -137,7 +142,15 @@ export default function VaultPage() {
   }
 
   function backToList() {
+    if (busy || loading) return
     if (!allowDiscard()) return
+
+    setDraft(
+      selected
+        ? { title: selected.title, content: selected.content }
+        : emptyDraft,
+    )
+
     setMobileView('list')
     setNotice(null)
   }
@@ -154,7 +167,54 @@ export default function VaultPage() {
     return target
   }
 
+  async function refreshSavedNotes(manual = false) {
+    if (busy || loading) return
+
+    if (!manual) {
+      if (
+        dirty ||
+        recoveryRequired ||
+        showDelete ||
+        showConflict ||
+        (creating && notes.length > 0)
+      ) {
+        return
+      }
+    }
+
+    if (manual && !allowDiscard()) return
+
+    setBusy(true)
+
+    try {
+      await refreshNotes()
+      setRecoveryRequired(false)
+      setShowDelete(false)
+      setShowConflict(false)
+
+      if (manual) {
+        setNotice({
+          kind: 'success',
+          text: 'Latest notes loaded.',
+        })
+      }
+    } catch (error) {
+      setNotice({
+        kind: 'error',
+        text: errorMessage(error),
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  useResumeRefresh(() => {
+    void refreshSavedNotes()
+  })
+
   async function saveNote() {
+    if (busy || loading || recoveryRequired) return
+
     const title = draft.title.trim()
     if (title.length < 1 || title.length > 200) {
       setNotice({ kind: 'error', text: 'Add a title between 1 and 200 characters.' })
@@ -168,6 +228,9 @@ export default function VaultPage() {
 
     setBusy(true)
     setNotice(null)
+
+    let mutationAccepted = false
+
     try {
       if (creating) {
         const { data, error } = await neon.rpc('create_vault_note', {
@@ -175,6 +238,7 @@ export default function VaultPage() {
           p_content: draft.content,
         })
         if (error) throw new Error(error.message)
+        mutationAccepted = true
         if (typeof data !== 'string') throw new Error('The server returned an invalid note ID.')
         const saved = await refreshNotes(data)
         if (!saved || saved.id !== data) throw new Error('Created note could not be read back.')
@@ -194,6 +258,7 @@ export default function VaultPage() {
           }
           throw new Error(error.message)
         }
+        mutationAccepted = true
         const saved = await refreshNotes(selected.id)
         if (!saved || saved.version !== expectedVersion + 1 || Number(data) !== saved.version) {
           throw new Error('The server response could not be verified. Reload the note.')
@@ -201,7 +266,16 @@ export default function VaultPage() {
         setNotice({ kind: 'success', text: 'Changes saved.' })
       }
     } catch (error) {
-      setNotice({ kind: 'error', text: errorMessage(error) })
+      setRecoveryRequired(true)
+      setNotice({
+        kind: 'error',
+        text:
+          (mutationAccepted
+            ? 'The save was accepted, but verification failed. '
+            : 'Unable to confirm the save. ') +
+          'Copy your draft if needed. Reload notes and check the saved records before trying again. ' +
+          errorMessage(error),
+      })
     } finally {
       setBusy(false)
     }
@@ -266,9 +340,26 @@ export default function VaultPage() {
           <h1>Vault</h1>
           <p>Keep your ideas, reflections, and notes in one calm place.</p>
         </div>
-        <button className="dw-vault__primary dw-vault__new-desktop" onClick={startNew} disabled={busy}>
-          <span aria-hidden="true">＋</span> New note
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="dw-vault__secondary"
+            disabled={busy || loading}
+            onClick={() => void refreshSavedNotes(true)}
+          >
+            Reload notes
+          </button>
+
+          <button
+            type="button"
+            className="dw-vault__primary dw-vault__new-desktop"
+            disabled={busy || loading}
+            onClick={startNew}
+          >
+            <span aria-hidden="true">＋</span>
+            {' New note'}
+          </button>
+        </div>
       </div>
 
       {notice && (
@@ -310,7 +401,7 @@ export default function VaultPage() {
                 >
                   <div className="dw-vault__noteitemtop">
                     <strong>{note.title}</strong>
-                    <span>{formatUpdated(note.updated_at)}</span>
+                    <span>{formatUpdated(note.updated_at, timezone)}</span>
                   </div>
                   <p>{preview(note.content)}</p>
                   <span className="dw-vault__notemeta">Note · Version {note.version}</span>
@@ -332,13 +423,13 @@ export default function VaultPage() {
           <div className="dw-vault__editorhead">
             <button type="button" className="dw-vault__back" onClick={backToList} aria-label="Back to notes">‹ <span>All notes</span></button>
             <div className="dw-vault__editorlabel">
-              {creating ? 'NEW NOTE' : selected ? `UPDATED ${formatUpdated(selected.updated_at).toUpperCase()}` : 'YOUR NOTES'}
+              {creating ? 'NEW NOTE' : selected ? `UPDATED ${formatUpdated(selected.updated_at, timezone).toUpperCase()}` : 'YOUR NOTES'}
             </div>
             <div className="dw-vault__actions">
               {!creating && selected && (
                 <button type="button" className="dw-vault__delete" onClick={() => setShowDelete(true)} disabled={busy}>Delete</button>
               )}
-              <button type="button" className="dw-vault__primary" onClick={() => void saveNote()} disabled={busy || !dirty || !draft.title.trim()}>
+              <button type="button" className="dw-vault__primary" onClick={() => void saveNote()} disabled={busy || recoveryRequired || !dirty || !draft.title.trim()}>
                 {busy ? 'Saving…' : creating ? 'Create note' : 'Save changes'}
               </button>
             </div>

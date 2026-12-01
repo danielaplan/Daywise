@@ -4,6 +4,7 @@ import Icon from './Icons'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from '../types/daywise'
 import { taskToDraft } from '../types/daywise'
 import { isVersionConflict } from '../types/daywise'
+import { useLeaveGuard } from '../lib/workspaceSync'
 
 type Props = {
   task: DaywiseTask | null
@@ -25,16 +26,9 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
   const [error, setError] = useState('')
   const [modal, setModal] = useState<'discard' | 'delete' | 'conflict' | null>(null)
   const dirty = JSON.stringify(original) !== JSON.stringify(draft)
+  const [createUncertain, setCreateUncertain] = useState(false)
 
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ''
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  useLeaveGuard('task draft', dirty, busy)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -59,6 +53,7 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy || createUncertain) return
     setError('')
     if (!draft.title.trim() || draft.title.trim().length > 200) {
       setError('A task title must be between 1 and 200 characters.')
@@ -74,6 +69,9 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Unable to save task.'
       setError(message)
+      if (!task && message.includes('Creation not confirmed.')) {
+        setCreateUncertain(true)
+      }
       if (isVersionConflict(message) || message.includes('title was saved')) setModal('conflict')
     } finally {
       setBusy(false)
@@ -162,7 +160,11 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
             {task ? <button className="btn btn-danger-ghost" type="button" disabled={busy} onClick={() => setModal('delete')}><Icon name="trash" size={16} /> Delete</button> : <span />}
             <div className="footer-right">
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={requestClose}>Cancel</button>
-              <button className="btn btn-primary" type="submit" disabled={busy || (Boolean(task) && !dirty)}>
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={busy || createUncertain || (Boolean(task) && !dirty)}
+              >
                 {busy ? 'Saving...' : task ? 'Save changes' : 'Create task'}
               </button>
             </div>

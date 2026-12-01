@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { neon } from "../lib/neon";
+import { useResumeRefresh } from "../lib/workspaceSync";
 
 type CompletedTask = {
   id: string;
@@ -1038,6 +1039,12 @@ export default function InsightsPage({
     setClock(Date.now());
     setRefreshKey((value) => value + 1);
   }
+
+  useResumeRefresh(() => {
+    if (!loading) {
+      refresh();
+    }
+  });
 
   return (
     <section className="dw-insights">

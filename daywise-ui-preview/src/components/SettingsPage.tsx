@@ -6,6 +6,10 @@ import {
 
 import Icon from "./Icons";
 import { neon } from "../lib/neon";
+import {
+  useLeaveGuard,
+  useResumeRefresh,
+} from "../lib/workspaceSync";
 
 import "./SettingsPage.css";
 
@@ -228,6 +232,9 @@ export default function SettingsPage({
 
   const actionLock = useRef(false);
 
+  const [loadedOnce, setLoadedOnce] =
+    useState(false);
+
   const normalizedTimezone =
     timezone.trim();
 
@@ -247,6 +254,37 @@ export default function SettingsPage({
       record.timezone ||
     weekStart !==
       Number(record.week_starts_on);
+
+  const hasDraft = loadedOnce && (
+    record !== null
+      ? dirty
+      : (
+          normalizedTimezone !== getDeviceTimezone() ||
+          weekStart !== 1
+        )
+  );
+
+  useLeaveGuard(
+    "workspace preferences",
+    hasDraft,
+    busy
+  );
+
+  useResumeRefresh(() => {
+    if (
+      !busy &&
+      !loading &&
+      !hasDraft &&
+      ready
+    ) {
+      setLoading(true);
+      setReady(false);
+
+      setReloadKey(
+        value => value + 1
+      );
+    }
+  });
 
   const orderedWeekdays =
     Array.from(
@@ -272,6 +310,7 @@ export default function SettingsPage({
         if (!active) return;
 
         setRecord(saved);
+        setLoadedOnce(true);
 
         setTimezone(
           saved?.timezone ??
@@ -322,8 +361,7 @@ export default function SettingsPage({
     }
 
     if (
-      record &&
-      dirty &&
+      hasDraft &&
       !window.confirm(
         "Discard unsaved changes and " +
         "reload your latest settings?"
@@ -449,6 +487,7 @@ export default function SettingsPage({
       }
 
       setRecord(latest);
+      setLoadedOnce(true);
 
       setTimezone(
         latest.timezone
@@ -645,23 +684,7 @@ export default function SettingsPage({
   // ========================================
 
   async function handleSignOut() {
-
-    if (
-      authBusy ||
-      busy
-    ) {
-      return;
-    }
-
-    const confirmed =
-      window.confirm(
-        dirty && record
-          ? "Sign out and discard " +
-            "your unsaved changes?"
-          : "Sign out of Daywise?"
-      );
-
-    if (!confirmed) return;
+    if (authBusy || busy) return;
 
     try {
       await onSignOut();

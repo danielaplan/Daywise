@@ -1,3 +1,4 @@
+import { useActionDialog } from './ActionDialog'
 import {
   useEffect,
   useRef,
@@ -203,6 +204,7 @@ export default function SettingsPage({
   authError,
 }: SettingsPageProps) {
 
+  const { confirm } = useActionDialog()
   const [record, setRecord] =
     useState<SettingsRecord | null>(null);
 
@@ -352,7 +354,7 @@ export default function SettingsPage({
   // RELOAD LATEST SETTINGS
   // ========================================
 
-  function reloadSettings() {
+  async function reloadSettings() {
     if (
       actionLock.current ||
       loading
@@ -362,10 +364,11 @@ export default function SettingsPage({
 
     if (
       hasDraft &&
-      !window.confirm(
-        "Discard unsaved changes and " +
-        "reload your latest settings?"
-      )
+      !await confirm({
+        title: "Reload settings?",
+        message: "Your unsaved preferences will be replaced with the latest saved settings.",
+        icon: "refresh", cancel: "Keep editing", action: "Discard and reload", destructive: true,
+      })
     ) {
       return;
     }

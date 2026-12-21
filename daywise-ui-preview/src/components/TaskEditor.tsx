@@ -156,7 +156,7 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
               {lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
             </select>
           </label>
-          {task && <div className="editor-version"><Icon name="shield" size={15} /> Saved version {task.version} · Other-device changes will trigger a refresh</div>}
+          {task && <div className="editor-version"><Icon name="shield" size={15} /> Other-device changes will trigger a refresh</div>}
           {error && <div className="inline-error" role="alert"><Icon name="alert" size={17} /> {error}</div>}
           <div className="editor-footer">
             {task ? <button className="btn btn-danger-ghost" type="button" disabled={busy} onClick={() => setModal('delete')}><Icon name="trash" size={16} /> Delete</button> : <span />}

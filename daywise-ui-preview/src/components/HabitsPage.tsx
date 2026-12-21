@@ -1,3 +1,4 @@
+import { useActionDialog } from './ActionDialog'
 
 import { useEffect, useMemo, useState } from "react";
 import { neon } from "../lib/neon";
@@ -112,6 +113,7 @@ const css = `
 `;
 
 export default function HabitsPage() {
+  const { confirm } = useActionDialog();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [timezone, setTimezone] = useState("UTC");
@@ -224,7 +226,7 @@ export default function HabitsPage() {
 
     if (
       discardEditor &&
-      !confirmDiscard()
+      !await confirmDiscard()
     ) {
       return;
     }
@@ -266,12 +268,15 @@ export default function HabitsPage() {
       editor.name !== editor.originalName ||
       editor.description !== editor.originalDescription;
 
-    return !dirty || window.confirm("Discard unsaved changes?");
+    return !dirty || confirm({
+      title: "Discard habit changes?", message: "Your unsaved edits to this habit will be lost.",
+      icon: "alert", cancel: "Keep editing", action: "Discard changes", destructive: true,
+    });
   }
 
-  function createNew() {
+  async function createNew() {
     if (busy || loading || recoveryRequired) return;
-    if (!confirmDiscard()) return;
+    if (!await confirmDiscard()) return;
 
     setEditor({
       id: null,
@@ -284,9 +289,9 @@ export default function HabitsPage() {
     setMessage("");
   }
 
-  function editHabit(habit: Habit) {
+  async function editHabit(habit: Habit) {
     if (busy || loading || recoveryRequired) return;
-    if (!confirmDiscard()) return;
+    if (!await confirmDiscard()) return;
 
     setEditor({
       id: habit.id,
@@ -299,8 +304,8 @@ export default function HabitsPage() {
     setMessage("");
   }
 
-  function closeEditor() {
-    if (confirmDiscard()) setEditor(null);
+  async function closeEditor() {
+    if (await confirmDiscard()) setEditor(null);
   }
 
   async function saveHabit() {
@@ -450,9 +455,11 @@ export default function HabitsPage() {
       recoveryRequired
     ) return;
 
-    if (!window.confirm(
-      "Permanently delete this habit and all its check-in history?"
-    )) return;
+    if (!await confirm({
+      title: "Delete habit?",
+      message: `“${editor.originalName}” and all its check-ins will be permanently deleted.`,
+      icon: "trash", action: "Delete habit", destructive: true,
+    })) return;
 
     setBusy(true);
     setMessage("");
@@ -486,9 +493,10 @@ export default function HabitsPage() {
   async function reloadEditor() {
     if (!editor?.id) return;
 
-    if (!window.confirm(
-      "Reload the latest version and discard your current edits?"
-    )) return;
+    if (!await confirm({
+      title: "Reload habit?", message: "The latest saved version will replace your current edits.",
+      icon: "refresh", cancel: "Keep editing", action: "Discard and reload", destructive: true,
+    })) return;
 
     setBusy(true);
 
@@ -679,9 +687,6 @@ export default function HabitsPage() {
                     <span className="dh-pill">
                       🔥 {streak} day streak
                     </span>
-                    <span className="dh-muted">
-                      {" "}Version {habit.version}
-                    </span>
                   </div>
 
                   <button
@@ -711,12 +716,6 @@ export default function HabitsPage() {
             <h2 id="habit-dialog-title">
               {editor.id ? "Edit habit" : "New daily habit"}
             </h2>
-
-            {editor.id && (
-              <div className="dh-muted">
-                Saved version: {editor.version}
-              </div>
-            )}
 
             {message && (
               <div

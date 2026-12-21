@@ -1,0 +1,62 @@
+.action-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  margin: auto;
+  border: 0;
+  border-radius: var(--dw-radius-dialog);
+  color: var(--dw-text);
+  background: var(--dw-surface);
+  box-shadow: 0 20px 70px #102b2540;
+  overscroll-behavior: contain;
+}
+.action-dialog::backdrop {
+  background: rgb(12 35 30 / 48%);
+  backdrop-filter: blur(4px);
+}
+.action-dialog form { padding: clamp(20px, 5vw, 28px); overflow-wrap: anywhere; }
+.action-symbol {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
+  border-radius: 16px;
+}
+.action-dialog:has(.is-danger) .action-symbol { color: var(--dw-danger); background: var(--dw-danger-bg); }
+.action-dialog h2 { margin: 18px 0 0; font: 550 27px/1.16 var(--display); letter-spacing: -.035em; }
+.action-dialog p { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--dw-text-muted); }
+.action-field { display: grid; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 650; }
+.action-field input {
+  color: inherit;
+  background: white;
+  font: 500 16px var(--dw-font);
+  border: 1px solid var(--dw-input-border);
+  border-radius: var(--dw-radius-control);
+  padding: 12px;
+  min-width: 0;
+}
+.action-field small { color: var(--dw-text-muted); font-size: 13px; font-weight: 500; }
+.action-field input[aria-invalid="true"] + small { color: var(--dw-danger); }
+.action-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.action-buttons button {
+  flex: 1 0 max-content;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  font: 650 14px/1.4 var(--dw-font);
+  background: white;
+  color: var(--dw-text);
+  border: 1px solid var(--dw-input-border);
+  border-radius: var(--dw-radius-control);
+}
+.action-buttons button:hover { background: var(--dw-surface-soft); }
+.action-buttons button[type="submit"] { background: var(--dw-primary); border-color: transparent; color: white; }
+.action-buttons button[type="submit"]:hover { background: var(--dw-primary-hover); }
+.action-buttons button.is-danger { background: var(--dw-danger); }
+.action-buttons button.is-danger:hover { background: var(--dw-danger-hover); }
+.action-dialog :is(button,input):focus-visible { outline: 3px solid var(--dw-focus-ring); outline-offset: 3px; }
+@media (max-width: 400px) {
+  .action-buttons button { flex-basis: 100%; }
+}

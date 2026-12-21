@@ -1,3 +1,4 @@
+import { useActionDialog } from './ActionDialog'
 import {
   useCallback,
   useEffect,
@@ -347,6 +348,7 @@ const css = `
 export default function FocusPage({
   timezone = "UTC",
 }: FocusPageProps) {
+  const { confirm } = useActionDialog()
   const [duration, setDuration] = useState("25");
 
   const [active, setActive] =
@@ -649,12 +651,17 @@ export default function FocusPage({
 
     const session = active;
 
-    const confirmed = window.confirm(
-      "End this focus session early? " +
-      "It will be saved as canceled."
-    );
+    const expiresAt = Date.parse(session.target_ends_at);
+    const confirmed = await confirm({
+      title: "End focus session early?",
+      message: "This session will be saved as canceled in your history.",
+      icon: "timer",
+      cancel: "Keep focusing",
+      action: "End session",
+      expiresAt,
+    });
 
-    if (!confirmed) return;
+    if (!confirmed || Date.now() >= expiresAt) return;
 
     await runAction(async () => {
       const { data, error } = await neon.rpc(
@@ -933,10 +940,6 @@ export default function FocusPage({
                   )}
                 </div>
 
-                <div>
-                  Version {active.version}
-                </div>
-
                 <p>
                   Your session is saved and can recover
                   after a page refresh.
@@ -980,10 +983,6 @@ export default function FocusPage({
                         session.started_at,
                         timezone
                       )}
-                    </div>
-
-                    <div className="df-muted">
-                      Version {session.version}
                     </div>
                   </div>
 

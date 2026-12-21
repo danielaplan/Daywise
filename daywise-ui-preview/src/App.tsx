@@ -27,6 +27,7 @@ import {
   useWorkspaceClock,
 } from './lib/workspaceSync'
 import type { LeaveState } from './lib/workspaceSync'
+import { ActionDialogProvider, useActionDialog } from './components/ActionDialog'
 import { neon } from './lib/neon'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
 import { dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
@@ -250,7 +251,7 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
         <div><PriorityBadge priority={task.priority}/></div><div className="table-date"><DateLabel date={task.planned_date} today={today}/></div><div className="table-date"><DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></div>
         <div className="table-actions"><button className="icon-button" aria-label={`Edit ${task.title}`} title="Edit" onClick={() => onOpen(task)}><Icon name="edit" size={17}/></button>{task.status === 'open' && task.planned_date !== today && <button className="icon-button" aria-label={`Move ${task.title} to today`} title="Move to today" onClick={() => onMove(task)}><Icon name="calendar" size={17}/></button>}</div>
       </div>)}</section> : <EmptyState icon="inbox" title="No tasks found" subtitle="Try clearing your search or filters, or create a new task." action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" size={16}/> Add a task</button>}/>}
-    <div className="table-footer"><span>Showing {filtered.length} task{filtered.length === 1 ? '' : 's'} · {activeCount} open · {overdueCount} overdue</span><span>Owner-scoped data · Neon development</span></div>
+    <div className="table-footer"><span>Showing {filtered.length} task{filtered.length === 1 ? '' : 's'} · {activeCount} open · {overdueCount} overdue</span></div>
   </div>
 }
 
@@ -267,6 +268,7 @@ function Workspace({
   authBusy: boolean;
   authError: string;
 }) {
+  const { confirm, listName } = useActionDialog()
   const [route, setRoute] = useState<Route>('myday')
   const [scope, setScope] = useState<TaskScope>('all')
   const [search, setSearch] = useState('')
@@ -514,7 +516,7 @@ function Workspace({
     }
   }, [route, refreshWorkspace])
 
-  function canLeave(action: string) {
+  async function canLeave(action: string) {
     const states = [...guards.current.values()]
 
     if (
@@ -531,9 +533,12 @@ function Workspace({
 
     if (drafts.length > 0) {
       const names = drafts.map(state => state.label).join(', ')
-      return window.confirm(
-        `Discard unsaved changes to ${names} and ${action}?`,
-      )
+      return confirm({
+        title: 'Discard unsaved changes?',
+        message: `Your edits to ${names} will be lost if you ${action}.`,
+        icon: 'alert', cancel: 'Keep editing', destructive: true,
+        action: action === 'sign out' ? 'Discard and sign out' : 'Discard changes',
+      })
     }
 
     return true
@@ -542,9 +547,12 @@ function Workspace({
   async function requestSignOut() {
     const hasDraft = [...guards.current.values()].some(state => state.dirty)
 
-    if (!canLeave('sign out')) return
+    if (!await canLeave('sign out')) return
 
-    if (!hasDraft && !window.confirm('Sign out of Daywise?')) return
+    if (!hasDraft && !await confirm({
+      title: 'Sign out of Daywise?', message: 'Your saved work will be here when you sign back in.',
+      action: 'Sign out', icon: 'log-out',
+    })) return
 
     await onSignOut()
   }
@@ -723,10 +731,8 @@ function Workspace({
   }
   function moveTask(task: DaywiseTask) { void mutate(() => moveToToday(task), 'Task moved to today.') }
   function completeTask(task: DaywiseTask) { void mutate(() => changeCompletion(task), task.status === 'open' ? 'Task completed.' : 'Task reopened.') }
-  function newList() {
-    const input = window.prompt(
-      'New list name (up to 80 characters):',
-    )
+  async function newList() {
+    const input = await listName()
 
     if (input === null) return
 
@@ -740,30 +746,33 @@ function Workspace({
       return
     }
 
-    if (!navigate('tasks')) return
+    if (!await navigate('tasks')) return
 
     void mutate(async () => {
       const id = await createList(input)
       setScope(`list:${id}`)
     }, 'List created.')
   }
-  function editList(list: DaywiseList) {
-    const input = window.prompt('Rename list:', list.name)
+  async function editList(list: DaywiseList) {
+    const input = await listName(list.name)
     if (input === null || input.trim() === list.name) return
     if (!input.trim() || input.trim().length > 80) { setError('List name must be 1–80 characters.'); return }
     void mutate(() => renameList(list, input), 'List renamed.')
   }
-  function removeList(list: DaywiseList) {
-    if (!window.confirm(`Delete “${list.name}”? Its tasks will be preserved and moved to Inbox.`)) return
+  async function removeList(list: DaywiseList) {
+    if (!await confirm({
+      title: 'Delete list?', message: `“${list.name}” will be deleted. Its tasks will move to Inbox.`,
+      icon: 'trash', action: 'Delete list', destructive: true,
+    })) return
     void mutate(async () => { await deleteList(list); setScope('all') }, 'List deleted. Tasks were preserved in Inbox.')
   }
-  function navigate(target: Route) {
+  async function navigate(target: Route) {
     if (target === route && !editor) {
       setMobileMenu(false)
       return true
     }
 
-    if (!canLeave('leave this page')) return false
+    if (!await canLeave('leave this page')) return false
 
     setEditor(null)
     window.scrollTo({ top: 0, behavior: 'instant' })
@@ -791,7 +800,7 @@ function Workspace({
     <div className="sidebar-brand"><DaywiseMark/><strong>Daywise</strong></div>
     <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} aria-current={route === item.route ? 'page' : undefined} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
-    <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={() => { if (navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
+    <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={async () => { if (await navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
     <button
       type="button"
       className={`sidebar-settings ${route === 'settings' ? 'active' : ''}`}
@@ -836,7 +845,7 @@ function Workspace({
         {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span></div>}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => { if (navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
+          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
@@ -938,14 +947,15 @@ function App() {
     </main>
   )
   return (
+    <ActionDialogProvider key={session.user.id}>
     <Workspace
-      key={session.user.id}
       userId={session.user.id}
       name={session.user.name || 'You'}
       onSignOut={signOut}
       authBusy={authBusy}
       authError={authError}
     />
+    </ActionDialogProvider>
   )
 }
 

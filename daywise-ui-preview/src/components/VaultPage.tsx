@@ -1,3 +1,4 @@
+import { useActionDialog } from './ActionDialog'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { neon } from '../lib/neon'
 import {
@@ -63,6 +64,7 @@ export default function VaultPage({
 }: {
   timezone?: string
 }) {
+  const { confirm } = useActionDialog()
   const [notes, setNotes] = useState<VaultNote[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Draft>(emptyDraft)
@@ -114,16 +116,19 @@ export default function VaultPage({
   }, [])
 
   function allowDiscard() {
-    return !dirty || window.confirm('Discard unsaved note changes?')
+    return !dirty || confirm({
+      title: 'Discard note changes?', message: 'Your unsaved edits to this note will be lost.',
+      icon: 'alert', cancel: 'Keep editing', action: 'Discard changes', destructive: true,
+    })
   }
 
-  function chooseNote(note: VaultNote) {
+  async function chooseNote(note: VaultNote) {
     if (busy || loading) return
     if (note.id === selectedId && !creating) {
       setMobileView('editor')
       return
     }
-    if (!allowDiscard()) return
+    if (!await allowDiscard()) return
     setSelectedId(note.id)
     setDraft({ title: note.title, content: note.content })
     setCreating(false)
@@ -131,9 +136,9 @@ export default function VaultPage({
     setMobileView('editor')
   }
 
-  function startNew() {
+  async function startNew() {
     if (busy || loading) return
-    if (!allowDiscard()) return
+    if (!await allowDiscard()) return
     setCreating(true)
     setSelectedId(null)
     setDraft(emptyDraft)
@@ -141,9 +146,9 @@ export default function VaultPage({
     setMobileView('editor')
   }
 
-  function backToList() {
+  async function backToList() {
     if (busy || loading) return
-    if (!allowDiscard()) return
+    if (!await allowDiscard()) return
 
     setDraft(
       selected
@@ -182,7 +187,7 @@ export default function VaultPage({
       }
     }
 
-    if (manual && !allowDiscard()) return
+    if (manual && !await allowDiscard()) return
 
     setBusy(true)
 
@@ -404,7 +409,6 @@ export default function VaultPage({
                     <span>{formatUpdated(note.updated_at, timezone)}</span>
                   </div>
                   <p>{preview(note.content)}</p>
-                  <span className="dw-vault__notemeta">Note · Version {note.version}</span>
                 </button>
               ))}
             </div>

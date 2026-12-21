@@ -1,0 +1,15 @@
+# Developer credentials and local database exports anywhere in the repository
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.p12
+*.pfx
+*.key
+*.dump
+*.sql.gz
+
+# Local Daywise archives and extracted development patches
+/daywise-*.zip
+/daywise-*-patch/

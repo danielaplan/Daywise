@@ -357,35 +357,6 @@
   color: var(--dw-primary);
 }
 
-/* DEVELOPMENT CONTROLS */
-
-.ds-test-panel {
-  border: 1px dashed #cbd2e6;
-  border-radius: 12px;
-
-  background: #fafbfe;
-  padding: 16px;
-
-  margin-bottom: 18px;
-}
-
-.ds-test-panel summary {
-  color: #53619c;
-
-  font-size: 13px;
-  font-weight: 700;
-
-  cursor: pointer;
-}
-
-.ds-test-buttons {
-  display: flex;
-  flex-wrap: wrap;
-
-  gap: 8px;
-  margin-top: 14px;
-}
-
 .ds-footer {
   text-align: center;
   color: var(--muted, var(--dw-text-muted));

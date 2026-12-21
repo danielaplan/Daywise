@@ -1,29 +1,40 @@
-# Daywise — First real UI integration
+# Daywise development and release checks
 
-This is the original Vite React project, combined with a new Daywise UI based on the supplied Google Stitch reference screens and DESIGN.md. Existing `src/lib/neon.ts`, lockfile, migrations, and security-test components are preserved. No `.env.local`, credentials, or `node_modules` are included.
+Daywise uses React, Vite, managed Neon Auth with Google, and the Neon Data API. The workspace includes My Day, Tasks, Planner, Vault, Habits, Focus, Insights and Settings. Task edits use the version-checked save_task_atomic function from migration 0010.
 
-## Recommended safe first run (Windows PowerShell)
+## Local development
 
-1. Keep your original `daywise-auth-poc` folder untouched. Extract this archive into a **new folder**, e.g. `C:\Users\acer\Desktop\Daywise\daywise-ui-preview`.
-2. Copy your existing local environment variables into the preview folder. **Do not upload the .env.local file to a chat or repository**:
+Run commands from daywise-ui-preview. Use Node 24 and npm with the checked-in lockfile. Copy .env.example to .env.local and supply only VITE_NEON_AUTH_URL and VITE_NEON_DATA_API_URL for one Neon development branch. Both are public browser endpoints. Keep passwords, connection strings, session data, provider secrets and administrative keys out of Vite variables.
 
-   ```powershell
-   Copy-Item "C:\Users\acer\Desktop\Daywise\daywise-auth-poc\.env.local" "C:\Users\acer\Desktop\Daywise\daywise-ui-preview\.env.local"
-   ```
+```sh
+npm ci --strict-peer-deps --ignore-scripts
+npm run lint
+npm run verify:release
+npm run preview -- --host localhost --port 5175 --strictPort
+```
 
-3. Stop your original `npm run dev` with `Ctrl+C` so the preview can use port **5173**, which your localhost OAuth test already uses.
-4. In the preview folder run:
+Use npm run dev for ordinary local development. The preview serves the compiled application with the same headers emitted into dist/_headers for [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/). The build restricts external connections to the two configured Neon origins. Inline styles support the existing React layout. Inline scripts are disallowed.
 
-   ```powershell
-   cd "C:\Users\acer\Desktop\Daywise\daywise-ui-preview"
-   npm ci
-   npm run build
-   npm run dev
-   ```
+The release check requires matching ep identifiers, regional domains and database names on the neonauth and apirest hosts. It tests rejected configurations, header drift and private files in a temporary directory. Confirm the intended branch separately.
 
-5. Open http://localhost:5173, sign in to your **development** Neon database, and test the flows below with disposable data. If `npm run build` reports any errors, keep the original project as is and share the error.
+## Database and release boundaries
 
-## Initial acceptance checklist
+The existing development branch has schema migrations 0001 through 0014. Do not replay them on an initialized branch. On a separately approved fresh target, establish Neon Auth, Data API and the required roles first. Apply the numbered schema migrations in order, excluding the verification files. Use fresh schema and empty application tables. Do not clone development accounts, test relations or private data into production.
+
+Run db/checks/release_permissions.sql as a read-only preflight, then compare policy definitions and function bodies against the reviewed schema. Investigate every returned row. The preflight alone cannot prove tenant isolation. Test independent accounts, role permissions, stale saves and anonymous access. Only public should be exposed by the Data API. Keep development-only controls out of the bundle. The historical standalone test components are unmounted.
+
+## Managed Auth production handoff
+
+Follow [Neon's production checklist](https://neon.com/docs/auth/production-checklist) and [OAuth setup guide](https://neon.com/docs/auth/guides/setup-oauth) on the intended production branch.
+
+1. Confirm managed patches or non-applicability and review enabled plugins. Keep unused sign-in methods off.
+2. Register an application-owned Google OAuth client. Shared Google credentials are for development. Set Google's authorized redirect URI to the callback shown by Neon for that branch (the Auth base URL followed by /callback/google). Configure the client ID and secret in Neon only. Never put the secret in a Vite variable.
+3. Set the application name to Daywise. Allow the exact HTTPS app origin as a trusted domain. This is the destination after OAuth, distinct from Google's callback. Disable localhost on production. Plan custom email delivery if managed Auth emails are used.
+4. Set both public endpoints for the same production branch and rebuild. Verify headers on the deployed host and repeat sign-in, reload, account isolation and sign-out. A local build cannot establish production readiness of the OAuth credentials, host or branch.
+
+The current local preview uses development data. Do not publish its dist directory.
+
+## Task acceptance checklist
 
 - [ ] Google sign-in/out works and only the current user's tasks/lists appear.
 - [ ] My Day shows a timezone-based date, planned-today tasks, overdue tasks, unfinished plans, and completed-today tasks.
@@ -35,28 +46,3 @@ This is the original Vite React project, combined with a new Daywise UI based on
 - [ ] Delete a list and verify linked tasks are preserved in Inbox.
 - [ ] Test both desktop and mobile widths (mobile task editor fills the screen).
 - [ ] Retest Account B's isolation before treating this UI as secure.
-
-## Included / deferred
-
-**Included:** Real `My Day`, `Tasks`, task creation, title/details updates, completion/reopening, Move to Today, list creation/rename/deletion, task deletion, search, priorities, due dates, filtering, desktop sidebar, mobile bottom navigation, right-side/fullscreen editor, explicit unsaved-change and version-conflict dialogs, real account isolation through existing RLS.
-
-**Deferred:** Planner, Vault, Habits, Focus timer, Insights, full Settings editing, full browser-navigation blocking, and production launch. Their navigation entries are shown as *Coming soon*, not wired to fake data. The Focus and Habits dashboard panels are labeled as previews.
-
-**Important backend limitation:** Current migrations expose `update_task_title` (0003) and `update_task_details` (0009) as separate RPCs. If users change title **and** details together, they are saved sequentially and the operation is **not atomic**. A failed details save after successful title save is explicitly reported; reload latest and reconcile. A future single version-checked RPC should combine them.
-
-**Security:** This is a local development preview, not a completed production security audit. Previously reported vulnerabilities in the installed Neon/Better Auth SDK dependency tree remain a **public deployment blocker**. Do not expose this app to public users until audited and fixed. Use only the Neon `development` branch, not `production`.
-
-## Project layout
-
-- `src/App.tsx`: authenticated app shell, My Day, Tasks, list controls
-- `src/App.css`: Stitch-inspired CSS design tokens and responsive styles
-- `src/components/TaskEditor.tsx`: drawer/fullscreen editor and confirmation/conflict dialogs
-- `src/components/Icons.tsx`: local vector icons (no additional package)
-- `src/lib/daywiseApi.ts`: calls the already-tested Neon RPC functions
-- `src/lib/neon.ts`: unchanged from your uploaded source
-- `src/types/daywise.ts`: task/list types, sorting and timezone date utilities
-- `src/*Test.tsx`: original test screens preserved but not mounted in the app
-- `db/migrations/`: original SQL history preserved
-- `design-reference/`: source Stitch DESIGN.md and screen captures
-
-There is **no requirement to rerun database migrations** to use this UI. Ensure migrations 0001–0009 were applied on the development branch already.

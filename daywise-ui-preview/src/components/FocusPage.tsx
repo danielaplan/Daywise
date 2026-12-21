@@ -30,12 +30,6 @@ type Notice = {
   error: boolean;
 };
 
-type Probe =
-  | "invalid"
-  | "duplicate"
-  | "early"
-  | "stale";
-
 const SESSION_COLUMNS =
   "id,target_minutes,status,started_at,target_ends_at,ended_at,version";
 
@@ -319,32 +313,6 @@ const css = `
 .df-notice.error {
   background: #fff1ef;
   color: #a53e38;
-}
-
-.df-test-panel {
-  margin-top: 20px;
-  border: 1px dashed #cbd2e6;
-  border-radius: 12px;
-  padding: 16px;
-  background: #fafbfe;
-}
-
-.df-test-panel summary {
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  color: #53619c;
-}
-
-.df-test-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.df-test-buttons button {
-  font-size: 12px;
 }
 
 @media (max-width: 800px) {
@@ -733,114 +701,6 @@ export default function FocusPage({
   });
 
   // ==========================================
-  // DEVELOPMENT-ONLY SECURITY TESTS
-  // ==========================================
-
-  async function runProbe(kind: Probe) {
-    if (!import.meta.env.DEV || !ready) return;
-
-    if (
-      (kind === "duplicate" || kind === "early") &&
-      !active
-    ) {
-      return;
-    }
-
-    const session = active;
-
-    const finished = history.find(
-      (item) => item.status === "completed"
-    );
-
-    if (kind === "stale" && !finished) return;
-
-    await runAction(async () => {
-      let expectedCode = "";
-      let expectedMessage = "";
-
-      let received:
-        | { code?: string; message: string }
-        | null = null;
-
-      if (kind === "invalid") {
-        const { error } = await neon.rpc(
-          "start_focus_session",
-          { p_target_minutes: 0 }
-        );
-
-        received = error;
-        expectedCode = "22023";
-        expectedMessage = "Invalid focus duration";
-      }
-
-      if (kind === "duplicate" && session) {
-        const { error } = await neon.rpc(
-          "start_focus_session",
-          { p_target_minutes: 25 }
-        );
-
-        received = error;
-        expectedCode = "P0001";
-        expectedMessage =
-          "A focus session is already running";
-      }
-
-      if (kind === "early" && session) {
-        const { error } = await neon.rpc(
-          "complete_focus_session",
-          {
-            p_session_id: session.id,
-            p_expected_version: session.version,
-          }
-        );
-
-        received = error;
-        expectedCode = "P0001";
-        expectedMessage =
-          "Session changed, unavailable, or not yet finished";
-      }
-
-      if (kind === "stale" && finished) {
-        const { error } = await neon.rpc(
-          "complete_focus_session",
-          {
-            p_session_id: finished.id,
-            p_expected_version:
-              Number(finished.version) - 1,
-          }
-        );
-
-        received = error;
-        expectedCode = "P0001";
-        expectedMessage =
-          "Session changed, unavailable, or not yet finished";
-      }
-
-      if (!received) {
-        throw new Error(
-          "FAIL: The test request unexpectedly succeeded. " +
-          "Inspect the refreshed session data."
-        );
-      }
-
-      if (
-        received.code !== expectedCode ||
-        !received.message.includes(expectedMessage)
-      ) {
-        throw new Error(
-          "INCONCLUSIVE: Unexpected error: " +
-          received.message
-        );
-      }
-
-      return (
-        "PASS: Database rejected the request — " +
-        received.message
-      );
-    });
-  }
-
-  // ==========================================
   // PAGE
   // ==========================================
 
@@ -1141,75 +1001,6 @@ export default function FocusPage({
             )}
           </section>
         </div>
-      )}
-
-      {import.meta.env.DEV && !loading && (
-        <details className="df-test-panel">
-          <summary>
-            Development security tests
-          </summary>
-
-          <p className="df-muted">
-            Use disposable test sessions only.
-            These buttons deliberately send invalid
-            requests to verify database protection.
-            They are excluded from production builds.
-          </p>
-
-          <div className="df-test-buttons">
-            <button
-              className="df-secondary"
-              disabled={busy || !ready}
-              onClick={() =>
-                void runProbe("invalid")
-              }
-            >
-              Test invalid duration
-            </button>
-
-            <button
-              className="df-secondary"
-              disabled={busy || !ready || !active}
-              onClick={() =>
-                void runProbe("duplicate")
-              }
-            >
-              Test duplicate session
-            </button>
-
-            <button
-              className="df-secondary"
-              disabled={
-                busy ||
-                !ready ||
-                !active ||
-                remainingSeconds <= 5
-              }
-              onClick={() =>
-                void runProbe("early")
-              }
-            >
-              Test early completion
-            </button>
-
-            <button
-              className="df-secondary"
-              disabled={
-                busy ||
-                !ready ||
-                !history.some(
-                  (session) =>
-                    session.status === "completed"
-                )
-              }
-              onClick={() =>
-                void runProbe("stale")
-              }
-            >
-              Test stale completion
-            </button>
-          </div>
-        </details>
       )}
     </section>
   );

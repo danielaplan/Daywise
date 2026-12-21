@@ -1,7 +1,35 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react()],
+import { endpoints } from './scripts/endpoints.mts'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const { auth, data } = endpoints(env)
+  const headers = {
+    'Content-Security-Policy': [
+      "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data:", `connect-src 'self' ${auth} ${data}`,
+      "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'",
+    ].join('; '),
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  }
+
+  return {
+    preview: { headers },
+    plugins: [
+      react(),
+      {
+        name: 'daywise-pages-headers',
+        apply: 'build',
+        generateBundle() {
+          const rules = Object.entries(headers).map(([key, value]) => `  ${key}: ${value}`)
+          this.emitFile({ type: 'asset', fileName: '_headers', source: ['/*', ...rules, ''].join('\n') })
+        },
+      },
+    ],
+  }
 })

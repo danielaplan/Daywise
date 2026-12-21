@@ -1,5 +1,5 @@
-import { createClient } from '@neondatabase/neon-js'
-import { BetterAuthReactAdapter } from '@neondatabase/neon-js/auth/react/adapters'
+import { createClient } from '@neon/neon-js'
+import { BetterAuthReactAdapter } from '@neon/neon-js/auth/react/adapters'
 
 export const neon = createClient({
   auth: {

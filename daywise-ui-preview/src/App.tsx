@@ -255,25 +255,30 @@ function Workspace({
   const [syncError, setSyncError] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [workspaceReady, setWorkspaceReady] = useState(false)
+  const [remoteRefreshPending, setRemoteRefreshPending] = useState(false)
+  const [guardActive, setGuardActive] = useState(false)
 
   const guards = useRef(new Map<symbol, LeaveState>())
   const mutationLock = useRef(false)
   const backgroundLock = useRef(false)
   const refreshGeneration = useRef(0)
   const preferenceGeneration = useRef(0)
+  const workspaceChannel = useRef<BroadcastChannel | null>(null)
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+
+    const channel = new BroadcastChannel(`daywise-workspace:${userId}`)
+    workspaceChannel.current = channel
+    channel.onmessage = () => setRemoteRefreshPending(true)
+
+    return () => {
+      workspaceChannel.current = null
+      channel.close()
+    }
+  }, [userId])
 
   useWorkspaceClock()
-
-  const registerGuard = useCallback(
-    (key: symbol, state: LeaveState) => {
-      guards.current.set(key, state)
-
-      return () => {
-        guards.current.delete(key)
-      }
-    },
-    [],
-  )
 
   const isProtected = useCallback(
     () =>
@@ -281,6 +286,20 @@ function Workspace({
         state => state.dirty || state.busy,
       ),
     [],
+  )
+
+  // Child drafts can become clean without changing any other workspace state.
+  const registerGuard = useCallback(
+    (key: symbol, state: LeaveState) => {
+      guards.current.set(key, state)
+      setGuardActive(isProtected())
+
+      return () => {
+        guards.current.delete(key)
+        setGuardActive(isProtected())
+      }
+    },
+    [isProtected],
   )
 
   const guardContext = useMemo(
@@ -421,6 +440,7 @@ function Workspace({
     }
 
     backgroundLock.current = true
+    setRemoteRefreshPending(false)
     setSyncing(true)
 
     try {
@@ -437,6 +457,14 @@ function Workspace({
       setSyncing(false)
     }
   }, [loading, busy, authBusy, editor, isProtected, refresh])
+
+  // The notification can arrive while an editor or a refresh is active.
+  // Retry when the existing workspace guards allow the refresh to proceed.
+  useEffect(() => {
+    if (remoteRefreshPending && !syncing && !guardActive) {
+      void refreshWorkspace()
+    }
+  }, [remoteRefreshPending, syncing, guardActive, refreshWorkspace])
 
   useResumeRefresh(() => {
     void refreshWorkspace()
@@ -492,6 +520,7 @@ function Workspace({
   }
 
   async function refreshAfterWrite() {
+    workspaceChannel.current?.postMessage('refresh')
     try {
       if (await refresh()) {
         setSyncError('')

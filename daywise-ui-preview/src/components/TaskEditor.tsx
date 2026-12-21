@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import Icon from './Icons'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from '../types/daywise'
@@ -30,17 +30,13 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
 
   useLeaveGuard('task draft', dirty, busy)
 
+  const editor = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
-        if (modal) setModal(null)
-        else if (dirty) setModal('discard')
-        else onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, dirty, modal, onClose])
+    const dialog = editor.current!
+    dialog.showModal()
+    dialog.querySelector('input')?.focus()
+    return () => dialog.close()
+  }, [])
 
   const update = <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) =>
     setDraft(previous => ({ ...previous, [key]: value }))
@@ -106,9 +102,15 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
   }
 
   return (
-    <div className="editor-overlay">
-      <button type="button" className="editor-backdrop" onClick={requestClose} aria-label="Close task editor" />
-      <aside className="task-editor" role="dialog" aria-modal="true" aria-label={task ? 'Edit task' : 'Create task'}>
+    <dialog ref={editor} className="editor-overlay" aria-label={task ? 'Edit task' : 'Create task'}
+      onCancel={event => {
+        event.preventDefault()
+        if (busy) return
+        if (modal) setModal(null)
+        else requestClose()
+      }}>
+      <button type="button" tabIndex={-1} disabled={!!modal} className="editor-backdrop" onClick={requestClose} aria-label="Close task editor" />
+      <div className="task-editor" inert={!!modal}>
         <div className="editor-header">
           <div>
             <p className="eyebrow">{task ? 'Tasks / Edit details' : 'Tasks / New'}</p>
@@ -119,7 +121,7 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
         <form onSubmit={save} className="editor-form">
           <label className="field">
             <span>Task title <span className="required">*</span></span>
-            <input autoFocus required maxLength={200} value={draft.title}
+            <input required maxLength={200} value={draft.title}
               onChange={event => update('title', event.target.value)} placeholder="What needs to get done?" />
           </label>
           <label className="field">
@@ -170,7 +172,7 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
             </div>
           </div>
         </form>
-      </aside>
+      </div>
       {modal && (
         <div className="modal-shade">
           <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
@@ -184,7 +186,7 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
                 ? `“${task?.title ?? 'This task'}” will be permanently deleted. This cannot be undone.`
                 : 'This task may have changed elsewhere. Reload the latest version before editing again. Your current draft will be discarded if you reload.'}</p>
             <div className="dialog-actions">
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setModal(null)}>
+              <button type="button" autoFocus className="btn btn-secondary" disabled={busy} onClick={() => setModal(null)}>
                 {modal === 'discard' ? 'Keep editing' : 'Cancel'}
               </button>
               {modal === 'discard' && <button type="button" className="btn btn-primary" onClick={onClose}>Discard changes</button>}
@@ -194,6 +196,6 @@ export default function TaskEditor({ task, initialPlannedDate, lists, onClose, o
           </section>
         </div>
       )}
-    </div>
+    </dialog>
   )
 }

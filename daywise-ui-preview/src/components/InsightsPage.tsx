@@ -635,7 +635,7 @@ const css = `
   max-width: 1200px;
   margin: 0 auto;
   padding: 32px 24px 90px;
-  color: #222a43;
+  color: var(--dw-text);
 }
 
 .dw-insights * {
@@ -670,14 +670,14 @@ const css = `
 }
 
 .di-eyebrow {
-  color: #4f5faa;
+  color: var(--dw-primary);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: .14em;
 }
 
 .di-muted {
-  color: #778196;
+  color: var(--dw-text-muted);
   font-size: 13px;
   line-height: 1.6;
   margin: 4px 0;
@@ -692,15 +692,15 @@ const css = `
 .di-button {
   background: #fff;
   color: #46516c;
-  border: 1px solid #dfe3ed;
+  border: 1px solid var(--dw-border);
   border-radius: 9px;
   padding: 10px 14px;
 }
 
 .di-button.selected {
-  background: #4f5faa;
+  background: var(--dw-primary);
   color: white;
-  border-color: #4f5faa;
+  border-color: var(--dw-primary);
 }
 
 .di-toolbar {
@@ -717,7 +717,7 @@ const css = `
 
 .di-card {
   background: white;
-  border: 1px solid #e3e7ef;
+  border: 1px solid var(--dw-border);
   border-radius: 14px;
   padding: 20px;
   min-width: 0;
@@ -728,8 +728,8 @@ const css = `
 }
 
 .di-metric-icon {
-  color: #4f5faa;
-  background: #eef1fc;
+  color: var(--dw-primary);
+  background: var(--dw-primary-soft);
   border-radius: 10px;
   width: 36px;
   height: 36px;
@@ -779,19 +779,19 @@ const css = `
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: #f1f3f8;
+  background: var(--dw-surface-soft);
   border-radius: 5px;
   overflow: hidden;
 }
 
 .di-bar {
-  background: #4f5faa;
+  background: var(--dw-primary);
   border-radius: 5px 5px 0 0;
   width: 100%;
 }
 
 .di-chart-label {
-  color: #778196;
+  color: var(--dw-text-muted);
   font-size: 10px;
   margin-top: 7px;
   text-align: center;
@@ -800,7 +800,7 @@ const css = `
 .di-empty {
   padding: 42px 12px;
   text-align: center;
-  color: #778196;
+  color: var(--dw-text-muted);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -831,7 +831,7 @@ const css = `
 .di-progress span {
   display: block;
   height: 100%;
-  background: #4f5faa;
+  background: var(--dw-primary);
   border-radius: 10px;
 }
 
@@ -842,8 +842,8 @@ const css = `
 }
 
 .di-pill {
-  background: #eef1fc;
-  color: #4f5faa;
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
   padding: 5px 9px;
   border-radius: 20px;
   font-size: 11px;
@@ -856,7 +856,7 @@ const css = `
 
 .di-details summary {
   cursor: pointer;
-  color: #4f5faa;
+  color: var(--dw-primary);
   font-size: 13px;
 }
 
@@ -894,7 +894,7 @@ const css = `
 
 .di-footnote {
   margin: 18px 0;
-  color: #778196;
+  color: var(--dw-text-muted);
   font-size: 12px;
   line-height: 1.7;
 }

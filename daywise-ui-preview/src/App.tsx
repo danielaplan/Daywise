@@ -30,6 +30,8 @@ import type { LeaveState } from './lib/workspaceSync'
 import { neon } from './lib/neon'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
 import { dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
+import DaywiseMark from './components/DaywiseMark'
+import QuickFind from './components/QuickFind'
 import './App.css'
 
 type Route = 'myday' | 'tasks' | 'planner' | 'vault' | 'habits' | 'focus' | 'insights' | 'settings'
@@ -83,7 +85,7 @@ function TaskCard({ task, listName, today, onOpen, onComplete, onMove, compact =
         <div className="task-card-meta">
           <PriorityBadge priority={task.priority} />
           {listName && <span><Icon name="folder" size={13} />{listName}</span>}
-          {task.planned_date && <span><Icon name="calendar" size={13} />Planned {formatDate(task.planned_date)}</span>}
+          {task.planned_date && task.planned_date !== today && <span><Icon name="calendar" size={13} />Planned {formatDate(task.planned_date)}</span>}
           {task.due_date && <span className={task.status === 'open' && task.due_date < today ? 'date-overdue' : ''}><Icon name="clock" size={13} />Due {task.due_date === today ? 'today' : formatDate(task.due_date)}</span>}
         </div>
         {!compact && task.description && <div className="task-card-desc">{task.description}</div>}
@@ -137,37 +139,65 @@ function MyDayPage({
   const doneToday = tasks.filter(t => t.status === 'completed' && t.completed_at && dateInTimeZone(timezone, new Date(t.completed_at)) === today)
   const totalToday = todayOpen.length + doneToday.length
   const percent = totalToday ? Math.round((doneToday.length / totalToday) * 100) : 0
-  const [showCompleted, setShowCompleted] = useState(false)
+  const [filter, setFilter] = useState<'plan' | 'later' | 'done'>('plan')
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
-  const firstName = userName.split(' ')[0] || 'there'
+  const firstName = userName.trim().split(/\s+/)[0] || 'there'
   const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: timezone }).format(new Date())
-
-  return (
-    <div className="page-stack">
-      <PageTitle eyebrow="Personal daily plan" title={`${timeGreeting(timezone)}, ${firstName}`} caption={`${date} · Make space for what matters.`}
-        action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" /> Add task</button>} />
-      <div className="view-tabs"><span className="active"><Icon name="sun" size={16} /> Today</span><button onClick={onTasks}><Icon name="check-square" size={16} /> All tasks</button></div>
-      <section className="progress-card">
-        <div><span className="eyebrow">Today's progress</span><div className="progress-big">{percent}<small>%</small></div><div className="progress-note">{doneToday.length} completed · {todayOpen.length} remaining</div></div>
-        <div className="progress-right"><div className="progress-track"><div style={{ width: `${percent}%` }} /></div><p>{totalToday === 0 ? 'Plan a task for today to begin.' : percent === 100 ? 'All planned tasks complete. Nice work.' : 'A little progress adds up.'}</p><div className="progress-stats"><span><strong>{doneToday.length}</strong> Done today</span><span><strong>{overdue.length}</strong> Overdue</span><span><strong>{unfinished.length}</strong> Unfinished plans</span></div></div>
-      </section>
-      <div className="dashboard-grid">
-        <div className="dashboard-main">
-          {overdue.length > 0 && <section className="dashboard-section"><div className="section-heading"><div><Badge kind="high"><Icon name="alert" size={13} /> Overdue ({overdue.length})</Badge><span className="section-desc">Needs your attention</span></div><button className="text-link" onClick={onTasks}>View all <Icon name="chevron-right" size={14}/></button></div><div className="task-stack">{overdue.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} today={today} onOpen={onOpen} onComplete={onComplete} onMove={onMove} compact />)}</div></section>}
-          <section className="dashboard-section"><div className="section-heading"><h2>Today's tasks <span className="count-bubble">{todayOpen.length}</span></h2><button className="btn btn-small btn-secondary" onClick={onNew}><Icon name="plus" size={15} /> Add task</button></div>
-            {todayOpen.length ? <div className="task-stack">{todayOpen.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} today={today} onOpen={onOpen} onComplete={onComplete} />)}</div> : <EmptyState icon="sun" title="Nothing planned for today" subtitle="Add a task and set its planned date, or move an existing task to today." action={<button className="btn btn-secondary" onClick={onTasks}>Browse tasks <Icon name="arrow-right" size={16}/></button>} />}
-          </section>
-          <section className="dashboard-section"><div className="section-heading"><h2>Unfinished plans <span className="count-bubble">{unfinished.length}</span></h2></div>
-            {unfinished.length ? <div className="task-stack">{unfinished.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} today={today} onOpen={onOpen} onComplete={onComplete} onMove={onMove} compact />)}</div> : <div className="subtle-card">No unfinished tasks carried over from earlier days.</div>}
-          </section>
-          <section className="dashboard-section"><button className="completed-toggle" onClick={() => setShowCompleted(!showCompleted)} aria-expanded={showCompleted}><span><Icon name="check-square" /> Completed today ({doneToday.length})</span><Icon name="chevron-down" className={showCompleted ? 'rotated' : ''}/></button>
-            {showCompleted && (doneToday.length ? <div className="task-stack completed-stack">{doneToday.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} today={today} onOpen={onOpen} onComplete={onComplete} compact />)}</div> : <div className="subtle-card">No tasks completed today yet.</div>)}
-          </section>
-        </div>
-        <MyDayOverview timezone={timezone} onHabits={onHabits} onFocus={onFocus} />
+  const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
+  const pastDue = overdue.filter(t => t.planned_date !== today)
+  const reviewCount = carry.length + pastDue.length
+  const tabs = [
+    { id: 'plan', title: 'Today', count: todayOpen.length },
+    { id: 'later', title: 'Catch up', count: reviewCount },
+    { id: 'done', title: 'Completed', count: doneToday.length },
+  ] as const
+  function cards(items: DaywiseTask[]) {
+    return items.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''}
+      today={today} onOpen={onOpen} onComplete={onComplete} onMove={onMove} compact/>)
+  }
+  return <div className="page-stack day-page">
+    <section className="day-hero">
+      <div className="hero-content">
+        <p className="day-date"><Icon name="calendar" size={16}/>{date}</p>
+        <h1>{timeGreeting(timezone)}, {firstName}.</h1>
+        <p>{totalToday === 0 ? 'Your day is open. What would you like to do?' : todayOpen.length === 0
+          ? 'All your tasks for today are complete.' : `You have ${todayOpen.length} ${todayOpen.length === 1 ? 'task' : 'tasks'} left for today.`}</p>
+        {totalToday > 0 && <div className="day-progress">
+          <div className="day-meter" role="progressbar" aria-label="Today’s task progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+            <div style={{ width: percent + '%' }} />
+          </div>
+          <b>{doneToday.length} of {totalToday} done</b>
+        </div>}
       </div>
+    </section>
+    <div className="dashboard-grid">
+      <section className="agenda">
+        <div className="agenda-heading"><h2>My tasks</h2>
+          <button className="text-link" onClick={onTasks}>All tasks <Icon name="arrow-right" size={16}/></button>
+        </div>
+        <div className="agenda-tabs" role="group" aria-label="Show tasks">
+          {tabs.map(tab => <button type="button" key={tab.id} aria-pressed={filter === tab.id} onClick={() => setFilter(tab.id)}>
+            {tab.title} <span>{tab.count}</span></button>)}
+        </div>
+        {filter === 'plan' && <>
+          {todayOpen.length ? cards(todayOpen) :
+            <EmptyState icon={doneToday.length ? 'check' : 'calendar'} title={doneToday.length ? 'You’re all caught up' : 'Nothing planned for today'}
+              subtitle={reviewCount ? 'Review earlier plans or add something new.' : 'Add a task here to put it on today’s plan.'}/>}
+          <button className="agenda-add" onClick={onNew}><Icon name="plus" size={18}/> Add a task for today</button>
+          {reviewCount > 0 && <button className="catch-up" onClick={() => setFilter('later')}>
+            <Icon name="clock" size={17}/>{[pastDue.length && `${pastDue.length} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
+          </button>}
+        </>}
+        {filter === 'later' && <>
+          {pastDue.length > 0 && <><h3>Overdue</h3>{cards(pastDue)}</>}
+          {carry.length > 0 && <><h3>Unfinished plans</h3>{cards(carry)}</>}
+          {!reviewCount && <EmptyState icon="check" title="Nothing to catch up on" subtitle="Earlier plans and overdue tasks will appear here."/>}
+        </>}
+        {filter === 'done' && (doneToday.length ? cards(doneToday) : <EmptyState icon="check-square" title="No completed tasks yet" subtitle="Tasks you finish today will appear here."/>)}
+      </section>
+      <MyDayOverview timezone={timezone} onHabits={onHabits} onFocus={onFocus} />
     </div>
-  )
+  </div>
 }
 
 function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onNew, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList }: {
@@ -198,7 +228,7 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   const selectedList = scope.startsWith('list:') ? lists.find(l => l.id === scope.slice(5)) : null
 
   return <div className="page-stack">
-    <PageTitle eyebrow="Your task inventory" title={label} caption="A clear place for everything on your plate."
+    <PageTitle eyebrow="Tasks" title={label} caption="Search, filter, or open a task to edit it."
       action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" /> New task</button>} />
     <div className="task-pills">
       <button className={scope === 'all' ? 'selected' : ''} onClick={() => onScope('all')}>All tasks <span>{activeCount}</span></button>
@@ -215,7 +245,7 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
     <div className="sort-hint"><Icon name="list" size={15}/> Sorted by priority (high to low), then due date</div>
     {filtered.length ? <section className="task-table"><div className="task-table-header"><span>Task details</span><span>List</span><span>Priority</span><span>Planned</span><span>Due date</span><span>Actions</span></div>
       {filtered.map(task => <div className={`task-table-row priority-line-${task.priority}`} key={task.id}>
-        <div className="task-name-cell"><button className={`task-checkbox ${task.status === 'completed' ? 'is-checked' : ''}`} onClick={() => onComplete(task)} title={task.status === 'completed' ? 'Reopen' : 'Mark done'} aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`}><Icon name="check" size={13}/></button><button className={`task-name-button ${task.status === 'completed' ? 'done-text' : ''}`} onClick={() => onOpen(task)}>{task.title}<small>{task.description || 'Click to view details'}</small></button></div>
+        <div className="task-name-cell"><button className={`task-checkbox ${task.status === 'completed' ? 'is-checked' : ''}`} onClick={() => onComplete(task)} title={task.status === 'completed' ? 'Reopen' : 'Mark done'} aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`}><Icon name="check" size={13}/></button><button className={`task-name-button ${task.status === 'completed' ? 'done-text' : ''}`} onClick={() => onOpen(task)}>{task.title}{task.description && <small>{task.description}</small>}</button></div>
         <div className="table-list-name"><Icon name="folder" size={14}/>{names[task.list_id ?? ''] ?? 'Inbox'}</div>
         <div><PriorityBadge priority={task.priority}/></div><div className="table-date"><DateLabel date={task.planned_date} today={today}/></div><div className="table-date"><DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></div>
         <div className="table-actions"><button className="icon-button" aria-label={`Edit ${task.title}`} title="Edit" onClick={() => onOpen(task)}><Icon name="edit" size={17}/></button>{task.status === 'open' && task.planned_date !== today && <button className="icon-button" aria-label={`Move ${task.title} to today`} title="Move to today" onClick={() => onMove(task)}><Icon name="calendar" size={17}/></button>}</div>
@@ -736,17 +766,30 @@ function Workspace({
     if (!canLeave('leave this page')) return false
 
     setEditor(null)
+    window.scrollTo({ top: 0, behavior: 'instant' })
     setRoute(target)
     setMobileMenu(false)
 
     return true
   }
   const activeCount = useMemo(() => tasks.filter(t => t.status === 'open').length, [tasks])
-  const dateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: timezone }).format(new Date())
+  const [finding, setFinding] = useState(false)
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' &&
+          !editor && !mobileMenu && !document.querySelector('[aria-modal="true"]')) {
+        event.preventDefault()
+        setFinding(true)
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [editor, mobileMenu])
 
+  const addTask = route === 'myday' ? () => openNewForDate(dateInTimeZone(timezone)) : openNewTask
   const navContents = <>
-    <div className="sidebar-brand"><div className="brand-mark"><Icon name="sun" size={23}/></div><div><strong>Daywise</strong><small>Your day. Your priorities.<br/>Your progress.</small></div></div>
-    <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
+    <div className="sidebar-brand"><DaywiseMark/><strong>Daywise</strong></div>
+    <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} aria-current={route === item.route ? 'page' : undefined} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
     <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={() => { if (navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
     <button
@@ -758,6 +801,11 @@ function Workspace({
       <Icon name="settings" size={19} />
       Settings
     </button>
+    <div className="account-row">
+      <div className="avatar">{name.trim()[0]?.toUpperCase() ?? 'U'}</div>
+      <div><strong title={name}>{name}</strong><small>Private workspace</small></div>
+      <button className="icon-button" onClick={() => void requestSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon name="log-out" size={17}/></button>
+    </div>
   </>
 
   return (
@@ -766,15 +814,29 @@ function Workspace({
     <aside id="workspace-sidebar" className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>{navContents}</aside>
     {mobileMenu && <button type="button" className="mobile-menu-shade" aria-label="Close navigation" onClick={() => setMobileMenu(false)}/>}
     <div className="app-right">
-      <header className="topbar"><button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={() => setMobileMenu(value => !value)}><Icon name="menu"/></button><div className="topbar-date"><Icon name="calendar" size={17}/>{dateLabel}</div><div className="topbar-right"><span className="workspace-chip"><Icon name="shield" size={14}/> Private workspace</span><button className="btn btn-primary topbar-add" onClick={openNewTask}><Icon name="plus" size={16}/> Add task</button><div className="avatar" title={name}>{name.trim()[0]?.toUpperCase() ?? 'U'}</div><button className="icon-button signout-button" onClick={() => void requestSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon name="log-out" size={19}/></button></div></header>
+      <header className="topbar">
+        <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={() => setMobileMenu(value => !value)}><Icon name="menu"/></button>
+        <div className="route-title"><Icon name={navigation.find(item => item.route === route)?.icon ?? 'settings'} size={20}/>{navigation.find(item => item.route === route)?.label ?? 'Settings'}</div>
+        <div className="topbar-right">
+          <button type="button" aria-label="Search tasks and pages" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
+          <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
+            disabled={loading || syncing || busy || authBusy || editor !== null}
+            onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } void refreshWorkspace() }}>
+            <Icon name="refresh" className={syncing ? 'rotating' : ''}/></button>
+          <button className="btn btn-primary topbar-add" onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
+        </div>
+      </header>
+      {finding && <QuickFind onClose={() => setFinding(false)} tasks={tasks} onOpen={openTask} pages={[
+        ...navigation.map(item => ({ ...item, open: () => navigate(item.route) })),
+        { label: 'Settings', icon: 'settings', open: () => navigate('settings') },
+      ]}/>}
       <main className="main-view" aria-busy={loading || busy}>
         {(notice || error) && <div className={`notice-banner ${error ? 'notice-error' : ''}`} role={error ? 'alert' : 'status'}><Icon name={error ? 'alert' : 'check'} size={17}/><span>{error || notice}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => { setError(''); setNotice('') }}><Icon name="x" size={16}/></button></div>}
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>User settings not initialized. Dates use UTC until settings are configured.</span></div>}
         {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span></div>}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
-        {!loading && <div className="workspace-sync-actions"><button type="button" className="text-link" disabled={syncing || busy || authBusy || editor !== null} onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } void refreshWorkspace() }}><Icon name="refresh" size={14}/>{syncing ? 'Refreshing...' : 'Refresh tasks & preferences'}</button></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => navigate('tasks')} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
+          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={() => { if (navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
@@ -822,7 +884,7 @@ function Workspace({
         <span>More</span>
       </button>
 
-      <button type="button" aria-label="Add task" onClick={openNewTask}>
+      <button type="button" aria-label="Add task" onClick={addTask}>
         <span className="bottom-add"><Icon name="plus" size={21} /></span>
         <span>Add</span>
       </button>
@@ -857,8 +919,24 @@ function App() {
     } finally { setAuthBusy(false) }
   }
 
-  if (isPending && !session?.user) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Daywise</h1><p>Checking your session...</p></div></div>
-  if (!session?.user) return <div className="auth-screen"><div className="auth-card"><div className="auth-mark"><Icon name="sun" size={29}/></div><h1>Welcome to Daywise</h1><p>Your day. Your priorities. Your progress.</p><button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy}>{authBusy ? 'Please wait...' : 'Continue with Google'} <Icon name="arrow-right" size={18}/></button>{(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Authentication session error.'}</div>}<small>One private workspace for your tasks and daily plans.</small></div></div>
+  if (!session?.user) return (
+    <main className="welcome">
+      <section className="welcome-copy">
+        <div className="sidebar-brand"><DaywiseMark/><strong>Daywise</strong></div>
+        <div className="welcome-message">
+          <h1>A little clarity<br/>for your day.</h1>
+          <p>Plan your tasks, build habits, and make time for focused work in one private space.</p>
+          {isPending ? <p role="status">Checking your session…</p> :
+            <button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy}>
+              {authBusy ? 'Connecting…' : 'Continue with Google'} <Icon name="arrow-right" size={18}/>
+            </button>}
+          {(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Couldn’t check your session. Please sign in again.'}</div>}
+        </div>
+        <small><Icon name="shield" size={16}/> Your workspace is linked to your Google account.</small>
+      </section>
+      <div className="welcome-scene" aria-hidden="true"/>
+    </main>
+  )
   return (
     <Workspace
       key={session.user.id}

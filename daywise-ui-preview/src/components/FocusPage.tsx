@@ -78,7 +78,7 @@ const css = `
   max-width: 1150px;
   margin: 0 auto;
   padding: 32px 24px 90px;
-  color: #222a43;
+  color: var(--dw-text);
 }
 
 .dw-focus * {
@@ -108,7 +108,7 @@ const css = `
 }
 
 .df-eyebrow {
-  color: #4f5faa;
+  color: var(--dw-primary);
   font-size: 11px;
   letter-spacing: .14em;
   font-weight: 800;
@@ -121,7 +121,7 @@ const css = `
 
 .df-muted {
   font-size: 13px;
-  color: #778196;
+  color: var(--dw-text-muted);
   line-height: 1.6;
 }
 
@@ -134,7 +134,7 @@ const css = `
 
 .df-card {
   background: #fff;
-  border: 1px solid #e3e7ef;
+  border: 1px solid var(--dw-border);
   border-radius: 16px;
   padding: 24px;
   box-shadow: 0 2px 8px #18274704;
@@ -159,18 +159,18 @@ const css = `
 }
 
 .df-preset {
-  border: 1px solid #dfe3ec;
+  border: 1px solid var(--dw-border);
   border-radius: 9px;
-  background: #f6f7fa;
+  background: var(--dw-surface-soft);
   color: #52617c;
   padding: 10px 14px;
   font-size: 13px;
 }
 
 .df-preset.selected {
-  background: #4f5faa;
+  background: var(--dw-primary);
   color: white;
-  border-color: #4f5faa;
+  border-color: var(--dw-primary);
 }
 
 .df-custom {
@@ -179,16 +179,16 @@ const css = `
   justify-content: center;
   gap: 9px;
   font-size: 13px;
-  color: #778196;
+  color: var(--dw-text-muted);
 }
 
 .df-custom input {
   width: 82px;
-  border: 1px solid #dce1ec;
+  border: 1px solid var(--dw-border);
   border-radius: 8px;
   padding: 8px;
   text-align: center;
-  color: #222a43;
+  color: var(--dw-text);
   background: white;
 }
 
@@ -232,7 +232,7 @@ const css = `
 
 .df-primary {
   border: 0;
-  background: #4f5faa;
+  background: var(--dw-primary);
   color: #fff;
   border-radius: 9px;
   padding: 12px 22px;
@@ -240,7 +240,7 @@ const css = `
 }
 
 .df-secondary {
-  border: 1px solid #dfe3ed;
+  border: 1px solid var(--dw-border);
   background: #fff;
   color: #46516c;
   border-radius: 9px;
@@ -257,7 +257,7 @@ const css = `
 
 .df-session-info {
   font-size: 12px;
-  color: #778196;
+  color: var(--dw-text-muted);
   margin-top: 15px;
 }
 
@@ -295,20 +295,20 @@ const css = `
 
 .df-status.canceled {
   background: #f1f2f6;
-  color: #727b90;
+  color: var(--dw-text-muted);
 }
 
 .df-empty {
   padding: 35px 10px;
   text-align: center;
-  color: #778196;
+  color: var(--dw-text-muted);
   font-size: 13px;
   line-height: 1.7;
 }
 
 .df-notice {
-  background: #eef1fc;
-  color: #43549a;
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary-hover);
   padding: 13px 15px;
   border-radius: 10px;
   margin-bottom: 18px;
@@ -971,7 +971,7 @@ export default function FocusPage({
                   cy="105"
                   r="90"
                   fill="none"
-                  stroke="#4f5faa"
+                  stroke="var(--dw-primary)"
                   strokeWidth="7"
                   strokeLinecap="round"
                   strokeDasharray={circumference}

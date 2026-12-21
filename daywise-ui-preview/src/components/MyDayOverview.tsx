@@ -531,7 +531,7 @@ export default function MyDayOverview({
                 ? "Finish session"
                 : activeFocus
                   ? "Open Focus"
-                  : "Start focusing"}
+                  : "Open focus timer"}
 
               <Icon
                 name="arrow-right"
@@ -713,13 +713,6 @@ export default function MyDayOverview({
           </>
         )}
       </section>
-
-      {/* EXISTING DASHBOARD QUOTE */}
-
-      <div className="aside-quote">
-        “Small daily disciplines create
-        extraordinary long-term momentum.”
-      </div>
 
       {/* MANUAL REFRESH */}
 

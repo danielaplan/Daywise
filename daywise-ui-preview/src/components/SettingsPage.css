@@ -7,7 +7,7 @@
   max-width: 850px;
   margin: 0 auto;
   padding: 5px 0 35px;
-  color: var(--ink, #222a43);
+  color: var(--ink, var(--dw-text));
 }
 
 .dw-settings * {
@@ -37,7 +37,7 @@
 }
 
 .ds-eyebrow {
-  color: var(--accent, #4f5faa);
+  color: var(--accent, var(--dw-primary));
 
   font-size: 10px;
   font-weight: 750;
@@ -56,7 +56,7 @@
 }
 
 .ds-muted {
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-text-muted));
 
   font-size: 12px;
   line-height: 1.65;
@@ -67,7 +67,7 @@
 .ds-card {
   background: #fff;
 
-  border: 1px solid var(--border, #e3e7ef);
+  border: 1px solid var(--border, var(--dw-border));
   border-radius: 14px;
 
   padding: 24px;
@@ -104,8 +104,8 @@
 
   border-radius: 50%;
 
-  background: #eef1fc;
-  color: var(--accent, #4f5faa);
+  background: var(--dw-primary-soft);
+  color: var(--accent, var(--dw-primary));
 
   font-weight: 750;
   font-size: 21px;
@@ -165,19 +165,19 @@
 
   padding: 11px 13px;
 
-  border: 1px solid #dce1eb;
+  border: 1px solid var(--dw-border);
   border-radius: 9px;
 
   background: #fff;
 
   font-size: 14px;
-  color: var(--ink, #222a43);
+  color: var(--ink, var(--dw-text));
 }
 
 .ds-field input:focus,
 .ds-field select:focus {
-  border-color: var(--accent, #4f5faa);
-  outline: 2px solid #e5e9fa;
+  border-color: var(--accent, var(--dw-primary));
+  outline: 2px solid var(--dw-primary-soft);
 }
 
 .ds-field input[aria-invalid="true"] {
@@ -186,8 +186,8 @@
 
 .ds-field input:disabled,
 .ds-field select:disabled {
-  background: #f6f7f9;
-  color: #778196;
+  background: var(--dw-surface-soft);
+  color: var(--dw-text-muted);
 }
 
 .ds-validation {
@@ -222,12 +222,12 @@
   border-radius: 9px;
   padding: 10px;
 
-  background: #f5f6f9;
+  background: var(--dw-surface-soft);
 }
 
 .ds-week-day {
   background: #fff;
-  color: #778196;
+  color: var(--dw-text-muted);
 
   border-radius: 6px;
   padding: 12px 2px;
@@ -239,7 +239,7 @@
 }
 
 .ds-week-day.selected {
-  background: var(--accent, #4f5faa);
+  background: var(--accent, var(--dw-primary));
   color: #fff;
 }
 
@@ -254,7 +254,7 @@
 }
 
 .ds-save-status {
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-text-muted));
 
   font-size: 11px;
   text-align: right;
@@ -272,7 +272,7 @@
 
 .ds-privacy > svg {
   flex-shrink: 0;
-  color: var(--accent, #4f5faa);
+  color: var(--accent, var(--dw-primary));
 }
 
 .ds-privacy strong,
@@ -321,7 +321,7 @@
   padding: 40px 10px;
 
   text-align: center;
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-text-muted));
 
   font-size: 13px;
 }
@@ -353,8 +353,8 @@
 }
 
 .ds-notice.info {
-  background: #eef1fc;
-  color: #4f5faa;
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
 }
 
 /* DEVELOPMENT CONTROLS */
@@ -388,7 +388,7 @@
 
 .ds-footer {
   text-align: center;
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-text-muted));
 
   font-size: 11px;
   line-height: 1.7;
@@ -399,7 +399,7 @@
 /* ACCESSIBILITY */
 
 .dw-settings button:focus-visible {
-  outline: 2px solid #8392d4;
+  outline: 2px solid var(--dw-focus-ring);
   outline-offset: 3px;
 }
 

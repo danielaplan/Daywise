@@ -8,6 +8,7 @@ import { useLeaveGuard } from '../lib/workspaceSync'
 
 type Props = {
   task: DaywiseTask | null
+  initialListId?: string
   initialPlannedDate?: string
   lists: DaywiseList[]
   onClose: () => void
@@ -16,11 +17,11 @@ type Props = {
   onReload: () => Promise<void>
 }
 
-export default function TaskEditor({ task, initialPlannedDate, lists, onClose, onSave, onDelete, onReload }: Props) {
+export default function TaskEditor({ task, initialListId, initialPlannedDate, lists, onClose, onSave, onDelete, onReload }: Props) {
   const original = useMemo(() => {
     const draft = taskToDraft(task)
-    return task ? draft : { ...draft, planned_date: initialPlannedDate ?? '' }
-  }, [task, initialPlannedDate])
+    return task ? draft : { ...draft, list_id: initialListId ?? '', planned_date: initialPlannedDate ?? '' }
+  }, [task, initialListId, initialPlannedDate])
   const [draft, setDraft] = useState<TaskDraft>(original)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

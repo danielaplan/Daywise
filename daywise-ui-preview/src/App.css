@@ -190,3 +190,6 @@
   outline-offset: 4px;
   border-radius: 2px;
 }
+
+.welcome-age { display:flex; align-items:flex-start; gap:.65rem; margin:1rem 0; line-height:1.5; }
+.welcome-age input { flex:none; width:1.2rem; height:1.2rem; }

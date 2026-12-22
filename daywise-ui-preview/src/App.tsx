@@ -292,6 +292,13 @@ function Workspace({
 
   const guards = useRef(new Map<symbol, LeaveState>())
   const mutationLock = useRef(false)
+  // Only pace manual clicks. Never delay synchronization or draft recovery.
+  const [manualRefreshCooling, setManualRefreshCooling] = useState(false)
+  useEffect(() => {
+    if (!manualRefreshCooling) return
+    const timer = window.setTimeout(() => setManualRefreshCooling(false), 1500)
+    return () => window.clearTimeout(timer)
+  }, [manualRefreshCooling])
   const backgroundLock = useRef(false)
   const refreshGeneration = useRef(0)
   const preferenceGeneration = useRef(0)
@@ -829,8 +836,8 @@ function Workspace({
         <div className="topbar-right">
           <button type="button" aria-label="Search tasks and pages" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
           <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
-            disabled={loading || syncing || busy || authBusy || editor !== null}
-            onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } void refreshWorkspace() }}>
+            disabled={manualRefreshCooling || loading || syncing || busy || authBusy || editor !== null}
+            onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
             <Icon name="refresh" className={syncing ? 'rotating' : ''}/></button>
           <button className="btn btn-primary topbar-add" onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
         </div>
@@ -898,7 +905,7 @@ function Workspace({
         <span>Add</span>
       </button>
     </nav>
-    {editor !== null && <TaskEditor key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
+    {editor !== null && <TaskEditor initialListId={editor === 'new' && route === 'tasks' && scope.startsWith('list:') ? lists.find(list => list.id === scope.slice(5))?.id : undefined} key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
   </div>
     </WorkspaceSyncContext.Provider>
   )
@@ -906,25 +913,28 @@ function Workspace({
 
 function App() {
   const { data: session, isPending, error: sessionError } = neon.auth.useSession()
+  const [adultConfirmed, setAdultConfirmed] = useState(false)
   const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState('')
 
   async function signIn() {
+    if (!adultConfirmed || authBusy) return
     setAuthBusy(true); setAuthError('')
     try {
       const result = await neon.auth.signIn.social({ provider: 'google', callbackURL: window.location.origin })
       if (result.error) throw new Error(result.error.message)
-    } catch (caught) {
-      setAuthError(caught instanceof Error ? caught.message : 'Unable to sign in.')
+    } catch {
+      setAuthError('Unable to sign in. Please try again.')
     } finally { setAuthBusy(false) }
   }
   async function signOut() {
+    setAdultConfirmed(false)
     setAuthBusy(true); setAuthError('')
     try {
       const result = await neon.auth.signOut()
       if (result.error) throw new Error(result.error.message)
-    } catch (caught) {
-      setAuthError(caught instanceof Error ? caught.message : 'Unable to sign out.')
+    } catch {
+      setAuthError('Unable to sign out. Please try again.')
     } finally { setAuthBusy(false) }
   }
 
@@ -935,8 +945,12 @@ function App() {
         <div className="welcome-message">
           <h1>A little clarity<br/>for your day.</h1>
           <p>Plan your tasks, build habits, and make time for focused work in one private space.</p>
+          {!isPending && <label className="welcome-age">
+            <input type="checkbox" checked={adultConfirmed} onChange={event => setAdultConfirmed(event.target.checked)} disabled={authBusy}/>
+            I confirm that I am at least 18 years old, agree to the Terms of Service, and acknowledge the Privacy Policy.
+          </label>}
           {isPending ? <p role="status">Checking your session…</p> :
-            <button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy}>
+            <button className="btn btn-primary auth-btn" onClick={() => void signIn()} disabled={authBusy || !adultConfirmed}>
               {authBusy ? 'Connecting…' : 'Continue with Google'} <Icon name="arrow-right" size={18}/>
             </button>}
           {(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Couldn’t check your session. Please sign in again.'}</div>}
@@ -958,6 +972,7 @@ function App() {
       <div className="welcome-scene" aria-hidden="true"/>
     </main>
   )
+  if (isPending || sessionError) return <main className="welcome"><section className="welcome-copy"><p role="status">Unable to verify session.</p><button onClick={() => void signOut()}>Sign out</button></section></main>
   return (
     <ActionDialogProvider key={session.user.id}>
     <Workspace

@@ -116,6 +116,7 @@ export default function HabitsPage() {
   const { confirm } = useActionDialog();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [canCheckIn, setCanCheckIn] = useState(false);
   const [timezone, setTimezone] = useState("UTC");
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -191,15 +192,13 @@ export default function HabitsPage() {
     if (settingsResult.error) {
       throw new Error(settingsResult.error.message);
     }
-    if (!settingsResult.data?.timezone) {
-      throw new Error("Initialize user settings first.");
-    }
+    setCanCheckIn(Boolean(settingsResult.data?.timezone));
 
     const loaded = (habitResult.data ?? []) as Habit[];
 
     setHabits(loaded);
     setCheckins((checkinResult.data ?? []) as Checkin[]);
-    setTimezone(settingsResult.data.timezone);
+    setTimezone(settingsResult.data?.timezone ?? "UTC");
 
     return loaded;
   }
@@ -399,6 +398,7 @@ export default function HabitsPage() {
   }
 
   async function toggleToday(habit: Habit) {
+    if (!canCheckIn) return;
     if (
       busy ||
       loading ||
@@ -553,6 +553,9 @@ export default function HabitsPage() {
         </button>
       </div>
 
+      {!loading && !canCheckIn && (
+        <p role="status">Set your timezone in Settings to enable daily check-ins.</p>
+      )}
       <section className="dh-summary">
         <div className="dh-row">
           <div>
@@ -693,7 +696,7 @@ export default function HabitsPage() {
                     className={
                       "dh-check" + (done ? " checked" : "")
                     }
-                    disabled={busy || recoveryRequired}
+                    disabled={!canCheckIn || busy || recoveryRequired}
                     onClick={() => void toggleToday(habit)}
                   >
                     {done ? "✓ Done · Undo" : "Mark today done"}

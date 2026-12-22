@@ -941,7 +941,19 @@ function App() {
             </button>}
           {(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Couldn’t check your session. Please sign in again.'}</div>}
         </div>
-        <small><Icon name="shield" size={16}/> Your workspace is linked to your Google account.</small>
+        <div className="welcome-footer">
+          <small>
+            <Icon name="shield" size={16}/>
+            Your workspace is linked to your Google account.
+          </small>
+
+          <p className="welcome-legal">
+            By continuing, you agree to our{' '}
+            <a href="/terms/">Terms of Service</a>
+            {' '}and acknowledge our{' '}
+            <a href="/privacy/">Privacy Policy</a>.
+          </p>
+        </div>
       </section>
       <div className="welcome-scene" aria-hidden="true"/>
     </main>

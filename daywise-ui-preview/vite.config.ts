@@ -23,6 +23,16 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
+        name: 'daywise-legal-pages',
+        // Vite dev falls back to the SPA for directories inside public.
+        configureServer(server) {
+          server.middlewares.use((req, _res, next) => {
+            req.url = req.url?.replace(/^\/(privacy|terms)\/(?=\?|$)/, '/$1/index.html')
+            next()
+          })
+        },
+      },
+      {
         name: 'daywise-pages-headers',
         apply: 'build',
         generateBundle() {

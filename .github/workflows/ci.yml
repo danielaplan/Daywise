@@ -1,0 +1,41 @@
+name: Daywise CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Daywise
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: daywise-ui-preview
+    env:
+      # Synthetic endpoints for build/static checks only; no real Neon connection.
+      VITE_NEON_AUTH_URL: https://ep-alpha.neonauth.c-3.ap-southeast-1.aws.neon.tech/test/auth
+      VITE_NEON_DATA_API_URL: https://ep-alpha.apirest.c-3.ap-southeast-1.aws.neon.tech/test/rest/v1
+    steps:
+      - name: Check out code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.11.1'
+      - name: Install locked dependencies
+        run: npm ci --strict-peer-deps --ignore-scripts
+      - name: Lint
+        run: npm run lint
+      - name: Build and validate release
+        run: npm run verify:release
+      - name: Validate launch assertions
+        run: node scripts/test-launch.mjs

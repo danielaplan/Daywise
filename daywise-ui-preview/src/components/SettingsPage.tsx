@@ -1,3 +1,4 @@
+import { detectDeviceTimezone } from "../types/daywise";
 import { useActionDialog } from './ActionDialog'
 import {
   useEffect,
@@ -83,19 +84,8 @@ const COMMON_TIMEZONES = [
 // UTILITIES
 // ==========================================
 
-function getDeviceTimezone() {
-  try {
-    return (
-      Intl.DateTimeFormat()
-        .resolvedOptions()
-        .timeZone || "UTC"
-    );
-  } catch {
-    return "UTC";
-  }
-}
-
 function getTimezoneOptions() {
+  const zone = detectDeviceTimezone();
   const intl = Intl as typeof Intl & {
     supportedValuesOf?: (
       key: string
@@ -116,7 +106,7 @@ function getTimezoneOptions() {
   return [...new Set([
     ...COMMON_TIMEZONES,
     ...supported,
-    getDeviceTimezone(),
+    ...(zone ? [zone] : []),
   ])].sort();
 }
 
@@ -208,6 +198,7 @@ export default function SettingsPage({
   const [record, setRecord] =
     useState<SettingsRecord | null>(null);
 
+  const deviceTimezone = detectDeviceTimezone();
   const [timezone, setTimezone] =
     useState("UTC");
 
@@ -261,7 +252,7 @@ export default function SettingsPage({
     record !== null
       ? dirty
       : (
-          normalizedTimezone !== getDeviceTimezone() ||
+          normalizedTimezone !== (deviceTimezone ?? "UTC") ||
           weekStart !== 1
         )
   );
@@ -316,7 +307,7 @@ export default function SettingsPage({
 
         setTimezone(
           saved?.timezone ??
-          getDeviceTimezone()
+          (detectDeviceTimezone() ?? "UTC")
         );
 
         setWeekStart(
@@ -783,26 +774,21 @@ export default function SettingsPage({
               <button
                 type="button"
                 className="text-link ds-device"
-                disabled={
-                  busy ||
-                  !ready
-                }
-                onClick={() =>
-                  setTimezone(
-                    getDeviceTimezone()
-                  )
-                }
+                disabled={busy || !ready || !deviceTimezone}
+                onClick={() => deviceTimezone && setTimezone(deviceTimezone)}
               >
-                <Icon
-                  name="clock"
-                  size={14}
-                />
-
-                Use device timezone
-                {" ("}
-                {getDeviceTimezone()}
-                {")"}
+                <Icon name="clock" size={14} />
+                {deviceTimezone
+                  ? `Use device timezone (${deviceTimezone})`
+                  : "Device timezone unavailable"}
               </button>
+
+              {record && deviceTimezone && record.timezone !== deviceTimezone && (
+                <p className="ds-muted">
+                  My Day uses your saved timezone ({record.timezone}). To match this
+                  device, choose Use device timezone, then Save preferences.
+                </p>
+              )}
 
               <p className="ds-muted">
                 This affects daily task dates,

@@ -79,10 +79,22 @@ export function formatDate(date: string | null): string {
   }).format(stable)
 }
 
-export function timeGreeting(timezone: string): string {
+export function detectDeviceTimezone(): string | null {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    // PostgreSQL expects a named zone, not a numeric UTC offset.
+    if (!zone || zone.length > 100 || /^[+-]/.test(zone)) return null
+    new Intl.DateTimeFormat('en-US', { timeZone: zone })
+    return zone
+  } catch {
+    return null
+  }
+}
+
+export function timeGreeting(timezone: string, now: Date = new Date()): string {
   const h = Number(new Intl.DateTimeFormat('en-GB', {
     timeZone: timezone, hour: '2-digit', hourCycle: 'h23',
-  }).format(new Date()))
+  }).format(now))
   if (h < 12) return 'Good morning'
   if (h < 17) return 'Good afternoon'
   return 'Good evening'

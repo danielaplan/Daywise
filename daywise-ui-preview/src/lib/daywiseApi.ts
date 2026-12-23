@@ -1,3 +1,4 @@
+import { detectDeviceTimezone } from '../types/daywise'
 import { neon } from './neon'
 import type { DaywiseList, DaywiseTask, TaskDraft } from '../types/daywise'
 
@@ -18,17 +19,8 @@ export async function loadWorkspace(isCurrent: () => boolean) {
   throwIfError(settingsResult.error)
   type Preferences = { timezone: string; week_starts_on: number }
   let settings = settingsResult.data as Preferences | null
-  if (!settings && isCurrent()) {
-    let deviceTimezone = 'UTC'
-    try {
-      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
-      if (detected) {
-        new Intl.DateTimeFormat('en-US', { timeZone: detected }).format()
-        deviceTimezone = detected
-      }
-    } catch {
-      // Retain UTC when the browser cannot supply a valid timezone.
-    }
+  const deviceTimezone = !settings && isCurrent() ? detectDeviceTimezone() : null
+  if (deviceTimezone) {
     // Insert-only RPC: concurrent initialization cannot overwrite saved preferences.
     // Always re-read the authoritative row, including after an RPC error.
     try {
@@ -40,16 +32,19 @@ export async function loadWorkspace(isCurrent: () => boolean) {
       // A lost response may still mean the insert succeeded.
     }
     if (isCurrent()) {
-      const latest = await neon.from('user_settings').select('timezone,week_starts_on').maybeSingle()
-      throwIfError(latest.error)
-      settings = latest.data as Preferences | null
+      try {
+        const latest = await neon.from('user_settings').select('timezone,week_starts_on').maybeSingle()
+        if (!latest.error) settings = latest.data as Preferences | null
+      } catch {
+        // Keep the workspace usable with a temporary timezone until refresh.
+      }
     }
   }
   const weekStartsOn = Number(settings?.week_starts_on)
   return {
     tasks: (tasksResult.data ?? []) as DaywiseTask[],
     lists: (listsResult.data ?? []) as DaywiseList[],
-    timezone: settings?.timezone ?? 'UTC',
+    timezone: settings?.timezone ?? deviceTimezone ?? 'UTC',
     weekStartsOn: Number.isInteger(weekStartsOn) && weekStartsOn >= 1 && weekStartsOn <= 7 ? weekStartsOn : 1,
     hasSettings: Boolean(settings),
   }

@@ -30,7 +30,7 @@ import type { LeaveState } from './lib/workspaceSync'
 import { ActionDialogProvider, useActionDialog } from './components/ActionDialog'
 import { neon } from './lib/neon'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
-import { dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
+import { detectDeviceTimezone, dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
 import DaywiseMark from './components/DaywiseMark'
 import QuickFind from './components/QuickFind'
 import './App.css'
@@ -132,7 +132,24 @@ function MyDayPage({
   onHabits: () => void;
   onFocus: () => void;
 }) {
-  const today = dateInTimeZone(timezone)
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    let timer: number
+    function tick() {
+      window.clearTimeout(timer)
+      const current = new Date()
+      setNow(current)
+      timer = window.setTimeout(tick, 60_000 - current.getTime() % 60_000)
+    }
+    timer = window.setTimeout(tick, 60_000 - Date.now() % 60_000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [])
+
+  const today = dateInTimeZone(timezone, now)
   const openTasks = tasks.filter(t => t.status === 'open')
   const todayOpen = sortTasks(openTasks.filter(t => t.planned_date === today))
   const overdue = sortTasks(openTasks.filter(t => t.due_date && t.due_date < today))
@@ -143,7 +160,7 @@ function MyDayPage({
   const [filter, setFilter] = useState<'plan' | 'later' | 'done'>('plan')
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
   const firstName = userName.trim().split(/\s+/)[0] || 'there'
-  const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: timezone }).format(new Date())
+  const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: timezone }).format(now)
   const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
   const pastDue = overdue.filter(t => t.planned_date !== today)
   const reviewCount = carry.length + pastDue.length
@@ -160,7 +177,7 @@ function MyDayPage({
     <section className="day-hero">
       <div className="hero-content">
         <p className="day-date"><Icon name="calendar" size={16}/>{date}</p>
-        <h1>{timeGreeting(timezone)}, {firstName}.</h1>
+        <h1>{timeGreeting(timezone, now)}, {firstName}.</h1>
         <p>{totalToday === 0 ? 'Your day is open. What would you like to do?' : todayOpen.length === 0
           ? 'All your tasks for today are complete.' : `You have ${todayOpen.length} ${todayOpen.length === 1 ? 'task' : 'tasks'} left for today.`}</p>
         {totalToday > 0 && <div className="day-progress">
@@ -409,7 +426,7 @@ function Workspace({
       } | null
     ) => {
       preferenceGeneration.current++
-      setTimezone(settings?.timezone ?? 'UTC')
+      setTimezone(settings?.timezone ?? detectDeviceTimezone() ?? 'UTC')
       setWeekStartsOn(Number(settings?.week_starts_on ?? 1))
       setHasSettings(Boolean(settings))
     },
@@ -848,7 +865,7 @@ function Workspace({
       ]}/>}
       <main className="main-view" aria-busy={loading || busy}>
         {(notice || error) && <div className={`notice-banner ${error ? 'notice-error' : ''}`} role={error ? 'alert' : 'status'}><Icon name={error ? 'alert' : 'check'} size={17}/><span>{error || notice}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => { setError(''); setNotice('') }}><Icon name="x" size={16}/></button></div>}
-        {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>User settings not initialized. Dates use UTC until settings are configured.</span></div>}
+        {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>Using {timezone} temporarily. Open Settings to confirm your timezone and enable date-based actions.</span></div>}
         {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span></div>}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?

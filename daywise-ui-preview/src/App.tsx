@@ -421,7 +421,7 @@ function Workspace({
     const preferencesAtStart = preferenceGeneration.current
 
     try {
-      const data = await loadWorkspace()
+      const data = await loadWorkspace(() => request === refreshGeneration.current && preferencesAtStart === preferenceGeneration.current)
 
       if (request !== refreshGeneration.current) return false
 

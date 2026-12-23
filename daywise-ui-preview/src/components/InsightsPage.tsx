@@ -523,6 +523,8 @@ function ActivityChart({
     ...days.map((day) => day[metric])
   );
 
+  const formatUnit = (value: number) => `${value} ${value === 1 ? unit === 'minutes' ? 'minute' : unit === 'tasks' ? 'task' : unit : unit}`;
+
   const total = days.reduce(
     (sum, day) => sum + day[metric],
     0
@@ -548,7 +550,7 @@ function ActivityChart({
             className="di-chart"
             role="img"
             aria-label={
-              `${title}: ${total} ${unit} ` +
+              `${title}: ${formatUnit(total)} ` +
               `across ${days.length} days`
             }
           >
@@ -566,7 +568,7 @@ function ActivityChart({
                   key={day.date}
                   title={
                     `${shortDate(day.date)}: ` +
-                    `${value} ${unit}`
+                    `${formatUnit(value)}`
                   }
                 >
                   <div className="di-bar-track">
@@ -590,7 +592,7 @@ function ActivityChart({
           </div>
 
           <div className="di-muted">
-            Highest day: {max} {unit}
+            Highest day: {formatUnit(max)}
           </div>
 
           <details className="di-details">

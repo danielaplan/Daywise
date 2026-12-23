@@ -7,7 +7,7 @@ function throwIfError(error: { message: string } | null | undefined): void {
   if (error) throw new Error(error.message)
 }
 
-export async function loadWorkspace() {
+export async function loadWorkspace(isCurrent: () => boolean) {
   const [tasksResult, listsResult, settingsResult] = await Promise.all([
     neon.from('tasks').select(taskColumns),
     neon.from('task_lists').select('id,name,version'),
@@ -16,7 +16,35 @@ export async function loadWorkspace() {
   throwIfError(tasksResult.error)
   throwIfError(listsResult.error)
   throwIfError(settingsResult.error)
-  const settings = settingsResult.data as { timezone: string; week_starts_on: number } | null
+  type Preferences = { timezone: string; week_starts_on: number }
+  let settings = settingsResult.data as Preferences | null
+  if (!settings && isCurrent()) {
+    let deviceTimezone = 'UTC'
+    try {
+      const detected = Intl.DateTimeFormat().resolvedOptions().timeZone
+      if (detected) {
+        new Intl.DateTimeFormat('en-US', { timeZone: detected }).format()
+        deviceTimezone = detected
+      }
+    } catch {
+      // Retain UTC when the browser cannot supply a valid timezone.
+    }
+    // Insert-only RPC: concurrent initialization cannot overwrite saved preferences.
+    // Always re-read the authoritative row, including after an RPC error.
+    try {
+      await neon.rpc('initialize_user_settings', {
+        p_timezone: deviceTimezone,
+        p_week_starts_on: 1,
+      })
+    } catch {
+      // A lost response may still mean the insert succeeded.
+    }
+    if (isCurrent()) {
+      const latest = await neon.from('user_settings').select('timezone,week_starts_on').maybeSingle()
+      throwIfError(latest.error)
+      settings = latest.data as Preferences | null
+    }
+  }
   const weekStartsOn = Number(settings?.week_starts_on)
   return {
     tasks: (tasksResult.data ?? []) as DaywiseTask[],

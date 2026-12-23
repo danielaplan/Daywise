@@ -813,7 +813,7 @@ export default function FocusPage({
                 aria-label="Focus duration in minutes"
               />
 
-              minutes
+              {(active?.target_minutes ?? minutes) === 1 ? "minute" : "minutes"}
             </label>
 
             {!active && !validDuration && (

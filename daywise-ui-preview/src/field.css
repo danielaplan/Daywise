@@ -7,32 +7,32 @@ body{color:var(--ink);background:var(--canvas)}
 button:enabled{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--dw-focus-ring);outline-offset:3px}
 ::selection{background:#c4e7cf;color:#12372e}
-.app-shell .btn-primary,.welcome .auth-btn{background:var(--accent);color:white;box-shadow:none;border:1px solid transparent;font-weight:650;padding:0 18px;min-height:42px;border-radius:11px}
+.app-shell .btn-primary,.welcome .auth-btn{background:var(--accent);color:var(--dw-on-primary);box-shadow:none;border:1px solid transparent;font-weight:650;padding:0 18px;min-height:42px;border-radius:11px}
 .app-shell .btn-primary:hover,.welcome .auth-btn:hover{background:var(--accent-dark)}
-.app-shell .btn-secondary{color:var(--ink);background:#fff;border-color:var(--border)}
+.app-shell .btn-secondary{color:var(--ink);background:var(--dw-white-surface);border-color:var(--border)}
 .app-shell .btn-secondary:hover,.app-shell .icon-button:hover{background:var(--accent-tint);color:var(--accent)}
-.app-shell .sidebar{width:var(--side-width);min-width:var(--side-width);padding:24px 16px 12px;border-color:#dde4da;background:var(--sidebar)}
+.app-shell .sidebar{width:var(--side-width);min-width:var(--side-width);padding:24px 16px 12px;border-color:var(--dw-sidebar-border);background:var(--sidebar)}
 .sidebar-brand{display:flex;align-items:center;gap:11px;padding:0 10px 30px}
 .sidebar-brand strong{font:600 27px/1 var(--display);letter-spacing:-1.25px;color:#173f34;margin:0}
 .daywise-mark{flex-shrink:0}
 .sidebar-scroll{padding:4px;scrollbar-width:thin}
-.sidebar .nav-group-label,.sidebar-lists-header{font-size:10px;letter-spacing:.15em;color:#5c7064;font-weight:750;padding:0 12px;margin:8px 0 14px}
-.sidebar-lists-header{border-top:1px solid #d6dfd5;margin:22px 0 8px;padding:16px 7px 0 12px}
+.sidebar .nav-group-label,.sidebar-lists-header{font-size:10px;letter-spacing:.15em;color:var(--dw-nav-label);font-weight:750;padding:0 12px;margin:8px 0 14px}
+.sidebar-lists-header{border-top:1px solid var(--dw-sidebar-divider);margin:22px 0 8px;padding:16px 7px 0 12px}
 .sidebar-lists-header .icon-button{width:32px;height:32px}
-.sidebar-nav button,.sidebar-settings,.sidebar-list-nav button{height:auto;min-height:44px;font-weight:550;font-size:14px;color:#42574c;border-radius:10px;padding:10px 13px;overflow-wrap:anywhere}
+.sidebar-nav button,.sidebar-settings,.sidebar-list-nav button{height:auto;min-height:44px;font-weight:550;font-size:14px;color:var(--dw-nav-text);border-radius:10px;padding:10px 13px;overflow-wrap:anywhere}
 .sidebar-nav button svg,.sidebar-list-nav span{flex-shrink:0}
-.sidebar-nav button:hover,.sidebar-list-nav button:hover,.sidebar-settings:hover{background:#e4eae0}
-.sidebar-nav button.active{box-shadow:none;background:#d7e7da;color:#125440;font-weight:750}
-.sidebar-nav em,.sidebar-list-nav button small,.sidebar-nav button.active em{background:transparent;color:#556d60;font-size:12px;font-weight:600}
-.sidebar-nav em{background:#e0e7dd}
+.sidebar-nav button:hover,.sidebar-list-nav button:hover,.sidebar-settings:hover{background:var(--dw-nav-hover)}
+.sidebar-nav button.active{box-shadow:none;background:var(--dw-nav-active-bg);color:var(--dw-nav-active-text);font-weight:750}
+.sidebar-nav em,.sidebar-list-nav button small,.sidebar-nav button.active em{background:transparent;color:var(--dw-nav-count-text);font-size:12px;font-weight:600}
+.sidebar-nav em{background:var(--dw-nav-count-bg)}
 .sidebar .sidebar-list-nav button{font-size:13px}
 .sidebar-list-nav .list-color-dot{background:#d98653;width:9px;height:9px;border-radius:3px}
 .sidebar-list-nav button:nth-child(3n+2) .list-color-dot{background:#71998e}
 .sidebar-list-nav button:nth-child(3n+3) .list-color-dot{background:#9f91bf}
 .sidebar .sidebar-settings{border:0;margin:5px 4px;width:auto}
-.sidebar .sidebar-settings.active{color:var(--accent);background:#d7e7da}
+.sidebar .sidebar-settings.active{color:var(--accent);background:var(--dw-nav-active-bg)}
 .sidebar .sidebar-empty{color:var(--muted);font-size:12px}
-.account-row{display:flex;align-items:center;gap:10px;padding:16px 2px 6px 8px;border-top:1px solid #d6dfd5}
+.account-row{display:flex;align-items:center;gap:10px;padding:16px 2px 6px 8px;border-top:1px solid var(--dw-sidebar-divider)}
 .account-row div:nth-child(2){flex:1;min-width:0}
 .account-row strong,.account-row small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
 .account-row small{font-size:11px;color:var(--muted);margin-top:3px}
@@ -44,14 +44,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .route-title svg{color:var(--accent)}
 .topbar-right{gap:12px}
 .find-button,.find-items button,.agenda-add,.agenda-tabs button,.catch-up{background:none;border:0;color:var(--muted);font:600 13px var(--dw-font)}
-.find-button{height:40px;background:white;border:1px solid var(--border);border-radius:11px;padding:0 10px 0 14px;width:clamp(178px,17vw,260px);font-weight:500}
+.find-button{height:40px;background:var(--dw-white-surface);border:1px solid var(--border);border-radius:11px;padding:0 10px 0 14px;width:clamp(178px,17vw,260px);font-weight:500}
 .find-button:hover{border-color:#8ba997}
 .find-button kbd{font:550 11px var(--dw-font);background:var(--canvas);border:1px solid var(--border);border-radius:5px;margin-left:auto;padding:3px 6px}
 .topbar-right .refresh-button{height:40px;width:40px;color:var(--muted)}
 .rotating{animation:day-spin 1s linear infinite}
 @keyframes day-spin{to{transform:rotate(360deg)}}
 .quick-find{padding:0;width:min(540px,92vw);max-height:80dvh;margin:12dvh auto 0;border:1px solid var(--border);border-radius:20px;color:var(--ink);box-shadow:var(--dw-shadow-dialog)}
-.quick-find::backdrop{background:#122c2466}
+.quick-find::backdrop{background:var(--dw-find-overlay)}
 .find-field{padding:10px 14px 10px 20px;border-bottom:1px solid var(--border)}
 .find-field input{background:none;border:0;outline:0;flex:1;min-width:0;font-size:16px;color:var(--ink);padding:12px 4px}
 .find-field:focus-within{box-shadow:inset 0 -2px var(--accent)}

@@ -353,7 +353,7 @@ summary:focus-visible {
   gap: 7px;
 
   background: var(--dw-primary);
-  color: #ffffff;
+  color: var(--dw-on-primary);
 
   border: 1px solid var(--dw-primary);
   border-radius: var(--dw-radius-control);
@@ -424,7 +424,7 @@ summary:focus-visible {
   .di-button.selected
 ) {
   background: var(--dw-primary);
-  color: #ffffff;
+  color: var(--dw-on-primary);
   border-color: var(--dw-primary);
 }
 
@@ -473,7 +473,7 @@ summary:focus-visible {
   .dw-vault__danger
 ) {
   background: var(--dw-danger);
-  color: #ffffff;
+  color: var(--dw-on-danger);
 
   border: 1px solid var(--dw-danger);
   border-radius: var(--dw-radius-control);
@@ -614,7 +614,7 @@ summary:focus-visible {
 
 .main-view .badge-low {
   color: var(--dw-priority-low);
-  background: #eff6ff;
+  background: var(--dw-priority-low-bg);
 }
 
 .main-view :is(
@@ -654,7 +654,7 @@ summary:focus-visible {
 
 .main-view .dh-date.checked {
   background: var(--dw-primary);
-  color: #ffffff;
+  color: var(--dw-on-primary);
 }
 
 .main-view .dh-date:not(.checked) {
@@ -672,7 +672,7 @@ summary:focus-visible {
   .di-progress,
   .di-bar-track
 ) {
-  background: #e9ecf3;
+  background: var(--dw-progress-track);
 }
 
 .main-view :is(

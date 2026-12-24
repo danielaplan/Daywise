@@ -193,3 +193,75 @@
 
 .welcome-age { display:flex; align-items:flex-start; gap:.65rem; margin:1rem 0; line-height:1.5; }
 .welcome-age input { flex:none; width:1.2rem; height:1.2rem; }
+
+/* WP-02: Tasks responsive controls */
+.tasks-toolbar {
+  gap: 8px;
+  min-width: 0;
+}
+
+.tasks-toolbar .toolbar-search {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.tasks-toolbar .toolbar-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.tasks-toolbar .toolbar-search input,
+.tasks-toolbar .toolbar-select select {
+  font-size: 14px;
+  min-width: 0;
+}
+
+.tasks-toolbar .toolbar-search > svg,
+.tasks-toolbar .toolbar-select > svg {
+  flex-shrink: 0;
+}
+
+.tasks-toolbar .toolbar-select select {
+  flex: 1;
+  min-height: 42px;
+}
+
+.tasks-toolbar .toolbar-search input {
+  min-height: 42px;
+}
+
+@media (max-width: 767px) {
+  .tasks-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tasks-toolbar .toolbar-search,
+  .tasks-toolbar .toolbar-select {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .tasks-toolbar .toolbar-select select {
+    width: 100%;
+  }
+
+  .task-pills button {
+    min-height: 44px;
+  }
+}
+
+/* WP-02: Wide-screen filter sizing */
+@media (min-width: 768px) {
+  .tasks-toolbar .toolbar-select:has(select[aria-label="Filter priority"]) {
+    min-width: 180px;
+  }
+
+  .tasks-toolbar .toolbar-select:has(select[aria-label="Filter due date"]) {
+    min-width: 164px;
+  }
+}

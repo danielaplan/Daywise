@@ -248,15 +248,15 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   return <div className="page-stack">
     <PageTitle eyebrow="Tasks" title={label} caption="Search, filter, or open a task to edit it."
       action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" /> New task</button>} />
-    <div className="task-pills">
-      <button className={scope === 'all' ? 'selected' : ''} onClick={() => onScope('all')}>All tasks <span>{activeCount}</span></button>
-      <button className={scope === 'inbox' ? 'selected' : ''} onClick={() => onScope('inbox')}>Inbox <span>{tasks.filter(t => t.status === 'open' && !t.list_id).length}</span></button>
-      <button className={scope === 'completed' ? 'selected' : ''} onClick={() => onScope('completed')}>Completed <span>{tasks.filter(t => t.status === 'completed').length}</span></button>
-      {lists.map(l => <button key={l.id} className={scope === `list:${l.id}` ? 'selected' : ''} onClick={() => onScope(`list:${l.id}`)}>{l.name}</button>)}
+    <div className="task-pills" role="group" aria-label="Task lists">
+      <button className={scope === 'all' ? 'selected' : ''} aria-pressed={scope === 'all'} onClick={() => onScope('all')}>All tasks <span>{activeCount}</span></button>
+      <button className={scope === 'inbox' ? 'selected' : ''} aria-pressed={scope === 'inbox'} onClick={() => onScope('inbox')}>Inbox <span>{tasks.filter(t => t.status === 'open' && !t.list_id).length}</span></button>
+      <button className={scope === 'completed' ? 'selected' : ''} aria-pressed={scope === 'completed'} onClick={() => onScope('completed')}>Completed <span>{tasks.filter(t => t.status === 'completed').length}</span></button>
+      {lists.map(l => <button key={l.id} className={scope === `list:${l.id}` ? 'selected' : ''} aria-pressed={scope === `list:${l.id}`} onClick={() => onScope(`list:${l.id}`)}>{l.name}</button>)}
       <button className="pill-add" onClick={onCreateList} title="Create list" aria-label="Create list"><Icon name="plus" size={16}/></button>
     </div>
     {selectedList && <div className="list-actions"><span>Managing “{selectedList.name}”</span><button className="text-link" onClick={() => onRenameList(selectedList)}><Icon name="edit" size={14}/> Rename list</button><button className="text-link danger-link" onClick={() => onDeleteList(selectedList)}><Icon name="trash" size={14}/> Delete list</button></div>}
-    <div className="toolbar"><label className="toolbar-search"><Icon name="search" size={18}/><input value={search} onChange={e => onSearch(e.target.value)} placeholder="Search tasks by title, description, or list" aria-label="Search tasks" /></label>
+    <div className="toolbar tasks-toolbar"><label className="toolbar-search"><Icon name="search" size={18}/><input value={search} onChange={e => onSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks" /></label>
       <label className="toolbar-select"><Icon name="filter" size={17}/><select value={priority} onChange={e => setPriority(e.target.value as typeof priority)} aria-label="Filter priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select></label>
       <label className="toolbar-select"><Icon name="calendar" size={17}/><select value={due} onChange={e => setDue(e.target.value as typeof due)} aria-label="Filter due date"><option value="any">Any due date</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No due date</option></select></label>
     </div>

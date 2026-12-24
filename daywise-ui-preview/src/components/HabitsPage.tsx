@@ -80,7 +80,10 @@ const css = `
 .dh-number{font-size:32px;font-weight:800;margin:5px 0}
 .dh-meter{height:9px;background:#e9ecf3;border-radius:12px;overflow:hidden;width:220px;max-width:35vw}
 .dh-meter span{display:block;height:100%;background:var(--dw-primary)}
-.dh-toolbar{margin:20px 0 14px}
+.dh-toolbar{margin:20px 0 14px;flex-wrap:wrap}
+.dh-toolbar-controls{display:flex;gap:8px;min-width:0;max-width:100%}
+.dh-toolbar-controls .dh-input{flex:1;min-width:0}
+.dh-toolbar-controls .dh-secondary{flex-shrink:0}
 .dh-input{font:inherit;padding:11px;border:1px solid var(--dw-border);border-radius:9px;color:var(--dw-text);background:white}
 .dh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .dh-card h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}
@@ -106,6 +109,8 @@ const css = `
   .dw-habits{padding:20px 14px 90px}
   .dw-habits h1{font-size:25px}
   .dh-grid{grid-template-columns:1fr}
+  .dh-toolbar{flex-direction:column;align-items:stretch}
+  .dh-toolbar-controls{width:100%}
   .dh-summary{padding:16px}
   .dh-overlay{padding:0;align-items:stretch}
   .dh-dialog{width:100%;height:100%;max-height:100vh;border-radius:0}
@@ -602,7 +607,7 @@ export default function HabitsPage() {
       <div className="dh-row dh-toolbar">
         <strong>My daily habits</strong>
 
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="dh-toolbar-controls">
           <input
             className="dh-input"
             aria-label="Search habits"

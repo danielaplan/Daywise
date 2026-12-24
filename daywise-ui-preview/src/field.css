@@ -1,20 +1,7 @@
 /* Daywise · Field notes */
 @font-face{font-family:Jakarta;src:url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:Fraunces;src:url('/fonts/fraunces-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
-:root{
-  --dw-font:Jakarta,"Segoe UI",sans-serif;
-  --display:Fraunces,Georgia,serif;
-  --dw-primary:#18604f;--dw-primary-hover:#104838;--dw-primary-soft:#deeee5;
-  --dw-canvas:#f8f8f3;--dw-surface:#fff;--dw-surface-soft:#f2f5ee;
-  --dw-text:#1f372f;--dw-text-muted:#586960;--dw-border:#dfe5dd;--dw-divider:#e9ede6;--dw-input-border:#9eafa5;
-  --dw-info:#245f50;--dw-info-bg:#e6f3ee;--dw-info-border:#bdded2;
-  --dw-focus-ring:#17705b;--dw-priority-low:#326388;
-  --dw-page-title:clamp(30px,3vw,42px);--dw-eyebrow-size:11px;--dw-body-size:14px;
-  --dw-radius-card:18px;--dw-radius-control:11px;--dw-radius-dialog:20px;
-  --dw-shadow-card:0 2px 4px #12342204;--dw-shadow-dialog:0 18px 70px #102f2926;
-  --sidebar:#f0f3ec;--side-width:clamp(220px,18vw,264px);
-  --gutter:clamp(22px,3vw,54px);--copper:#9c471d;
-}
+
 html,body,button,input,select,textarea{font-family:var(--dw-font)}
 body{color:var(--ink);background:var(--canvas)}
 button:enabled{cursor:pointer}
@@ -154,7 +141,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .welcome-copy small svg{flex:none}
 .welcome-scene{background-size:cover;background-position:84% center}
 @media(max-width:1000px){
- :root{--side-width:205px;--gutter:20px}
+
  .day-page .dashboard-grid{grid-template-columns:minmax(0,1fr)}
  .main-view .dashboard-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  .main-view .md-refresh{grid-column:1/-1;justify-self:center}
@@ -163,7 +150,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .day-hero:before{background:linear-gradient(90deg,#f8f2e5 0%,#f8f2e5ed 40%,transparent 85%)}
 }
 @media(max-width:767px){
- :root{--side-width:min(300px,86vw);--gutter:16px}
+
  .app-right .topbar{min-height:64px;gap:6px;background:var(--canvas)}
  .topbar-right{gap:6px;margin-left:auto}
  .route-title svg,.find-button span,.find-button kbd{display:none}

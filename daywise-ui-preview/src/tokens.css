@@ -1,0 +1,100 @@
+/* Daywise WP-04A: effective light tokens and compatibility aliases. */
+:root {
+  --dw-primary: #18604f;
+  --dw-primary-hover: #104838;
+  --dw-primary-soft: #deeee5;
+  --dw-canvas: #f8f8f3;
+  --dw-surface: #fff;
+  --dw-surface-soft: #f2f5ee;
+  --dw-text: #1f372f;
+  --dw-text-muted: #586960;
+  --dw-border: #dfe5dd;
+  --dw-divider: #e9ede6;
+  --dw-input-border: #9eafa5;
+  --dw-success: #15805d;
+  --dw-success-bg: #ecfdf5;
+  --dw-success-border: #c5e7d5;
+  --dw-warning: #946016;
+  --dw-warning-bg: #fef7ed;
+  --dw-warning-border: #f0dfbc;
+  --dw-danger: #b83f46;
+  --dw-danger-hover: #a33138;
+  --dw-danger-bg: #fdf2f2;
+  --dw-danger-border: #efcbd0;
+  --dw-info: #245f50;
+  --dw-info-bg: #e6f3ee;
+  --dw-info-border: #bdded2;
+  --dw-priority-high: #b83f46;
+  --dw-priority-medium: #946016;
+  --dw-priority-low: #326388;
+  --dw-font: Jakarta,"Segoe UI",sans-serif;
+  --dw-page-title: clamp(30px,3vw,42px);
+  --dw-section-title: 17px;
+  --dw-body-size: 14px;
+  --dw-caption-size: 12px;
+  --dw-eyebrow-size: 11px;
+  --dw-radius-sm: 6px;
+  --dw-radius-control: 11px;
+  --dw-radius-card: 18px;
+  --dw-radius-dialog: 20px;
+  --dw-radius-pill: 999px;
+  --dw-space-1: 4px;
+  --dw-space-2: 8px;
+  --dw-space-3: 12px;
+  --dw-space-4: 16px;
+  --dw-space-5: 20px;
+  --dw-space-6: 24px;
+  --dw-space-8: 32px;
+  --dw-card-padding: 20px;
+  --dw-shadow-card: 0 2px 4px #12342204;
+  --dw-shadow-dialog: 0 18px 70px #102f2926;
+  --dw-focus-ring: #17705b;
+  --dw-transition: 150ms ease;
+  --canvas: var(--dw-canvas);
+  --surface: var(--dw-surface);
+  --surface-subtle: var(--dw-surface-soft);
+  --sidebar: #f0f3ec;
+  --border: var(--dw-border);
+  --ink: var(--dw-text);
+  --muted: var(--dw-text-muted);
+  --accent: var(--dw-primary);
+  --accent-dark: var(--dw-primary-hover);
+  --accent-tint: var(--dw-primary-soft);
+  --green: var(--dw-success);
+  --green-bg: var(--dw-success-bg);
+  --rose: var(--dw-danger);
+  --rose-bg: var(--dw-danger-bg);
+  --amber-bg: var(--dw-warning-bg);
+  --shadow: var(--dw-shadow-card);
+  --display: Fraunces,Georgia,serif;
+  --side-width: clamp(220px,18vw,264px);
+  --gutter: clamp(22px,3vw,54px);
+  --copper: #9c471d;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --dw-section-title: 16px;
+    --dw-card-padding: 16px;
+  }
+}
+
+@media (max-width: 370px) {
+  :root {
+    --dw-card-padding: 14px;
+  }
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --side-width: 205px;
+    --gutter: 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --side-width: min(300px,86vw);
+    --gutter: 16px;
+  }
+}

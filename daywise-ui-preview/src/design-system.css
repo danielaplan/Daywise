@@ -16,138 +16,9 @@
    ============================================== */
 
 :root {
-
-  /* Core palette */
-
-  --dw-primary: #4f5faa;
-  --dw-primary-hover: #435194;
-  --dw-primary-soft: #eef0fb;
-
-  --dw-canvas: #fafaf7;
-  --dw-surface: #ffffff;
-  --dw-surface-soft: #f3f4f6;
-
-  --dw-text: #202637;
-  --dw-text-muted: #64748b;
-
-  --dw-border: #e3e6ec;
-  --dw-divider: #edf0f5;
-  --dw-input-border: #aeb8c8;
-
-  /* Semantic colors */
-
-  --dw-success: #15805d;
-  --dw-success-bg: #ecfdf5;
-  --dw-success-border: #c5e7d5;
-
-  --dw-warning: #946016;
-  --dw-warning-bg: #fef7ed;
-  --dw-warning-border: #f0dfbc;
-
-  --dw-danger: #b83f46;
-  --dw-danger-hover: #a33138;
-  --dw-danger-bg: #fdf2f2;
-  --dw-danger-border: #efcbd0;
-
-  --dw-info: #435194;
-  --dw-info-bg: #eef0fb;
-  --dw-info-border: #dce2f5;
-
-  /* Priority colors */
-
-  --dw-priority-high: #b83f46;
-  --dw-priority-medium: #946016;
-  --dw-priority-low: #2c65ba;
-
-  /* Typography */
-
-  --dw-font:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-
-  --dw-page-title:
-    clamp(25px, 2.5vw, 34px);
-
-  --dw-section-title: 17px;
-  --dw-body-size: 14px;
-  --dw-caption-size: 12px;
-  --dw-eyebrow-size: 10px;
-
-  /* Corners */
-
-  --dw-radius-sm: 6px;
-  --dw-radius-control: 9px;
-  --dw-radius-card: 14px;
-  --dw-radius-dialog: 16px;
-  --dw-radius-pill: 999px;
-
-  /* Spacing */
-
-  --dw-space-1: 4px;
-  --dw-space-2: 8px;
-  --dw-space-3: 12px;
-  --dw-space-4: 16px;
-  --dw-space-5: 20px;
-  --dw-space-6: 24px;
-  --dw-space-8: 32px;
-
-  --dw-card-padding: 20px;
-
-  /* Shadows */
-
-  --dw-shadow-card:
-    0 1px 3px rgba(32, 38, 55, .04);
-
-  --dw-shadow-dialog:
-    0 22px 70px rgba(21, 32, 58, .20);
-
-  /* Keyboard focus */
-
-  --dw-focus-ring: #4f5faa;
-
-  /* Motion */
-
-  --dw-transition: 150ms ease;
-
-
-  /* ==========================================
-     Compatibility with existing App.css
-     ========================================== */
-
-  --canvas: var(--dw-canvas);
-  --surface: var(--dw-surface);
-  --surface-subtle: var(--dw-surface-soft);
-  --sidebar: var(--dw-surface);
-
-  --border: var(--dw-border);
-
-  --ink: var(--dw-text);
-  --muted: var(--dw-text-muted);
-
-  --accent: var(--dw-primary);
-  --accent-dark: var(--dw-primary-hover);
-  --accent-tint: var(--dw-primary-soft);
-
-  --green: var(--dw-success);
-  --green-bg: var(--dw-success-bg);
-
-  --rose: var(--dw-danger);
-  --rose-bg: var(--dw-danger-bg);
-
-  --amber-bg: var(--dw-warning-bg);
-
-  --shadow: var(--dw-shadow-card);
-
   font-family: var(--dw-font);
-
   color: var(--dw-text);
   background: var(--dw-canvas);
-
 }
 
 
@@ -1030,11 +901,7 @@ summary:focus-visible {
 
 @media (max-width: 767px) {
 
-  :root {
-    --dw-page-title: 25px;
-    --dw-section-title: 16px;
-    --dw-card-padding: 16px;
-  }
+
 
   .main-view :is(
     .page-title-row,
@@ -1124,10 +991,7 @@ summary:focus-visible {
 
 @media (max-width: 370px) {
 
-  :root {
-    --dw-page-title: 23px;
-    --dw-card-padding: 14px;
-  }
+
 
   .main-view .title-action .btn {
     font-size: 0;

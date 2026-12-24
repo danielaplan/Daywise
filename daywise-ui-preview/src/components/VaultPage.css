@@ -77,29 +77,225 @@
 .dw-vault__dialogactions { display: flex; justify-content: end; gap: 10px; }
 .dw-vault__danger { border: 1px solid #ce4457; color: white; background: #ce4457; padding: 10px 15px; border-radius: 8px; font-size: 12px; font-weight: 750; }
 .dw-vault__danger:hover:not(:disabled) { background: #b9384b; }
-@media (max-width: 760px) {
-  .dw-vault { padding: 18px 13px 26px; }
-  .dw-vault__intro { margin-bottom: 18px; }
-  .dw-vault__intro h1 { font-size: 27px; }
-  .dw-vault__intro p { font-size: 12px; }
-  .dw-vault__workspace { display: block; min-height: 540px; border-radius: 11px; }
-  .dw-vault__listpane { border-right: 0; min-height: 550px; }
-  .dw-vault--editor .dw-vault__listpane { display: none; }
-  .dw-vault--list .dw-vault__editorpane { display: none; }
-  .dw-vault__editorpane { min-height: calc(100dvh - 215px); }
-  .dw-vault__editorbody { padding: 29px 22px 15px; }
-  .dw-vault__editorhead { padding: 12px 13px; min-height: 60px; }
-  .dw-vault__editorlabel { display: none; }
-  .dw-vault__back { display: flex; align-items: center; gap: 5px; padding: 6px; }
-  .dw-vault__back span { font-size: 12px; font-weight: 700; }
-  .dw-vault__new-desktop { padding: 9px 11px; }
-  .dw-vault__contentinput { min-height: 350px; }
-  .dw-vault__listitems { max-height: unset; }
-  .dw-vault__editorfoot { padding: 14px; }
+/* WP-03: Adaptive Vault workspace */
+
+.dw-vault {
+  container-name: vault;
+  container-type: inline-size;
 }
-@media (max-width: 395px) {
-  .dw-vault__intro p { max-width: 220px; }
-  .dw-vault__new-desktop { font-size: 11px; }
-  .dw-vault__actions { gap: 3px; }
-  .dw-vault__actions .dw-vault__primary { padding: 9px; }
+
+.dw-vault__intro,
+.dw-vault__editorhead,
+.dw-vault__editorfoot,
+.dw-vault__actions,
+.dw-vault__dialogactions {
+  flex-wrap: wrap;
+}
+
+.dw-vault__intro > div,
+.dw-vault__editorbody,
+.dw-vault__actions {
+  min-width: 0;
+}
+
+.dw-vault__intro .dw-vault__primary,
+.dw-vault__intro .dw-vault__secondary,
+.dw-vault__actions button,
+.dw-vault__back,
+.dw-vault__search {
+  min-height: 44px;
+}
+
+.dw-vault__icon-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.dw-vault__noteitem {
+  min-height: 44px;
+}
+
+.dw-vault__search input {
+  font-size: 14px;
+}
+
+.dw-vault__noteitemtop span {
+  flex-shrink: 0;
+}
+
+.dw-vault__editorfoot span,
+.dw-vault__notice span {
+  overflow-wrap: anywhere;
+}
+
+.dw-vault__editorbody {
+  padding-inline: clamp(20px, 4cqi, 48px);
+}
+
+@container vault (width < 760px) {
+  .dw-vault__intro {
+    margin-bottom: 18px;
+  }
+
+  .dw-vault__workspace {
+    display: block;
+    min-height: 540px;
+  }
+
+  .dw-vault__listpane {
+    border-right: 0;
+    min-height: 540px;
+  }
+
+  .dw-vault--editor .dw-vault__listpane {
+    display: none;
+  }
+
+  .dw-vault--list .dw-vault__editorpane {
+    display: none;
+  }
+
+  .dw-vault__editorpane {
+    min-height: calc(100dvh - 215px);
+  }
+
+  .dw-vault__editorbody {
+    padding: 24px 22px 16px;
+  }
+
+  .dw-vault__editorhead {
+    padding: 12px 14px;
+    min-height: 60px;
+  }
+
+  .dw-vault__editorlabel {
+    display: none;
+  }
+
+  .dw-vault__back {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .dw-vault__back span {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .dw-vault__contentinput {
+    min-height: 350px;
+    font-size: 16px !important;
+  }
+
+  .dw-vault__listitems {
+    max-height: unset;
+  }
+
+  .dw-vault__editorfoot {
+    padding: 14px;
+  }
+}
+
+@container vault (width < 400px) {
+  .dw-vault__intro {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .dw-vault__editorhead {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dw-vault__actions {
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .dw-vault__editorbody {
+    padding: 20px 16px 14px;
+  }
+
+  .dw-vault__editorfoot {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .dw-vault__noteitemtop {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .dw-vault__noteitemtop strong {
+    flex-basis: 100%;
+  }
+
+  .dw-vault__search input {
+    font-size: 16px;
+  }
+}
+
+/* Fallback for browsers without container query support */
+@supports not (container-type: inline-size) {
+  @media (max-width: 1000px) {
+    .dw-vault__workspace {
+      display: block;
+      min-height: 540px;
+    }
+
+    .dw-vault__listpane {
+      border-right: 0;
+      min-height: 540px;
+    }
+
+    .dw-vault--editor .dw-vault__listpane,
+    .dw-vault--list .dw-vault__editorpane {
+      display: none;
+    }
+
+    .dw-vault__editorlabel {
+      display: none;
+    }
+
+    .dw-vault__back {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dw-vault__back span {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dw-vault__editorbody {
+      padding: 24px 20px 16px;
+    }
+
+    .dw-vault__listitems {
+      max-height: unset;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .dw-vault__intro,
+    .dw-vault__editorhead,
+    .dw-vault__editorfoot {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .dw-vault__actions {
+      justify-content: flex-end;
+    }
+
+    .dw-vault__editorbody {
+      padding: 20px 16px 14px;
+    }
+  }
 }

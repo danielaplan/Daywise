@@ -1,5 +1,5 @@
 import { useActionDialog } from './ActionDialog'
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { neon } from '../lib/neon'
 import {
   useLeaveGuard,
@@ -71,6 +71,31 @@ export default function VaultPage({
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list')
+  const vaultRef = useRef<HTMLElement>(null)
+  const previousView = useRef(mobileView)
+
+  useEffect(() => {
+    if (previousView.current === mobileView) return
+    previousView.current = mobileView
+
+    const root = vaultRef.current
+    if (!root) return
+
+    const back = root.querySelector<HTMLButtonElement>('.dw-vault__back')
+    if (!back || getComputedStyle(back).display === 'none') {
+      if (mobileView === 'editor') return
+    }
+
+    if (mobileView === 'editor') {
+      back?.focus()
+    } else {
+      const list = root.querySelector<HTMLElement>('.dw-vault__listpane')
+      if (!list) return
+      const selectedNote = list.querySelector<HTMLButtonElement>('.dw-vault__noteitem.is-selected')
+      const searchInput = list.querySelector<HTMLInputElement>('input')
+      ;(selectedNote ?? searchInput)?.focus()
+    }
+  }, [mobileView])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<Notice>(null)
@@ -338,7 +363,7 @@ export default function VaultPage({
   }
 
   return (
-    <section className={`dw-vault dw-vault--${mobileView}`} aria-label="Vault notes">
+    <section ref={vaultRef} className={`dw-vault dw-vault--${mobileView}`} aria-label="Vault notes">
       <div className="dw-vault__intro">
         <div>
           <div className="dw-vault__eyebrow">YOUR PRIVATE SPACE</div>
@@ -402,6 +427,7 @@ export default function VaultPage({
                   className={`dw-vault__noteitem ${!creating && selectedId === note.id ? 'is-selected' : ''}`}
                   type="button"
                   key={note.id}
+                  aria-pressed={!creating && selectedId === note.id}
                   onClick={() => chooseNote(note)}
                 >
                   <div className="dw-vault__noteitemtop">

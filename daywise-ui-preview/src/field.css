@@ -156,6 +156,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .route-title svg,.find-button span,.find-button kbd{display:none}
  .find-button{width:42px;height:42px;padding:0;justify-content:center;background:transparent;border:0}
  .app-right .main-view{padding:5px var(--gutter) calc(110px + env(safe-area-inset-bottom))}
+ .main-view .dashboard-aside .md-habits-card{padding:var(--dw-card-padding)}
  .app-shell :is(input,textarea,select){font-size:16px}
  .welcome{display:flex;flex-direction:column}
  .welcome-copy{gap:40px;padding:34px 7vw;flex:1}
@@ -167,12 +168,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 @media(max-width:660px){
  .main-view .dashboard-aside{grid-template-columns:minmax(0,1fr)}
- .main-view .day-page,.day-page .dashboard-grid{gap:16px}
- .day-hero{padding:22px 20px 127px;min-height:0;background-size:auto 175px;background-position:right bottom}
- .day-hero:before{background:linear-gradient(0deg,transparent 92px,#f8f2e5 174px)}
+ .main-view .day-page,.day-page .dashboard-grid{gap:var(--dw-space-3)}
+ .day-hero{padding:16px 16px 100px;min-height:0;background-size:auto 135px;background-position:right bottom}
+ .day-hero:before{background:linear-gradient(0deg,transparent 65px,#f8f2e5 120px)}
  .hero-content{max-width:100%}
  .hero-content>p:not(.day-date){font-size:14px}
- .day-progress{margin-top:15px}
+ .day-progress{margin-top:var(--dw-space-3)}
  .agenda{padding:16px}
  .agenda-heading h2{font-size:23px}
  .agenda-tabs{gap:clamp(8px,3vw,18px);justify-content:space-between}
@@ -216,7 +217,5 @@ body:has(dialog[open]){overflow:hidden}
  html{scroll-padding-block:68px 85px}
 }
 @media(max-width:660px){
- .day-hero{padding-bottom:146px}
  .main-view .day-hero h1{font-size:clamp(26px,7.4vw,34px);text-wrap:pretty}
- .day-hero:before{background:linear-gradient(0deg,transparent 92px,#f8f2e5 158px)}
 }

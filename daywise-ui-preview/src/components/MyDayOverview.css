@@ -178,7 +178,7 @@
 }
 
 .md-all-done {
-  font-size: 11px !important;
+  font-size: var(--dw-caption-size) !important;
   color: var(--dw-myday-text-4) !important;
 }
 
@@ -187,7 +187,7 @@
   font-size: 12px;
   line-height: 1.7;
 
-  margin: 15px 0;
+  margin: var(--dw-space-3) 0;
 }
 
 .md-summary-error {
@@ -201,7 +201,7 @@
 
 .md-wide {
   width: 100%;
-  margin-top: 14px;
+  margin-top: var(--dw-space-3);
 }
 
 .md-refresh {
@@ -241,12 +241,12 @@
   }
 
   .md-habits-card {
-    padding: 18px;
+    padding: var(--dw-card-padding);
   }
 
   .md-focus-button,
   .md-wide {
-    min-height: 42px;
+    min-height: 44px;
   }
 }
 

@@ -692,8 +692,8 @@ const css = `
 }
 
 .di-button {
-  background: #fff;
-  color: #46516c;
+  background: var(--dw-white-surface);
+  color: var(--dw-insights-text);
   border: 1px solid var(--dw-border);
   border-radius: 9px;
   padding: 10px 14px;
@@ -701,7 +701,7 @@ const css = `
 
 .di-button.selected {
   background: var(--dw-primary);
-  color: white;
+  color: var(--dw-insights-text-2);
   border-color: var(--dw-primary);
 }
 
@@ -718,7 +718,7 @@ const css = `
 }
 
 .di-card {
-  background: white;
+  background: var(--dw-white-surface);
   border: 1px solid var(--dw-border);
   border-radius: 14px;
   padding: 20px;
@@ -824,7 +824,7 @@ const css = `
 
 .di-progress {
   height: 8px;
-  background: #edf0f6;
+  background: var(--dw-insights-bg);
   border-radius: 10px;
   overflow: hidden;
   margin: 9px 0;
@@ -887,8 +887,8 @@ const css = `
 }
 
 .di-error {
-  background: #fff1ef;
-  color: #a53e38;
+  background: var(--dw-insights-bg-2);
+  color: var(--dw-insights-text-3);
   border-radius: 10px;
   padding: 16px;
   overflow-wrap: anywhere;

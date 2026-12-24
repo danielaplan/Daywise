@@ -128,11 +128,11 @@ const css = `
 }
 
 .df-card {
-  background: #fff;
+  background: var(--dw-white-surface);
   border: 1px solid var(--dw-border);
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 2px 8px #18274704;
+  box-shadow: 0 2px 8px var(--dw-focus-shadow);
 }
 
 .df-timer-card {
@@ -157,14 +157,14 @@ const css = `
   border: 1px solid var(--dw-border);
   border-radius: 9px;
   background: var(--dw-surface-soft);
-  color: #52617c;
+  color: var(--dw-focus-text);
   padding: 10px 14px;
   font-size: 13px;
 }
 
 .df-preset.selected {
   background: var(--dw-primary);
-  color: white;
+  color: var(--dw-focus-text-2);
   border-color: var(--dw-primary);
 }
 
@@ -184,7 +184,7 @@ const css = `
   padding: 8px;
   text-align: center;
   color: var(--dw-text);
-  background: white;
+  background: var(--dw-white-surface);
 }
 
 .df-ring {
@@ -228,7 +228,7 @@ const css = `
 .df-primary {
   border: 0;
   background: var(--dw-primary);
-  color: #fff;
+  color: var(--dw-focus-text-3);
   border-radius: 9px;
   padding: 12px 22px;
   font-weight: 700;
@@ -236,16 +236,16 @@ const css = `
 
 .df-secondary {
   border: 1px solid var(--dw-border);
-  background: #fff;
-  color: #46516c;
+  background: var(--dw-white-surface);
+  color: var(--dw-focus-text-4);
   border-radius: 9px;
   padding: 11px 15px;
 }
 
 .df-danger {
-  border: 1px solid #ebd5d9;
-  background: #fff5f5;
-  color: #af4351;
+  border: 1px solid var(--dw-focus-border);
+  background: var(--dw-focus-bg);
+  color: var(--dw-focus-text-5);
   border-radius: 9px;
   padding: 11px 15px;
 }
@@ -284,12 +284,12 @@ const css = `
 }
 
 .df-status.completed {
-  background: #eaf7ee;
-  color: #347f53;
+  background: var(--dw-focus-bg-2);
+  color: var(--dw-focus-text-6);
 }
 
 .df-status.canceled {
-  background: #f1f2f6;
+  background: var(--dw-focus-bg-3);
   color: var(--dw-text-muted);
 }
 
@@ -312,8 +312,8 @@ const css = `
 }
 
 .df-notice.error {
-  background: #fff1ef;
-  color: #a53e38;
+  background: var(--dw-focus-bg-4);
+  color: var(--dw-focus-text-7);
 }
 
 @media (max-width: 800px) {
@@ -829,7 +829,7 @@ export default function FocusPage({
                   cy="105"
                   r="90"
                   fill="none"
-                  stroke="#e7eaf3"
+                  stroke="var(--dw-focus-track)"
                   strokeWidth="7"
                 />
 

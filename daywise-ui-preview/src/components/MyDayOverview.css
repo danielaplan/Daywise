@@ -24,11 +24,11 @@
   padding: 12px;
   margin-top: 12px;
 
-  border: 1px solid rgba(255,255,255,.25);
+  border: 1px solid var(--dw-myday-border);
   border-radius: 8px;
 
-  background: rgba(255,255,255,.14);
-  color: #fff;
+  background: var(--dw-myday-bg);
+  color: var(--dw-myday-text);
 
   font-size: 12px;
   font-weight: 650;
@@ -39,7 +39,7 @@
 }
 
 .md-focus-button:hover {
-  background: rgba(255,255,255,.24);
+  background: var(--dw-myday-bg-2);
 }
 
 .md-focus-progress {
@@ -50,7 +50,7 @@
 
   border-radius: 99px;
 
-  background: rgba(255,255,255,.18);
+  background: var(--dw-myday-bg-3);
   overflow: hidden;
 }
 
@@ -60,7 +60,7 @@
   height: 100%;
 
   border-radius: inherit;
-  background: rgba(255,255,255,.9);
+  background: var(--dw-myday-bg-4);
 
   transition: width .3s linear;
 }
@@ -70,7 +70,7 @@
   padding: 48px 5px;
 
   font-size: 12px;
-  color: #fff;
+  color: var(--dw-myday-text);
 }
 
 .md-focus-error {
@@ -84,13 +84,13 @@
 /* HABITS CARD */
 
 .md-habits-card .section-heading h3 {
-  color: var(--ink, #222a43);
+  color: var(--ink, var(--dw-myday-text-2));
 }
 
 .md-habit-count {
   margin-top: 18px;
 
-  color: var(--ink, #222a43);
+  color: var(--ink, var(--dw-myday-text-2));
 
   font-size: 32px;
   line-height: 1.2;
@@ -105,7 +105,7 @@
   font-size: 21px;
   font-weight: 550;
 
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-myday-text-3));
 }
 
 .md-summary-caption {
@@ -114,7 +114,7 @@
   font-size: 11px;
   line-height: 1.5;
 
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-myday-text-3));
 }
 
 .md-habit-progress {
@@ -148,18 +148,18 @@
 
   flex-shrink: 0;
 
-  border: 1.5px solid #cbd2df;
+  border: 1.5px solid var(--dw-myday-border-2);
   border-radius: 5px;
 
-  background: #fff;
+  background: var(--dw-white-surface);
   color: transparent;
 }
 
 .md-habit-row.is-done .md-habit-check {
-  color: #fff;
+  color: var(--dw-myday-text);
 
-  background: var(--green, #38956b);
-  border-color: var(--green, #38956b);
+  background: var(--green, var(--dw-myday-bg-5));
+  border-color: var(--green, var(--dw-myday-border-3));
 }
 
 .md-habit-name {
@@ -168,22 +168,22 @@
   font-size: 12px;
   line-height: 1.5;
 
-  color: var(--ink, #222a43);
+  color: var(--ink, var(--dw-myday-text-2));
 
   overflow-wrap: anywhere;
 }
 
 .md-habit-row.is-done .md-habit-name {
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-myday-text-3));
 }
 
 .md-all-done {
   font-size: 11px !important;
-  color: #27835a !important;
+  color: var(--dw-myday-text-4) !important;
 }
 
 .md-summary-message {
-  color: var(--muted, #778196);
+  color: var(--muted, var(--dw-myday-text-3));
   font-size: 12px;
   line-height: 1.7;
 
@@ -191,7 +191,7 @@
 }
 
 .md-summary-error {
-  color: #ad4141 !important;
+  color: var(--dw-myday-text-5) !important;
 
   font-size: 12px;
   line-height: 1.6;
@@ -223,7 +223,7 @@
 .md-focus-button:focus-visible,
 .md-habits-card button:focus-visible,
 .md-refresh:focus-visible {
-  outline: 2px solid #8392d4;
+  outline: 2px solid var(--dw-myday-outline);
   outline-offset: 3px;
 }
 

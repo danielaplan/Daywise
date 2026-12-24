@@ -7,11 +7,11 @@
   border-radius: var(--dw-radius-dialog);
   color: var(--dw-text);
   background: var(--dw-surface);
-  box-shadow: 0 20px 70px #102b2540;
+  box-shadow: 0 20px 70px var(--dw-dialog-shadow);
   overscroll-behavior: contain;
 }
 .action-dialog::backdrop {
-  background: rgb(12 35 30 / 48%);
+  background: var(--dw-dialog-bg);
   backdrop-filter: blur(4px);
 }
 .action-dialog form { padding: clamp(20px, 5vw, 28px); overflow-wrap: anywhere; }
@@ -30,7 +30,7 @@
 .action-field { display: grid; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 650; }
 .action-field input {
   color: inherit;
-  background: white;
+  background: var(--dw-white-surface);
   font: 500 16px var(--dw-font);
   border: 1px solid var(--dw-input-border);
   border-radius: var(--dw-radius-control);
@@ -46,13 +46,13 @@
   min-height: 46px;
   padding: 10px 14px;
   font: 650 14px/1.4 var(--dw-font);
-  background: white;
+  background: var(--dw-white-surface);
   color: var(--dw-text);
   border: 1px solid var(--dw-input-border);
   border-radius: var(--dw-radius-control);
 }
 .action-buttons button:hover { background: var(--dw-surface-soft); }
-.action-buttons button[type="submit"] { background: var(--dw-primary); border-color: transparent; color: white; }
+.action-buttons button[type="submit"] { background: var(--dw-primary); border-color: transparent; color: var(--dw-dialog-text); }
 .action-buttons button[type="submit"]:hover { background: var(--dw-primary-hover); }
 .action-buttons button.is-danger { background: var(--dw-danger); }
 .action-buttons button.is-danger:hover { background: var(--dw-danger-hover); }

@@ -65,7 +65,7 @@
 }
 
 .ds-card {
-  background: #fff;
+  background: var(--dw-white-surface);
 
   border: 1px solid var(--border, var(--dw-border));
   border-radius: 14px;
@@ -131,7 +131,7 @@
   font-size: 11px;
   font-weight: 650;
 
-  color: #27835a;
+  color: var(--dw-settings-text);
 }
 
 /* PREFERENCES */
@@ -168,7 +168,7 @@
   border: 1px solid var(--dw-border);
   border-radius: 9px;
 
-  background: #fff;
+  background: var(--dw-white-surface);
 
   font-size: 14px;
   color: var(--ink, var(--dw-text));
@@ -181,7 +181,7 @@
 }
 
 .ds-field input[aria-invalid="true"] {
-  border-color: #cc7373;
+  border-color: var(--dw-settings-border);
 }
 
 .ds-field input:disabled,
@@ -191,7 +191,7 @@
 }
 
 .ds-validation {
-  color: #b04444;
+  color: var(--dw-settings-text-2);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -207,7 +207,7 @@
 
 .ds-separator {
   height: 1px;
-  background: #edf0f5;
+  background: var(--dw-settings-bg);
 }
 
 /* CALENDAR PREVIEW */
@@ -226,7 +226,7 @@
 }
 
 .ds-week-day {
-  background: #fff;
+  background: var(--dw-white-surface);
   color: var(--dw-text-muted);
 
   border-radius: 6px;
@@ -240,7 +240,7 @@
 
 .ds-week-day.selected {
   background: var(--accent, var(--dw-primary));
-  color: #fff;
+  color: var(--dw-settings-text-3);
 }
 
 /* SAVE ACTIONS */
@@ -299,11 +299,11 @@
 
   padding: 10px 15px;
 
-  border: 1px solid #edced1;
+  border: 1px solid var(--dw-settings-border-2);
   border-radius: 8px;
 
-  background: #fff4f4;
-  color: #ae4148;
+  background: var(--dw-settings-bg-2);
+  color: var(--dw-settings-text-4);
 
   font-size: 12px;
   font-weight: 700;
@@ -312,7 +312,7 @@
 }
 
 .ds-signout:hover:not(:disabled) {
-  background: #fce5e7;
+  background: var(--dw-settings-bg-3);
 }
 
 /* STATUS AND ERROR STATES */
@@ -339,17 +339,17 @@
 }
 
 .ds-notice.success {
-  border: 1px solid #d9ebde;
-  background: #eff9f2;
+  border: 1px solid var(--dw-settings-border-3);
+  background: var(--dw-settings-bg-4);
 
-  color: #286c47;
+  color: var(--dw-settings-text-5);
 }
 
 .ds-notice.error {
-  border: 1px solid #f0d0d0;
-  background: #fff1f1;
+  border: 1px solid var(--dw-settings-border-4);
+  background: var(--dw-settings-bg-5);
 
-  color: #a53e38;
+  color: var(--dw-settings-text-6);
 }
 
 .ds-notice.info {

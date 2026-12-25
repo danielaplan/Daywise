@@ -157,6 +157,9 @@
   --dw-find-overlay: #122c2466;
   --dw-priority-low-bg: #eff6ff;
   --dw-progress-track: #e9ecf3;
+  --dw-planner-outside-bg: var(--dw-surface-soft);
+  --dw-planner-outside-text: var(--dw-text-muted);
+  --dw-helper-text: var(--dw-text-muted);
   --amber: #e5983a;
   --blue: #3b82f6;
   --blue-bg: var(--dw-priority-low-bg);
@@ -257,6 +260,11 @@
   --dw-priority-low: #a5c9ef;
   --dw-priority-low-bg: #253747;
   --dw-progress-track: #354d40;
+  --dw-planner-outside-bg: #132119;
+  --dw-planner-outside-text: #71877a;
+  --dw-helper-text: #b4c8bb;
+  --dw-input-placeholder: #94aa9c;
+  --dw-caption-size: 0.875rem;
   --dw-shadow-card: 0 2px 4px #00000020;
   --dw-shadow-dialog: 0 18px 70px #00000066;
 }
@@ -597,4 +605,25 @@
 
 :root[data-theme="dark"] {
     --dw-heading-text: var(--dw-text);
+}
+
+.main-view .dw-vault__titleinput:focus-visible {
+  outline: 2px solid var(--dw-focus-ring);
+  outline-offset: 4px;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--dw-input-placeholder);
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .dw-habits .dh-check:not(.checked) {
+  background: transparent;
+  color: var(--dw-primary);
+  border-color: var(--dw-primary);
+}
+
+:root[data-theme="dark"] .dw-habits .dh-check:not(.checked):hover:not(:disabled) {
+  background: var(--dw-primary-soft);
 }

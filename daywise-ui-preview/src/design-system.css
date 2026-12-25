@@ -174,7 +174,7 @@ summary:focus-visible {
   .md-summary-caption,
   .md-summary-message
 ) {
-  color: var(--dw-text-muted);
+  color: var(--dw-helper-text, var(--dw-text-muted));
 
   font-size: var(--dw-caption-size);
   line-height: 1.65;
@@ -183,7 +183,7 @@ summary:focus-visible {
 .main-view .dw-vault__intro p:not(
   .dw-vault__eyebrow
 ) {
-  color: var(--dw-text-muted);
+  color: var(--dw-helper-text, var(--dw-text-muted));
   font-size: var(--dw-caption-size);
   line-height: 1.65;
 }
@@ -234,8 +234,8 @@ summary:focus-visible {
   .dw-vault__notemeta,
   .dw-vault__listhead span
 ) {
-  color: var(--dw-text-muted);
-  font-size: 12px;
+  color: var(--dw-helper-text, var(--dw-text-muted));
+  font-size: var(--dw-caption-size);
   line-height: 1.6;
 }
 

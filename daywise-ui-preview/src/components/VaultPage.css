@@ -58,7 +58,7 @@
 .dw-vault__editorbody { padding: clamp(24px,4vw,52px) clamp(20px,5vw,65px) 20px; display: flex; flex: 1; flex-direction: column; }
 .dw-vault__editorhint { color: var(--dw-vault-text-5); letter-spacing: .04em; font-size: 11px; margin-bottom: 19px; }
 .dw-vault__editorhint span { color: var(--vault-indigo); margin-right: 5px; }
-.dw-vault__titleinput { border: 0; color: var(--dw-text); font-weight: 760!important; font-size: clamp(24px,2.6vw,34px)!important; letter-spacing: -.04em; width: 100%; min-width: 0; outline: 0; margin-bottom: 25px; }
+.dw-vault__titleinput { border: 0; color: var(--dw-text); background: transparent; font-weight: 760!important; font-size: clamp(24px,2.6vw,34px)!important; letter-spacing: -.04em; width: 100%; min-width: 0; outline: 0; margin-bottom: 25px; }
 .dw-vault__titleinput:focus, .dw-vault__contentinput:focus { outline: 0; }
 .dw-vault__titleinput::placeholder { color: var(--dw-vault-text-6); }
 .dw-vault__contentinput { flex: 1; min-height: 320px; border: 0; resize: vertical; width: 100%; line-height: 1.85; font-size: 13px!important; color: var(--dw-vault-text-7); background: transparent; outline: 0; }

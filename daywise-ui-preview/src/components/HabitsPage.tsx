@@ -91,6 +91,7 @@ const css = `
 .dh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
 .dh-day{text-align:center;font-size:11px;color:var(--dw-text-muted)}
 .dh-date{padding:8px 0;border-radius:8px;background:var(--dw-surface-soft);margin-top:5px}
+.dh-date.today{outline:2px solid var(--dw-focus-ring);outline-offset:2px}
 .dh-date.checked{color:var(--dw-habits-text);background:var(--dw-primary)}
 .dh-pill{background:var(--dw-primary-soft);color:var(--dw-primary);padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
 .dh-check{background:var(--dw-primary-soft);color:var(--dw-primary);border:1px solid var(--dw-border);padding:10px;border-radius:9px;font-weight:700}
@@ -679,6 +680,7 @@ export default function HabitsPage() {
                         <div
                           className={
                             "dh-date" +
+                            (date === today ? " today" : "") +
                             (checked ? " checked" : "")
                           }
                           title={date}

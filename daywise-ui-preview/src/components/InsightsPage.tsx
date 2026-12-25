@@ -773,7 +773,7 @@ const css = `
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: var(--dw-surface-soft);
+  background: transparent;
   border-radius: 5px;
   overflow: hidden;
 }
@@ -782,6 +782,7 @@ const css = `
   background: var(--dw-primary);
   border-radius: 5px 5px 0 0;
   width: 100%;
+  min-height: 3px;
 }
 
 .di-chart-label {

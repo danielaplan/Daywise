@@ -537,7 +537,7 @@ export default function HabitsPage() {
   }
 
   return (
-    <main className="dw-habits">
+    <section className="dw-habits">
       <style>{css}</style>
 
       <div className="dh-header">
@@ -824,6 +824,6 @@ export default function HabitsPage() {
           </section>
         </div>
       )}
-    </main>
+    </section>
   );
 }

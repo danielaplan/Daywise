@@ -304,3 +304,17 @@
 @container planner-calendar (max-width: 310px){.planner-page .planner-day{padding:4px 1px;min-height:76px}.planner-page .planner-day-number{font-size:14px;width:23px;height:23px}.planner-page .planner-count{gap:1px}.planner-page .planner-indicator-icon{width:14px;height:14px}.planner-page .planner-count:has(span){letter-spacing:-.04em}.planner-page .planner-count span{min-width:0}}
 .planner-page .planner-count-compact{display:none}
 @container planner-calendar (max-width: 360px){.planner-page .planner-count-full{display:none}.planner-page .planner-count-compact{display:inline}}
+
+@media (max-width:767px) { .bottom-nav button { font-size:11px; color:var(--dw-text-muted); } .bottom-nav button.active { color:var(--dw-primary); } .bottom-nav .bottom-more-context { font-size:10px; line-height:1; } .bottom-nav button:has(.bottom-more-context) { gap:1px; } }
+
+
+/* WP-06: Accessible task table text contrast. */
+.task-table-header,
+.table-list-name,
+.table-footer {
+  color: var(--dw-text-muted);
+}
+
+.table-date .date-overdue {
+  color: #b42318 !important;
+}

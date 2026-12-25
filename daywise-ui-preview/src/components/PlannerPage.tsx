@@ -57,7 +57,7 @@ function PlannerIndicatorIcon({ kind }: { kind: 'planned' | 'due' | 'done' }) {
 }
 
 function PlannerCount({ kind, count }: { kind: 'planned' | 'due' | 'done'; count: number }) {
-  return <span className={`planner-count ${kind}`} aria-hidden="true"><PlannerIndicatorIcon kind={kind} /><span className="planner-count-full">{count > 99 ? '99+' : count}</span><span className="planner-count-compact">{count > 9 ? '9+' : count}</span></span>
+  return <span className={`planner-count ${kind}`}><PlannerIndicatorIcon kind={kind} /><span className="planner-count-full">{count > 99 ? '99+' : count}</span><span className="planner-count-compact">{count > 9 ? '9+' : count}</span></span>
 }
 
 function DayTask({ task, listName, onOpen }: {
@@ -151,7 +151,7 @@ export default function PlannerPage({
         </div>
       </div>
 
-      <div className="planner-stats" aria-label="Planner summary">
+      <div className="planner-stats" role="group" aria-label="Planner summary">
         <div><span>Open plans this month</span><strong>{monthOpen}</strong></div>
         <div><span>Open tasks due this month</span><strong>{monthDue}</strong></div>
         <div><span>Unscheduled open tasks</span><strong>{unplanned.length}</strong></div>
@@ -190,7 +190,7 @@ export default function PlannerPage({
                   onClick={() => chooseDate(date)}
                   aria-pressed={isSelected}
                   aria-current={date === today ? 'date' : undefined}
-                  aria-label={`${formatDate(date)}${counts?.open ? `, ${counts.open} open planned` : ''}${counts?.done ? `, ${counts.done} completed planned` : ''}${counts?.due ? `, ${counts.due} due` : ''}`}
+                  aria-description={`${formatDate(date)}${counts?.open ? `, ${counts.open} open planned` : ''}${counts?.done ? `, ${counts.done} completed planned` : ''}${counts?.due ? `, ${counts.due} due` : ''}`}
                   className={`planner-day${date.slice(0, 7) !== month ? ' outside' : ''}${date === today ? ' today' : ''}${isSelected ? ' selected' : ''}`}
                 >
                   <span className="planner-day-number">{Number(date.slice(8, 10))}</span>

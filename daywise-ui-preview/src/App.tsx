@@ -851,7 +851,7 @@ function Workspace({
         <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={() => setMobileMenu(value => !value)}><Icon name="menu"/></button>
         <div className="route-title"><Icon name={navigation.find(item => item.route === route)?.icon ?? 'settings'} size={20}/>{navigation.find(item => item.route === route)?.label ?? 'Settings'}</div>
         <div className="topbar-right">
-          <button type="button" aria-label="Search tasks and pages" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
+          <button type="button" title="Search tasks and pages" aria-keyshortcuts="Control+K Meta+K" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
           <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
             disabled={manualRefreshCooling || loading || syncing || busy || authBusy || editor !== null}
             onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
@@ -908,13 +908,14 @@ function Workspace({
             ? 'active'
             : ''
         }
-        aria-label="More workspace pages"
+        aria-label={undefined}
         aria-expanded={mobileMenu}
         aria-controls="workspace-sidebar"
         onClick={() => setMobileMenu(value => !value)}
       >
         <Icon name="menu" size={21} />
         <span>More</span>
+        <span className="bottom-more-context">{mobileMenu ? 'Close' : route === 'settings' ? 'Settings' : navigation.slice(3).find(item => item.route === route)?.label ?? 'Pages'}</span>
       </button>
 
       <button type="button" aria-label="Add task" onClick={addTask}>

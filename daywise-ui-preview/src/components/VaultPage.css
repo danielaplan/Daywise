@@ -299,3 +299,9 @@
     }
   }
 }
+
+
+/* WP-06: Accessible editor label contrast. */
+.dw-vault__editorlabel {
+  color: var(--dw-text-muted);
+}

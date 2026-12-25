@@ -15,6 +15,7 @@ import {
 
 import "./SettingsPage.css";
 import { useAppearance } from "../lib/appearance";
+import { LandscapeMotionToggle } from "./LivingLandscape";
 
 // ==========================================
 // TYPES
@@ -682,6 +683,7 @@ export default function SettingsPage({
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
+          <LandscapeMotionToggle />
           <p className="ds-muted" role="status">{persistent ? "Saved on this browser, independently of workspace preferences." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
         </div>
       </section>

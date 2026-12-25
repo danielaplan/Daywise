@@ -1,0 +1,60 @@
+ .day-hero .dw-living-landscape { position:absolute; right:0; top:0; height:100%; width:auto; max-width:none; z-index:-2; pointer-events:none; }
+.welcome-scene { position:relative; overflow:hidden; }
+.welcome-scene .dw-living-landscape { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:84% center; pointer-events:none; }
+.day-hero:has(.dw-living-landscape) { background:#f8f2e5; }
+:root[data-theme="dark"] .day-hero:has(.dw-living-landscape) { background:var(--dw-surface-soft); }
+:root[data-theme="dark"] .day-hero:has(.dw-living-landscape):before { background:linear-gradient(90deg,var(--dw-surface-soft) 7%,var(--dw-surface-soft) 36%,transparent 76%); }
+.dw-landscape-toggle { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+.dw-landscape-toggle input { width:20px; height:20px; accent-color:var(--accent); }
+@media(max-width:660px) { .day-hero .dw-living-landscape { top:auto; bottom:0; height:135px; } :root[data-theme="dark"] .day-hero:has(.dw-living-landscape):before { background:linear-gradient(0deg,transparent 65px,var(--dw-surface-soft) 120px); } }
+
+/* V5.1 - Seamless landscape blending */
+.day-hero:has(.dw-living-landscape) {
+    --landscape-blend: #f8f2e5;
+    background: var(--landscape-blend);
+}
+
+:root[data-theme="dark"] .day-hero:has(.dw-living-landscape) {
+    --landscape-blend: var(--dw-surface-soft);
+    background: var(--landscape-blend);
+}
+
+.day-hero:has(.dw-living-landscape) .dw-living-landscape {
+    mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(0,0,0,.25) 12%,
+        rgba(0,0,0,.8) 32%,
+        black 55%
+    );
+}
+
+.day-hero:has(.dw-living-landscape):before,
+:root[data-theme="dark"] .day-hero:has(.dw-living-landscape):before {
+    background: linear-gradient(
+        to right,
+        var(--landscape-blend) 0%,
+        var(--landscape-blend) 25%,
+        transparent 76%
+    );
+}
+
+@media (max-width: 660px) {
+    .day-hero:has(.dw-living-landscape) .dw-living-landscape {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent 0%,
+            rgba(0,0,0,.5) 25%,
+            black 65%
+        );
+    }
+
+    .day-hero:has(.dw-living-landscape):before,
+    :root[data-theme="dark"] .day-hero:has(.dw-living-landscape):before {
+        background: linear-gradient(
+            to top,
+            transparent 55px,
+            var(--landscape-blend) 135px
+        );
+    }
+}

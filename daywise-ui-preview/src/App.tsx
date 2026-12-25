@@ -34,6 +34,7 @@ import { detectDeviceTimezone, dateInTimeZone, formatDate, sortTasks, taskToDraf
 import DaywiseMark from './components/DaywiseMark'
 import QuickFind from './components/QuickFind'
 import './App.css'
+import LivingLandscape, { LandscapeMotionToggle } from './components/LivingLandscape'
 
 type Route = 'myday' | 'tasks' | 'planner' | 'vault' | 'habits' | 'focus' | 'insights' | 'settings'
 type TaskScope = 'all' | 'inbox' | 'completed' | `list:${string}`
@@ -175,6 +176,7 @@ function MyDayPage({
   }
   return <div className="page-stack day-page">
     <section className="day-hero">
+      <LivingLandscape timezone={timezone} />
       <div className="hero-content">
         <p className="day-date"><Icon name="calendar" size={16}/>{date}</p>
         <h1>{timeGreeting(timezone, now)}, {firstName}.</h1>
@@ -974,6 +976,7 @@ function App() {
           {(authError || sessionError) && <div className="inline-error" role="alert">{authError || 'Couldn’t check your session. Please sign in again.'}</div>}
         </div>
         <div className="welcome-footer">
+          <LandscapeMotionToggle />
           <small>
             <Icon name="shield" size={16}/>
             Your workspace is linked to your Google account.
@@ -987,7 +990,7 @@ function App() {
           </p>
         </div>
       </section>
-      <div className="welcome-scene" aria-hidden="true"/>
+      <div className="welcome-scene" aria-hidden="true"><LivingLandscape /></div>
     </main>
   )
   if (isPending || sessionError) return <main className="welcome"><section className="welcome-copy"><p role="status">Unable to verify session.</p><button onClick={() => void signOut()}>Sign out</button></section></main>

@@ -48,7 +48,7 @@ function run(reason) {
 }
 try {
   mkdirSync(join(dir, 'assets/nested'), { recursive: true })
-  writeFileSync(join(dir, 'index.html'), '<script src="/assets/main.js"></script>')
+  writeFileSync(join(dir, 'index.html'), '<script type="module" crossorigin src="/assets/main.js"></script>')
   writeFileSync(join(dir, 'assets/main.js'), JSON.stringify(pair))
   writeFileSync(file, policy.join('\n'))
   run()

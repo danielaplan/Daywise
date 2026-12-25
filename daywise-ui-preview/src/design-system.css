@@ -462,7 +462,7 @@ summary:focus-visible {
   .df-danger,
   .ds-signout
 ):hover:not(:disabled) {
-  background: #f8e4e6;
+  background: var(--dw-compat-color-104);
 }
 
 
@@ -690,7 +690,7 @@ summary:focus-visible {
 }
 
 .main-view .df-ring circle:first-of-type {
-  stroke: #e7eaf3;
+  stroke: var(--dw-compat-color-105);
 }
 
 .main-view .df-ring circle:last-of-type {
@@ -877,7 +877,7 @@ summary:focus-visible {
 /* Visible focus on the dark Focus card */
 
 .main-view .md-focus-button:focus-visible {
-  outline-color: #ffffff;
+  outline-color: var(--dw-compat-color-106);
 }
 
 

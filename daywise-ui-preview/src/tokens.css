@@ -208,3 +208,393 @@
     --gutter: 16px;
   }
 }
+
+/* WP-07A: root theme foundation. Component variants follow in Batch B. */
+:root { color-scheme: light; --dw-accent: #fad5aa; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dw-primary: #a8d5ba;
+  --dw-primary-hover: #c1e5ce;
+  --dw-primary-soft: #294638;
+  --dw-canvas: #101d18;
+  --dw-surface: #192b23;
+  --dw-surface-soft: #22372d;
+  --dw-text: #e5f0e8;
+  --dw-text-muted: #b1c6b8;
+  --dw-border: #354d40;
+  --dw-divider: #354d40;
+  --dw-input-border: #789686;
+  --dw-focus-ring: #a8d5ba;
+  --dw-accent: #e9b77e;
+  --dw-white-surface: var(--dw-surface);
+  --dw-on-primary: #163d35;
+  --dw-on-danger: #351713;
+  --dw-sidebar-bg: #192b23;
+  --dw-sidebar-border: #354d40;
+  --dw-sidebar-divider: #354d40;
+  --dw-nav-label: #b1c6b8;
+  --dw-nav-text: #e5f0e8;
+  --dw-nav-hover: #22372d;
+  --dw-nav-active-bg: #294638;
+  --dw-nav-active-text: #a8d5ba;
+  --dw-nav-count-text: #b1c6b8;
+  --dw-nav-count-bg: #22372d;
+  --dw-success: #86efac;
+  --dw-success-bg: #203d2c;
+  --dw-success-border: #416d50;
+  --dw-warning: #facc75;
+  --dw-warning-bg: #3c321e;
+  --dw-warning-border: #77613a;
+  --dw-danger: #fda29b;
+  --dw-danger-hover: #ffc0ba;
+  --dw-danger-bg: #402725;
+  --dw-danger-border: #80504b;
+  --dw-info: #a8d5ba;
+  --dw-info-bg: #22372d;
+  --dw-info-border: #416d50;
+  --dw-priority-high: var(--dw-danger);
+  --dw-priority-medium: var(--dw-warning);
+  --dw-priority-low: #a5c9ef;
+  --dw-priority-low-bg: #253747;
+  --dw-progress-track: #354d40;
+  --dw-shadow-card: 0 2px 4px #00000020;
+  --dw-shadow-dialog: 0 18px 70px #00000066;
+}
+
+/* WP-07B: compatibility colors retain exact light values. */
+:root {
+  --dw-compat-color-1: #fff;
+  --dw-compat-color-2: #94a3b8;
+  --dw-compat-color-3: #4b5563;
+  --dw-compat-color-4: #e8ecfb;
+  --dw-compat-color-5: #34458b;
+  --dw-compat-color-6: #9ca3af;
+  --dw-compat-color-7: #a4aad7;
+  --dw-compat-color-8: #a3a7ae;
+  --dw-compat-color-9: #505766;
+  --dw-compat-color-10: #65708a;
+  --dw-compat-color-11: #f0f1f8;
+  --dw-compat-color-12: #3b4e91;
+  --dw-compat-color-13: #3d4655;
+  --dw-compat-color-14: #f7f8fa;
+  --dw-compat-color-15: #c03a3a;
+  --dw-compat-color-16: #fff5f5;
+  --dw-compat-color-17: #768094;
+  --dw-compat-color-18: #e9ecf3;
+  --dw-compat-color-19: #f2f4f6;
+  --dw-compat-color-20: #637084;
+  --dw-compat-color-21: #c63f44;
+  --dw-compat-color-22: #b77528;
+  --dw-compat-color-23: #4075d5;
+  --dw-compat-color-24: #14815e;
+  --dw-compat-color-25: #aaa;
+  --dw-compat-color-26: #eef0f9;
+  --dw-compat-color-27: #a5aab3;
+  --dw-compat-color-28: #cf484b;
+  --dw-compat-color-29: #daeadd;
+  --dw-compat-color-30: #effaf0;
+  --dw-compat-color-31: #256244;
+  --dw-compat-color-32: #fff3f3;
+  --dw-compat-color-33: #f2c9c9;
+  --dw-compat-color-34: #a83838;
+  --dw-compat-color-35: #fff9ed;
+  --dw-compat-color-36: #f6e4bc;
+  --dw-compat-color-37: #91631f;
+  --dw-compat-color-38: #f0f1f0;
+  --dw-compat-color-39: #6b7280;
+  --dw-compat-color-40: #e6e8ee;
+  --dw-compat-color-41: #c64a4a;
+  --dw-compat-color-42: #ddd;
+  --dw-compat-color-43: #c6ccd6;
+  --dw-compat-color-44: #dcdfea;
+  --dw-compat-color-45: #8490a1;
+  --dw-compat-color-46: #344886;
+  --dw-compat-color-47: #475baa;
+  --dw-compat-color-48: #f0f1ed;
+  --dw-compat-color-49: #6d7480;
+  --dw-compat-color-50: #646d7d;
+  --dw-compat-color-51: #edf0f6;
+  --dw-compat-color-52: #68768d;
+  --dw-compat-color-53: #f5f6f8;
+  --dw-compat-color-54: #eff0f3;
+  --dw-compat-color-55: #8a93a2;
+  --dw-compat-color-56: #9ba3ad;
+  --dw-compat-color-57: #e8eaf0;
+  --dw-compat-color-58: #7b8490;
+  --dw-compat-color-59: #4f5763;
+  --dw-compat-color-60: #f6f7f6;
+  --dw-compat-color-61: #758094;
+  --dw-compat-color-62: #edf0f3;
+  --dw-compat-color-63: #fcfcff;
+  --dw-compat-color-64: #a1a8b4;
+  --dw-compat-color-65: #768091;
+  --dw-compat-color-66: #64748b;
+  --dw-compat-color-67: #8c95a2;
+  --dw-compat-color-68: #f0f2fa;
+  --dw-compat-color-69: #4e5666;
+  --dw-compat-color-70: #98a1ae;
+  --dw-compat-color-71: #606b7c;
+  --dw-compat-color-72: #b6bfeb;
+  --dw-compat-color-73: #f3f4fc;
+  --dw-compat-color-74: #f1c9c9;
+  --dw-compat-color-75: #ca4445;
+  --dw-compat-color-76: #f2d9b6;
+  --dw-compat-color-77: #b87521;
+  --dw-compat-color-78: #c7dcfb;
+  --dw-compat-color-79: #2f74d0;
+  --dw-compat-color-80: #7b8698;
+  --dw-compat-color-81: #a33d3d;
+  --dw-compat-color-82: #fff4e8;
+  --dw-compat-color-83: #d1862b;
+  --dw-compat-color-84: #fff1f1;
+  --dw-compat-color-85: #e5e9fa;
+  --dw-compat-color-86: #9da4af;
+  --dw-compat-color-87: #8791a0;
+  --dw-compat-color-88: #fafafb;
+  --dw-compat-color-89: #f8f9ff;
+  --dw-compat-color-90: #a7adba;
+  --dw-compat-color-91: #fbfbfc;
+  --dw-compat-color-92: #eff1ff;
+  --dw-compat-color-93: #9e631a;
+  --dw-compat-color-94: #087b57;
+  --dw-compat-color-95: #fafbff;
+  --dw-compat-color-96: #b8bfe1;
+  --dw-compat-color-97: #8790a2;
+  --dw-compat-color-98: #5d687c;
+  --dw-compat-color-99: #98a1af;
+  --dw-compat-color-100: #eff1f5;
+  --dw-compat-color-101: #eef1fc;
+  --dw-compat-color-102: #4f5faa;
+  --dw-compat-color-103: #b42318;
+  --dw-compat-color-104: #f8e4e6;
+  --dw-compat-color-105: #e7eaf3;
+  --dw-compat-color-106: #ffffff;
+  --dw-compat-color-107: #fff;
+  --dw-compat-color-108: #edf0f5;
+}
+:root[data-theme="dark"] {
+  --dw-compat-color-1: #163d35;
+  --dw-compat-color-2: #b1c6b8;
+  --dw-compat-color-3: #b1c6b8;
+  --dw-compat-color-4: #22372d;
+  --dw-compat-color-5: #a5c9ef;
+  --dw-compat-color-6: #b1c6b8;
+  --dw-compat-color-7: #294638;
+  --dw-compat-color-8: #b1c6b8;
+  --dw-compat-color-9: #b1c6b8;
+  --dw-compat-color-10: #b1c6b8;
+  --dw-compat-color-11: #22372d;
+  --dw-compat-color-12: #18604f;
+  --dw-compat-color-13: #b1c6b8;
+  --dw-compat-color-14: #22372d;
+  --dw-compat-color-15: #fda29b;
+  --dw-compat-color-16: #402725;
+  --dw-compat-color-17: #b1c6b8;
+  --dw-compat-color-18: #22372d;
+  --dw-compat-color-19: #22372d;
+  --dw-compat-color-20: #b1c6b8;
+  --dw-compat-color-21: #fda29b;
+  --dw-compat-color-22: #facc75;
+  --dw-compat-color-23: #a5c9ef;
+  --dw-compat-color-24: #86efac;
+  --dw-compat-color-25: #294638;
+  --dw-compat-color-26: #22372d;
+  --dw-compat-color-27: #b1c6b8;
+  --dw-compat-color-28: #fda29b;
+  --dw-compat-color-29: #354d40;
+  --dw-compat-color-30: #22372d;
+  --dw-compat-color-31: #86efac;
+  --dw-compat-color-32: #402725;
+  --dw-compat-color-33: #354d40;
+  --dw-compat-color-34: #fda29b;
+  --dw-compat-color-35: #3c321e;
+  --dw-compat-color-36: #354d40;
+  --dw-compat-color-37: #facc75;
+  --dw-compat-color-38: #22372d;
+  --dw-compat-color-39: #b1c6b8;
+  --dw-compat-color-40: #22372d;
+  --dw-compat-color-41: #fda29b;
+  --dw-compat-color-42: #354d40;
+  --dw-compat-color-43: #354d40;
+  --dw-compat-color-44: #354d40;
+  --dw-compat-color-45: #b1c6b8;
+  --dw-compat-color-46: #18604f;
+  --dw-compat-color-47: #18604f;
+  --dw-compat-color-48: #22372d;
+  --dw-compat-color-49: #b1c6b8;
+  --dw-compat-color-50: #b1c6b8;
+  --dw-compat-color-51: #22372d;
+  --dw-compat-color-52: #b1c6b8;
+  --dw-compat-color-53: #22372d;
+  --dw-compat-color-54: #354d40;
+  --dw-compat-color-55: #b1c6b8;
+  --dw-compat-color-56: #b1c6b8;
+  --dw-compat-color-57: #354d40;
+  --dw-compat-color-58: #b1c6b8;
+  --dw-compat-color-59: #b1c6b8;
+  --dw-compat-color-60: #22372d;
+  --dw-compat-color-61: #b1c6b8;
+  --dw-compat-color-62: #354d40;
+  --dw-compat-color-63: #22372d;
+  --dw-compat-color-64: #b1c6b8;
+  --dw-compat-color-65: #b1c6b8;
+  --dw-compat-color-66: #b1c6b8;
+  --dw-compat-color-67: #b1c6b8;
+  --dw-compat-color-68: #22372d;
+  --dw-compat-color-69: #b1c6b8;
+  --dw-compat-color-70: #b1c6b8;
+  --dw-compat-color-71: #b1c6b8;
+  --dw-compat-color-72: #354d40;
+  --dw-compat-color-73: #22372d;
+  --dw-compat-color-74: #354d40;
+  --dw-compat-color-75: #fda29b;
+  --dw-compat-color-76: #354d40;
+  --dw-compat-color-77: #facc75;
+  --dw-compat-color-78: #354d40;
+  --dw-compat-color-79: #a5c9ef;
+  --dw-compat-color-80: #b1c6b8;
+  --dw-compat-color-81: #fda29b;
+  --dw-compat-color-82: #3c321e;
+  --dw-compat-color-83: #facc75;
+  --dw-compat-color-84: #402725;
+  --dw-compat-color-85: #22372d;
+  --dw-compat-color-86: #b1c6b8;
+  --dw-compat-color-87: #b1c6b8;
+  --dw-compat-color-88: #22372d;
+  --dw-compat-color-89: #22372d;
+  --dw-compat-color-90: #b1c6b8;
+  --dw-compat-color-91: #22372d;
+  --dw-compat-color-92: #22372d;
+  --dw-compat-color-93: #facc75;
+  --dw-compat-color-94: #86efac;
+  --dw-compat-color-95: #22372d;
+  --dw-compat-color-96: #354d40;
+  --dw-compat-color-97: #b1c6b8;
+  --dw-compat-color-98: #b1c6b8;
+  --dw-compat-color-99: #b1c6b8;
+  --dw-compat-color-100: #354d40;
+  --dw-compat-color-101: #22372d;
+  --dw-compat-color-102: #a5c9ef;
+  --dw-compat-color-103: #fda29b;
+  --dw-compat-color-104: #402725;
+  --dw-compat-color-105: #a5c9ef;
+  --dw-compat-color-106: #a8d5ba;
+  --dw-compat-color-107: #22372d;
+  --dw-compat-color-108: #354d40;
+  --dw-dialog-shadow: #102b2540;
+  --dw-dialog-text: #163d35;
+  --dw-focus-shadow: #18274704;
+  --dw-focus-text: #b1c6b8;
+  --dw-focus-text-2: #163d35;
+  --dw-focus-text-3: #163d35;
+  --dw-focus-text-4: #b1c6b8;
+  --dw-focus-border: #354d40;
+  --dw-focus-bg: #402725;
+  --dw-focus-text-5: #fda29b;
+  --dw-focus-bg-2: #22372d;
+  --dw-focus-text-6: #86efac;
+  --dw-focus-bg-3: #22372d;
+  --dw-focus-bg-4: #402725;
+  --dw-focus-text-7: #fda29b;
+  --dw-focus-track: #354d40;
+  --dw-habits-text: #163d35;
+  --dw-habits-bg: #402725;
+  --dw-habits-text-2: #fda29b;
+  --dw-habits-border: #354d40;
+  --dw-habits-border-2: #354d40;
+  --dw-habits-bg-2: #22372d;
+  --dw-habits-text-3: #86efac;
+  --dw-habits-border-3: #354d40;
+  --dw-habits-bg-3: #402725;
+  --dw-habits-text-4: #fda29b;
+  --dw-habits-bg-4: #17213b70;
+  --dw-insights-text: #b1c6b8;
+  --dw-insights-text-2: #163d35;
+  --dw-insights-bg: #22372d;
+  --dw-insights-bg-2: #402725;
+  --dw-insights-text-3: #fda29b;
+  --dw-myday-text-2: #a5c9ef;
+  --dw-myday-text-3: #b1c6b8;
+  --dw-myday-border-2: #354d40;
+  --dw-myday-bg-5: #18604f;
+  --dw-myday-border-3: #86efac;
+  --dw-myday-text-4: #86efac;
+  --dw-myday-text-5: #fda29b;
+  --dw-myday-outline: #354d40;
+  --dw-settings-text: #86efac;
+  --dw-settings-border: #354d40;
+  --dw-settings-text-2: #fda29b;
+  --dw-settings-bg: #22372d;
+  --dw-settings-text-3: #163d35;
+  --dw-settings-border-2: #354d40;
+  --dw-settings-bg-2: #402725;
+  --dw-settings-text-4: #fda29b;
+  --dw-settings-bg-3: #402725;
+  --dw-settings-border-3: #354d40;
+  --dw-settings-bg-4: #22372d;
+  --dw-settings-text-5: #86efac;
+  --dw-settings-border-4: #354d40;
+  --dw-settings-bg-5: #402725;
+  --dw-settings-text-6: #fda29b;
+  --dw-vault-text: #163d35;
+  --dw-vault-bg: #192b23;
+  --dw-vault-border: #354d40;
+  --dw-vault-divider: #354d40;
+  --dw-vault-text-2: #b1c6b8;
+  --dw-vault-text-3: #b1c6b8;
+  --dw-vault-text-4: #fda29b;
+  --dw-vault-bg-2: #402725;
+  --dw-vault-text-5: #b1c6b8;
+  --dw-vault-text-6: #b1c6b8;
+  --dw-vault-text-7: #b1c6b8;
+  --dw-vault-text-8: #b1c6b8;
+  --dw-vault-text-9: #b1c6b8;
+  --dw-vault-text-10: #a5c9ef;
+  --dw-vault-bg-3: #253747;
+  --dw-vault-text-11: #fda29b;
+  --dw-vault-bg-4: #402725;
+  --dw-vault-text-12: #86efac;
+  --dw-vault-bg-5: #22372d;
+  --dw-vault-text-13: #b1c6b8;
+  --dw-vault-border-2: #354d40;
+  --dw-vault-text-14: #351713;
+  --dw-vault-bg-7: #fda29b;
+  --dw-vault-bg-8: #ffc0ba;
+  /* Inherit the approved dark focus-ring token. */
+  --dw-myday-bg-4: #192b23;
+  --amber: #facc75;
+  --blue: #a5c9ef;
+  --copper: #e9b77e;
+}
+
+/* Keep the branded illustration and focus preview intentional; darken their surrounding surfaces. */
+:root[data-theme="dark"] .sidebar-brand strong,
+:root[data-theme="dark"] .route-title,
+:root[data-theme="dark"] .agenda-heading h2,
+:root[data-theme="dark"] .welcome h1 { color: var(--dw-text); }
+:root[data-theme="dark"] .day-hero { background: var(--dw-surface-soft); }
+:root[data-theme="dark"] .day-hero:before { background: none; }
+:root[data-theme="dark"] .main-view .day-hero h1 { color: var(--dw-text); }
+:root[data-theme="dark"] .day-date,
+:root[data-theme="dark"] .hero-content>p:not(.day-date),
+:root[data-theme="dark"] .welcome-message>p,
+:root[data-theme="dark"] .welcome-copy small { color: var(--dw-text-muted); }
+:root[data-theme="dark"] .welcome { background: var(--dw-canvas); color: var(--dw-text); }
+:root[data-theme="dark"] .day-meter,
+:root[data-theme="dark"] .agenda-tabs span,
+:root[data-theme="dark"] .agenda .empty-state .empty-symbol { background: var(--dw-surface-soft); }
+:root[data-theme="dark"] .catch-up { background: var(--dw-warning-bg); color: var(--dw-warning); }
+:root[data-theme="dark"] .catch-up:hover { background: #514020; }
+:root[data-theme="dark"] .agenda .task-checkbox,
+:root[data-theme="dark"] .task-table .task-checkbox { border-color: var(--dw-input-border); }
+:root[data-theme="dark"] :is(button,input,select,textarea,a):focus-visible { outline-color: var(--dw-focus-ring); }
+
+
+/* WP07F: Theme-aware heading color */
+:root {
+    --dw-heading-text: #193d33;
+}
+
+:root[data-theme="dark"] {
+    --dw-heading-text: var(--dw-text);
+}

@@ -801,7 +801,7 @@ const css = `
 
 .di-habit {
   padding: 16px 0;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--dw-compat-color-108);
 }
 
 .di-habit:last-child {
@@ -870,7 +870,7 @@ const css = `
 .di-table td {
   text-align: left;
   padding: 8px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--dw-compat-color-108);
 }
 
 .di-table th:last-child,

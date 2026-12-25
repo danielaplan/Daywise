@@ -63,7 +63,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .find-items p{padding:18px}
 .app-right .main-view{padding:12px var(--gutter) 58px;max-width:1500px}
 .app-right .main-view :is(.page-title-row,.dw-vault__intro,.dh-header,.df-header,.di-header,.ds-header) h1,
-.main-view .day-hero h1,.agenda-heading h2,.welcome h1{font-family:var(--display);font-weight:500;letter-spacing:-.045em;line-height:1.1;color:#193d33}
+.main-view .day-hero h1,.agenda-heading h2,.welcome h1{font-family:var(--display);font-weight:500;letter-spacing:-.045em;line-height:1.1;color:var(--dw-heading-text)}
 .main-view .day-page{gap:24px}
 .day-hero,.welcome-scene{background:#f8f2e5 url('./assets/valley.svg') right center/auto 100% no-repeat}
 .day-hero{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;display:flex;align-items:center;min-height:clamp(225px,18vw,285px);padding:32px clamp(26px,3.1vw,56px);box-shadow:inset 0 0 0 1px #4b4d3110}

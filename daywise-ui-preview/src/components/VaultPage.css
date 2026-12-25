@@ -2,8 +2,8 @@
   --vault-indigo: var(--dw-primary);
   --vault-ink: var(--dw-text);
   --vault-muted: var(--dw-text-muted);
-  --vault-line: #e8eaf0;
-  --vault-surface: #fff;
+  --vault-line: var(--dw-compat-color-57);
+  --vault-surface: var(--dw-compat-color-107);
   color: var(--vault-ink);
   width: 100%;
   min-width: 0;

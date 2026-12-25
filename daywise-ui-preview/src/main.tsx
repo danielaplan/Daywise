@@ -5,9 +5,12 @@ import App from './App.tsx'
 import './design-system.css'
 import './field.css'
 import './tokens.css'
+import { AppearanceProvider } from './lib/appearance'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppearanceProvider>
+      <App />
+    </AppearanceProvider>
   </StrictMode>,
 )

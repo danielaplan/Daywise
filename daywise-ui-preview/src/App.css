@@ -265,3 +265,42 @@
     min-width: 164px;
   }
 }
+
+/* WP-05B: Planner-only responsive readability and semantic indicators. */
+.planner-page{container:planner / inline-size}
+.planner-calendar{container:planner-calendar / inline-size;min-width:0}
+.planner-page .planner-stats span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.planner-page .planner-calendar-head{flex-wrap:wrap;align-items:center}
+.planner-page .planner-calendar-head p{font-size:12px;overflow-wrap:anywhere;max-width:none;display:block}
+.planner-page .planner-calendar-actions{gap:6px;flex-wrap:wrap}
+.planner-page .planner-arrow,.planner-page .planner-calendar-actions .btn{min-width:44px;min-height:44px}
+.planner-page .planner-weekdays{background:var(--dw-surface-soft)}
+.planner-page .planner-weekdays span{font-size:12px}
+.planner-page .planner-day{min-height:90px;padding:8px 4px;gap:4px;border-color:var(--dw-divider);background:var(--dw-surface)}
+.planner-page .planner-day:hover{background:var(--dw-surface-soft)}
+.planner-page .planner-day.outside{color:var(--dw-text-muted);background:var(--dw-surface-soft)}
+.planner-page .planner-day.selected{background:var(--dw-primary-soft)}
+.planner-page .planner-day.today .planner-day-number{color:var(--dw-on-primary)}
+.planner-page .planner-day-number{font-size:16px;width:26px;height:26px}
+.planner-page .planner-day-labels{gap:3px;min-width:0}
+.planner-page .planner-count{display:flex;align-items:center;gap:4px;padding:0;background:none;font-size:14px;font-weight:700;line-height:1.25;overflow:visible;max-width:100%;font-variant-numeric:tabular-nums}
+.planner-page .planner-indicator-icon{width:20px;height:20px;flex:none}
+.planner-page .planner-count.planned,.planner-page .planner-indicator-icon.planned{color:var(--dw-primary)}
+.planner-page .planner-count.due,.planner-page .planner-indicator-icon.due{color:var(--dw-warning)}
+.planner-page .planner-count.done,.planner-page .planner-indicator-icon.done{color:var(--dw-success)}
+.planner-page .planner-legend{font-size:12px;gap:12px}
+.planner-page .planner-legend-item{align-items:center;gap:6px;line-height:1.25;white-space:nowrap}
+.planner-page .planner-legend-item .planner-indicator-icon{display:block;width:19px;height:19px;flex:none;background:transparent;fill:none;stroke-width:2.7px}
+.planner-page .planner-date-note,.planner-page .planner-help,.planner-page .planner-more,.planner-page .planner-subheading,.planner-page .planner-task-text small,.planner-page .planner-backlog-name small{font-size:12px;color:var(--dw-text-muted)}
+.planner-page .planner-empty{color:var(--dw-text-muted);font-size:13px}
+.planner-page .planner-task:hover{background:var(--dw-surface-soft);border-color:var(--dw-input-border)}
+.planner-page .planner-section-head{flex-wrap:wrap}
+.planner-page .planner-backlog-item{border-color:var(--dw-divider)}
+@container planner (min-width: 950px){.planner-page .planner-layout{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}.planner-page .planner-right{display:flex}}
+@container planner (max-width: 949px){.planner-page .planner-layout{grid-template-columns:minmax(0,1fr)}.planner-page .planner-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container planner (max-width: 600px){.planner-page .planner-right{grid-template-columns:minmax(0,1fr)}.planner-page .planner-stats>div{padding:10px 8px;flex-direction:column;align-items:start;gap:4px}.planner-page .planner-calendar-head{padding:12px}.planner-page .planner-calendar-head h2{font-size:18px}}
+@container planner-calendar (max-width: 700px){.planner-page .planner-indicator-icon{width:18px;height:18px}.planner-page .planner-count{font-size:13px;gap:3px}}
+@container planner-calendar (max-width: 440px){.planner-page .planner-day{min-height:80px;padding:5px 2px;align-items:center}.planner-page .planner-day-labels{align-items:center;gap:2px}.planner-page .planner-indicator-icon{width:16px;height:16px}.planner-page .planner-count{font-size:12px;gap:2px}.planner-page .planner-day-number{font-size:15px}.planner-page .planner-weekdays span{font-size:11px}}
+@container planner-calendar (max-width: 310px){.planner-page .planner-day{padding:4px 1px;min-height:76px}.planner-page .planner-day-number{font-size:14px;width:23px;height:23px}.planner-page .planner-count{gap:1px}.planner-page .planner-indicator-icon{width:14px;height:14px}.planner-page .planner-count:has(span){letter-spacing:-.04em}.planner-page .planner-count span{min-width:0}}
+.planner-page .planner-count-compact{display:none}
+@container planner-calendar (max-width: 360px){.planner-page .planner-count-full{display:none}.planner-page .planner-count-compact{display:inline}}

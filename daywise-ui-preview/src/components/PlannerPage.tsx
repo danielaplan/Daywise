@@ -48,6 +48,18 @@ function monthHeading(month: string): string {
   }).format(new Date(Date.UTC(year, monthNumber - 1, 1)))
 }
 
+function PlannerIndicatorIcon({ kind }: { kind: 'planned' | 'due' | 'done' }) {
+  return (
+    <svg className={`planner-indicator-icon ${kind}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {kind === 'planned' ? <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 11h18" /></> : kind === 'due' ? <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l4 2" /></> : <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>}
+    </svg>
+  )
+}
+
+function PlannerCount({ kind, count }: { kind: 'planned' | 'due' | 'done'; count: number }) {
+  return <span className={`planner-count ${kind}`} aria-hidden="true"><PlannerIndicatorIcon kind={kind} /><span className="planner-count-full">{count > 99 ? '99+' : count}</span><span className="planner-count-compact">{count > 9 ? '9+' : count}</span></span>
+}
+
 function DayTask({ task, listName, onOpen }: {
   task: DaywiseTask
   listName: string
@@ -177,20 +189,21 @@ export default function PlannerPage({
                   key={date}
                   onClick={() => chooseDate(date)}
                   aria-pressed={isSelected}
+                  aria-current={date === today ? 'date' : undefined}
                   aria-label={`${formatDate(date)}${counts?.open ? `, ${counts.open} open planned` : ''}${counts?.done ? `, ${counts.done} completed planned` : ''}${counts?.due ? `, ${counts.due} due` : ''}`}
                   className={`planner-day${date.slice(0, 7) !== month ? ' outside' : ''}${date === today ? ' today' : ''}${isSelected ? ' selected' : ''}`}
                 >
                   <span className="planner-day-number">{Number(date.slice(8, 10))}</span>
                   <span className="planner-day-labels">
-                    {Boolean(counts?.open) && <span className="planner-count planned">{counts?.open} planned</span>}
-                    {Boolean(counts?.due) && <span className="planner-count due">{counts?.due} due</span>}
-                    {Boolean(counts?.done) && <span className="planner-count done">{counts?.done} done</span>}
+                    {Boolean(counts?.open) && <PlannerCount kind="planned" count={counts?.open ?? 0} />}
+                    {Boolean(counts?.due) && <PlannerCount kind="due" count={counts?.due ?? 0} />}
+                    {Boolean(counts?.done) && <PlannerCount kind="done" count={counts?.done ?? 0} />}
                   </span>
                 </button>
               )
             })}
           </div>
-          <div className="planner-legend"><span><i className="planned" /> Planned</span><span><i className="due" /> Due</span><span><i className="done" /> Completed</span></div>
+          <div className="planner-legend"><span className="planner-legend-item"><PlannerIndicatorIcon kind="planned" /> Planned</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="due" /> Due</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="done" /> Completed</span></div>
         </section>
 
         <div className="planner-right">

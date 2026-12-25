@@ -14,6 +14,8 @@ import {
 } from "../lib/workspaceSync";
 
 import "./SettingsPage.css";
+import { useAppearance } from "../lib/appearance";
+import { LandscapeMotionToggle } from "./LivingLandscape";
 
 // ==========================================
 // TYPES
@@ -195,6 +197,7 @@ export default function SettingsPage({
 }: SettingsPageProps) {
 
   const { confirm } = useActionDialog()
+  const { appearance, setAppearance, persistent } = useAppearance();
   const [record, setRecord] =
     useState<SettingsRecord | null>(null);
 
@@ -665,6 +668,24 @@ export default function SettingsPage({
           </span>
         </div>
 
+      </section>
+
+      <section className="ds-card">
+        <h2>Appearance</h2>
+        <p className="ds-muted">Choose how Daywise looks in this browser. Changes apply immediately.</p>
+        <div className="ds-field">
+          <label htmlFor="ds-appearance">Theme</label>
+          <select id="ds-appearance" value={appearance} onChange={(event) => {
+            const value = event.target.value;
+            if (value === "light" || value === "dark" || value === "system") setAppearance(value);
+          }}>
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+          <LandscapeMotionToggle />
+          <p className="ds-muted" role="status">{persistent ? "Saved on this browser, independently of workspace preferences." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
+        </div>
       </section>
 
       {/* WORKSPACE PREFERENCES */}

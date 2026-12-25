@@ -1,6 +1,6 @@
 import { endpoints } from './endpoints.mts'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { loadEnv } from 'vite'
 
 const read = path => readFileSync('dist/' + path, 'utf8')
@@ -22,8 +22,9 @@ const expected = [
 assert.ok(rules.trimEnd().replaceAll('\r', '') === expected.join('\n'), 'Unexpected release header policy')
 
 const html = read('index.html')
-const entry = html.match(/<script[^>]+src="\/([^"]+\.js)"/)?.[1]
-assert.ok(entry && entry.startsWith('assets/'), 'Missing bundled script')
+const entry = html.match(/<script\b(?=[^>]*\btype="module")(?=[^>]*\bsrc="\/(assets\/[^"]+\.js)")[^>]*>/)?.[1]
+assert.ok(entry && entry.startsWith('assets/'), 'Missing bundled module script')
+assert.ok(existsSync('dist/' + entry), 'Bundled script file does not exist')
 const js = read(entry)
 for (const url of allowed) assert.ok(js.includes(url), 'Wrong endpoint in browser build')
 for (const file of files) {

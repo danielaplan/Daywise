@@ -11,14 +11,10 @@
     "verify:release": "npm run build && node scripts/check-release.mjs && node scripts/test-release.mjs"
   },
   "dependencies": {
-    "@neon/neon-js": "0.10.2",
+    "@neon/neon-js": "0.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.5",
-    "better-auth": "1.7.12",
-    "@better-auth/core": "1.7.12",
-    "@better-auth/oauth-provider": "1.7.12",
-    "better-call": "1.4.4"
+    "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

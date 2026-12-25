@@ -72,40 +72,45 @@ const css = `
 .dh-eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--dw-primary)}
 .dw-habits h1{font-size:30px;margin:7px 0}
 .dh-muted{color:var(--dw-text-muted);font-size:13px}
-.dh-primary{background:var(--dw-primary);color:white;border:0;border-radius:9px;padding:11px 16px;font-weight:700}
-.dh-secondary{background:white;border:1px solid var(--dw-border);border-radius:9px;padding:10px 13px;color:var(--dw-text)}
-.dh-danger{background:#fff4f4;color:#b63c49;border:1px solid #f0ced2;border-radius:9px;padding:10px 13px}
-.dh-summary,.dh-card{background:white;border:1px solid #e5e8ef;border-radius:14px;padding:20px}
+.dh-primary{background:var(--dw-primary);color:var(--dw-habits-text);border:0;border-radius:9px;padding:11px 16px;font-weight:700}
+.dh-secondary{background:var(--dw-white-surface);border:1px solid var(--dw-border);border-radius:9px;padding:10px 13px;color:var(--dw-text)}
+.dh-danger{background:var(--dw-habits-bg);color:var(--dw-habits-text-2);border:1px solid var(--dw-habits-border);border-radius:9px;padding:10px 13px}
+.dh-summary,.dh-card{background:var(--dw-white-surface);border:1px solid var(--dw-habits-border-2);border-radius:14px;padding:20px}
 .dh-summary{margin-bottom:18px}
 .dh-number{font-size:32px;font-weight:800;margin:5px 0}
-.dh-meter{height:9px;background:#e9ecf3;border-radius:12px;overflow:hidden;width:220px;max-width:35vw}
+.dh-meter{height:9px;background:var(--dw-progress-track);border-radius:12px;overflow:hidden;width:220px;max-width:35vw}
 .dh-meter span{display:block;height:100%;background:var(--dw-primary)}
-.dh-toolbar{margin:20px 0 14px}
-.dh-input{font:inherit;padding:11px;border:1px solid var(--dw-border);border-radius:9px;color:var(--dw-text);background:white}
+.dh-toolbar{margin:20px 0 14px;flex-wrap:wrap}
+.dh-toolbar-controls{display:flex;gap:8px;min-width:0;max-width:100%}
+.dh-toolbar-controls .dh-input{flex:1;min-width:0}
+.dh-toolbar-controls .dh-secondary{flex-shrink:0}
+.dh-input{font:inherit;padding:11px;border:1px solid var(--dw-border);border-radius:9px;color:var(--dw-text);background:var(--dw-white-surface)}
 .dh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .dh-card h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}
 .dh-description{color:var(--dw-text-muted);font-size:13px;min-height:35px;white-space:pre-wrap;overflow-wrap:anywhere}
 .dh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
 .dh-day{text-align:center;font-size:11px;color:var(--dw-text-muted)}
 .dh-date{padding:8px 0;border-radius:8px;background:var(--dw-surface-soft);margin-top:5px}
-.dh-date.checked{color:white;background:var(--dw-primary)}
+.dh-date.checked{color:var(--dw-habits-text);background:var(--dw-primary)}
 .dh-pill{background:var(--dw-primary-soft);color:var(--dw-primary);padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
 .dh-check{background:var(--dw-primary-soft);color:var(--dw-primary);border:1px solid var(--dw-border);padding:10px;border-radius:9px;font-weight:700}
-.dh-check.checked{background:#eaf8ef;color:#287d50;border-color:#c6e7d1}
+.dh-check.checked{background:var(--dw-habits-bg-2);color:var(--dw-habits-text-3);border-color:var(--dw-habits-border-3)}
 .dh-message{margin:12px 0;padding:12px;background:var(--dw-primary-soft);color:var(--dw-primary-hover);border-radius:9px;font-size:13px}
-.dh-message.error{background:#fff1ef;color:#a53f37}
-.dh-empty{text-align:center;padding:60px 20px;background:white;border:1px dashed var(--dw-border);border-radius:14px;color:var(--dw-text-muted)}
-.dh-overlay{position:fixed;inset:0;z-index:100;background:#17213b70;display:flex;align-items:center;justify-content:center;padding:16px}
-.dh-dialog{width:min(520px,100%);max-height:92vh;overflow-y:auto;background:white;border-radius:16px;padding:24px}
+.dh-message.error{background:var(--dw-habits-bg-3);color:var(--dw-habits-text-4)}
+.dh-empty{text-align:center;padding:60px 20px;background:var(--dw-white-surface);border:1px dashed var(--dw-border);border-radius:14px;color:var(--dw-text-muted)}
+.dh-overlay{position:fixed;inset:0;z-index:100;background:var(--dw-habits-bg-4);display:flex;align-items:center;justify-content:center;padding:16px}
+.dh-dialog{width:min(520px,100%);max-height:92vh;overflow-y:auto;background:var(--dw-white-surface);border-radius:16px;padding:24px}
 .dh-dialog h2{margin:0 0 14px}
 .dh-dialog label{display:block;font-weight:700;font-size:13px;margin:14px 0 7px}
-.dh-dialog input,.dh-dialog textarea{width:100%;font:inherit;border:1px solid var(--dw-border);border-radius:9px;padding:12px;color:var(--dw-text);background:white}
+.dh-dialog input,.dh-dialog textarea{width:100%;font:inherit;border:1px solid var(--dw-border);border-radius:9px;padding:12px;color:var(--dw-text);background:var(--dw-white-surface)}
 .dh-dialog textarea{min-height:115px;resize:vertical}
 .dh-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:18px}
 @media(max-width:720px){
   .dw-habits{padding:20px 14px 90px}
   .dw-habits h1{font-size:25px}
   .dh-grid{grid-template-columns:1fr}
+  .dh-toolbar{flex-direction:column;align-items:stretch}
+  .dh-toolbar-controls{width:100%}
   .dh-summary{padding:16px}
   .dh-overlay{padding:0;align-items:stretch}
   .dh-dialog{width:100%;height:100%;max-height:100vh;border-radius:0}
@@ -532,7 +537,7 @@ export default function HabitsPage() {
   }
 
   return (
-    <main className="dw-habits">
+    <section className="dw-habits">
       <style>{css}</style>
 
       <div className="dh-header">
@@ -602,7 +607,7 @@ export default function HabitsPage() {
       <div className="dh-row dh-toolbar">
         <strong>My daily habits</strong>
 
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="dh-toolbar-controls">
           <input
             className="dh-input"
             aria-label="Search habits"
@@ -819,6 +824,6 @@ export default function HabitsPage() {
           </section>
         </div>
       )}
-    </main>
+    </section>
   );
 }

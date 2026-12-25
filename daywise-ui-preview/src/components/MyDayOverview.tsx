@@ -5,6 +5,7 @@ import {
 } from "react";
 
 import Icon from "./Icons";
+import { sessionDuration } from "../lib/focusDuration";
 import { neon } from "../lib/neon";
 import { dateInTimeZone } from "../types/daywise";
 import "./MyDayOverview.css";
@@ -44,6 +45,7 @@ type HabitSummary = {
 type ActiveFocus = {
   id: string;
   target_minutes: number;
+  started_at: string;
   target_ends_at: string;
 };
 
@@ -176,7 +178,7 @@ async function loadActiveFocus():
   const { data, error } = await neon
     .from("focus_sessions")
     .select(
-      "id,target_minutes,target_ends_at"
+      "id,target_minutes,started_at,target_ends_at"
     )
     .eq("status", "running")
     .maybeSingle();
@@ -267,7 +269,7 @@ function getRemainingSeconds(
   );
 
   return Math.min(
-    session.target_minutes * 60,
+    sessionDuration(session),
     Math.max(0, remaining)
   );
 }
@@ -412,7 +414,7 @@ export default function MyDayOverview({
           100 -
             (
               remainingSeconds /
-              (activeFocus.target_minutes * 60)
+              sessionDuration(activeFocus)
             ) * 100
         )
       )
@@ -660,7 +662,7 @@ export default function MyDayOverview({
                     }
                   >
                     <span
-                      className="md-habit-check"
+                      className="md-habit-check" role="img"
                       aria-label={
                         habit.completed
                           ? "Completed"

@@ -6,6 +6,8 @@ import {
   useState,
 } from "react";
 
+import { parseFocusDuration, formatCountdown, sessionDuration, adjustFocusField, formatAggregateDuration } from "../lib/focusDuration";
+import { finalizeFocus, completionWait } from "../lib/focusCompletion";
 import { neon } from "../lib/neon";
 import {
   useLeaveGuard,
@@ -35,18 +37,6 @@ const SESSION_COLUMNS =
   "id,target_minutes,status,started_at,target_ends_at,ended_at,version";
 
 const PRESETS = [1, 15, 25, 50];
-
-function formatCountdown(seconds: number) {
-  const safe = Math.max(0, seconds);
-  const minutes = Math.floor(safe / 60);
-  const remaining = safe % 60;
-
-  return (
-    String(minutes).padStart(2, "0") +
-    ":" +
-    String(remaining).padStart(2, "0")
-  );
-}
 
 function formatSessionDate(
   value: string,
@@ -82,6 +72,12 @@ const css = `
 .df-eyebrow { color:var(--dw-primary); font-size:11px; letter-spacing:.12em; font-weight:800; }
 .df-header h1 { font-size:30px; margin:4px 0; }
 .df-muted { font-size:13px; color:var(--dw-text-muted); line-height:1.5; }
+.df-daily-summary { margin:16px 0; padding:12px; background:var(--dw-surface-soft); border-radius:12px; }
+.df-daily-summary h3 { font-size:14px; margin:0 0 12px; }
+.df-daily-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.df-daily-metrics strong,.df-daily-metrics span { display:block; overflow-wrap:anywhere; }
+.df-daily-metrics strong { font-size:20px; font-variant-numeric:tabular-nums; }
+.df-daily-metrics span { font-size:12px; color:var(--dw-text-muted); }
 .df-layout { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:16px; align-items:start; }
 .df-card { min-width:0; background:var(--dw-surface); border:1px solid var(--dw-border); border-radius:var(--dw-radius-card); padding:20px; box-shadow:var(--dw-shadow-card); }
 .df-timer-card { text-align:center; container: focus-timer / inline-size; }
@@ -95,12 +91,12 @@ const css = `
 .df-clock { font-size:clamp(28px,12cqi,48px); font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
 .df-edit-clock { display:flex; align-items:center; justify-content:center; gap:2px; width:100%; }
 .df-minute { display:flex; flex-direction:column; align-items:center; width:52%; min-width:0; }
-.dw-focus .df-minute input { width:100%; min-width:0; text-align:center; border:0; background:transparent; color:var(--dw-text); font-size:clamp(28px,12cqi,48px); font-weight:700; font-variant-numeric:tabular-nums; padding:0; appearance:textfield; }
+.dw-focus :is(.df-minute,.df-seconds) input { width:100%; min-width:0; text-align:center; border:0; background:transparent; color:var(--dw-text); font-size:clamp(28px,12cqi,48px); font-weight:700; font-variant-numeric:tabular-nums; padding:0; appearance:textfield; }
 .df-minute input::-webkit-inner-spin-button,.df-minute input::-webkit-outer-spin-button { appearance:none; margin:0; }
 .df-seconds { display:flex; flex-direction:column; align-items:center; width:38%; }
 .df-unit { font-size:10px; color:var(--dw-text-muted); }
 .dw-focus .df-arrow { width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:var(--dw-primary); font-size:20px; line-height:1; }
-.df-minute { touch-action:pan-x; }
+.df-minute,.df-seconds { touch-action:pan-x; }
 .df-actions { display:flex; justify-content:center; gap:8px; margin:4px 0; }
 .dw-focus .df-primary,.dw-focus .df-danger { min-height:44px; border-radius:999px; padding:8px 14px; font-size:13px; font-weight:700; }
 .df-primary { border:0; background:var(--dw-primary); color:var(--dw-on-primary); }
@@ -189,8 +185,8 @@ const css = `
 .df-seconds { display:grid; grid-template-rows:44px auto auto 44px; justify-items:center; }
 .df-seconds .df-clock { grid-row:2; }
 .df-seconds .df-unit { grid-row:3; }
-.df-clock,.dw-focus .df-minute input { font-size:clamp(24px,10cqi,48px); line-height:1.15; }
-.dw-focus .df-minute input { font-family:inherit; }
+.df-clock,.dw-focus :is(.df-minute,.df-seconds) input { font-size:clamp(24px,10cqi,48px); line-height:1.15; }
+.dw-focus :is(.df-minute,.df-seconds) input { font-family:inherit; }
 .df-edit-clock > .df-clock { transform:translateY(-8px); }
 .dw-focus .df-arrow { display:grid; place-items:center; }
 .df-arrow:not(:disabled):hover { background:var(--dw-surface-soft); }
@@ -198,7 +194,7 @@ const css = `
 @container focus-timer (max-width:270px) {
  .df-clock-content { inset:8%; }
  .df-edit-clock { max-width:170px; }
- .df-clock,.dw-focus .df-minute input { font-size:clamp(22px,10cqi,30px); }
+ .df-clock,.dw-focus :is(.df-minute,.df-seconds) input { font-size:clamp(22px,10cqi,30px); }
  .dw-focus .df-primary,.dw-focus .df-danger { min-width:0; padding:8px 10px; font-size:12px; }
 }
 
@@ -209,6 +205,7 @@ export default function FocusPage({
 }: FocusPageProps) {
   const { confirm } = useActionDialog()
   const [duration, setDuration] = useState("25");
+  const [secondsInput, setSecondsInput] = useState("00");
 
   const [active, setActive] =
     useState<FocusSession | null>(null);
@@ -231,6 +228,12 @@ export default function FocusPage({
   // Avoid repeating automatic completion requests
   // for the same session version.
   const attemptedCompletion = useRef("");
+  const completionLifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    completionLifetime.current = controller;
+    return () => { controller.abort(); completionLifetime.current = null; };
+  }, []);
 
   useLeaveGuard(
     "Focus request",
@@ -239,17 +242,18 @@ export default function FocusPage({
   );
 
   const minutes = Number(duration);
+  const seconds = Number(secondsInput);
+  const parsedDuration = parseFocusDuration(duration, secondsInput);
+  const validDuration = parsedDuration !== null;
+  // Precision creation requires explicit development activation and database permission.
+  const precisionEnabled =
+    import.meta.env.DEV &&
+    import.meta.env.VITE_FOCUS_PRECISION_ENABLED === "true";
 
-  const validDuration =
-    Number.isInteger(minutes) &&
-    minutes >= 1 &&
-    minutes <= 120;
-
-  const targetSeconds = active
-    ? active.target_minutes * 60
-    : validDuration
-      ? minutes * 60
-      : 0;
+  const canStart =
+    parsedDuration !== null &&
+    (precisionEnabled || parsedDuration % 60 === 0);
+  const targetSeconds = active ? sessionDuration(active) : parsedDuration ?? 0;
 
   const remainingSeconds = active
     ? Math.min(
@@ -270,24 +274,31 @@ export default function FocusPage({
 
   const circumference = 2 * Math.PI * 90;
   const touchY = useRef<number | null>(null);
+  const secondTouchY = useRef<number | null>(null);
   const minuteInput = useRef<HTMLInputElement>(null);
+  const secondInput = useRef<HTMLInputElement>(null);
   const adjustMinutes = useCallback((delta: number) => {
     if (active || busy) return;
-    setDuration((value) => String(Math.max(1, Math.min(120,
-      (Number.isFinite(Number(value)) ? Math.trunc(Number(value)) : 25) + delta))).padStart(2, "0"));
-  }, [active, busy]);
+    setDuration(value => adjustFocusField(value, delta, seconds > 0 ? 119 : 120));
+  }, [active, busy, seconds]);
+  const adjustSeconds = useCallback((delta: number) => {
+    if (active || busy) return;
+    setSecondsInput(value => adjustFocusField(value, delta, minutes >= 120 ? 0 : 59));
+  }, [active, busy, minutes]);
   useEffect(() => {
-    const input = minuteInput.current;
-    if (!input || active || busy) return;
-    const wheel = (event: WheelEvent) => {
-      if (document.activeElement !== input || event.deltaY === 0) return;
-      event.preventDefault();
-      adjustMinutes(event.deltaY < 0 ? 1 : -1);
-    };
-    input.addEventListener("wheel", wheel, { passive: false });
-    return () => input.removeEventListener("wheel", wheel);
-  }, [active, busy, loading, adjustMinutes]);
-
+    if (active || busy) return;
+    const bindings = [[minuteInput.current, adjustMinutes], [secondInput.current, adjustSeconds]] as const;
+    const cleanup = bindings.map(([input, adjust]) => {
+      const wheel = (event: WheelEvent) => {
+        if (document.activeElement !== input || event.deltaY === 0) return;
+        event.preventDefault();
+        adjust(event.deltaY < 0 ? 1 : -1);
+      };
+      input?.addEventListener("wheel", wheel, { passive: false });
+      return () => input?.removeEventListener("wheel", wheel);
+    });
+    return () => cleanup.forEach(remove => remove());
+  }, [active, busy, loading, adjustMinutes, adjustSeconds]);
 
   // ==========================================
   // LOAD PRIVATE SESSION DATA
@@ -330,6 +341,10 @@ export default function FocusPage({
 
     setNow(Date.now());
     setReady(true);
+    return {
+      active: (activeResult.data ?? null) as FocusSession | null,
+      history: (historyResult.data ?? []) as FocusSession[],
+    };
   }, []);
 
   // ==========================================
@@ -431,15 +446,16 @@ export default function FocusPage({
   // ==========================================
 
   async function startSession() {
-    if (!validDuration || active || !ready) return;
+    if (!canStart || parsedDuration === null || active || !ready) return;
 
     await runAction(async () => {
-      const { data, error } = await neon.rpc(
-        "start_focus_session",
-        {
-          p_target_minutes: minutes,
-        }
-      );
+      const { data, error } = precisionEnabled
+        ? await neon.rpc("start_focus_session_seconds", {
+            p_target_seconds: parsedDuration,
+          })
+        : await neon.rpc("start_focus_session", {
+            p_target_minutes: parsedDuration / 60,
+          });
 
       if (error) {
         throw new Error(error.message);
@@ -461,31 +477,34 @@ export default function FocusPage({
 
   const completeSession = useCallback(
     async (session: FocusSession) => {
+      const signal = completionLifetime.current?.signal;
+      if (!signal || signal.aborted) return;
       await runAction(async () => {
-        const { data, error } = await neon.rpc(
-          "complete_focus_session",
-          {
-            p_session_id: session.id,
-            p_expected_version: session.version,
-          }
-        );
-
-        if (error) {
-          throw new Error(error.message);
-        }
-
-        if (
-          Number(data) !== Number(session.version) + 1
-        ) {
-          throw new Error(
-            "Unexpected saved session version."
-          );
-        }
-
+        await finalizeFocus({
+          signal,
+          attempt: async () => {
+            const { data, error } = await neon.rpc("complete_focus_session", {
+              p_session_id: session.id,
+              p_expected_version: session.version,
+            });
+            if (error) throw Object.assign(new Error(error.message), error);
+            if (Number(data) !== Number(session.version) + 1) {
+              throw Object.assign(new Error("Unexpected saved session version."), { code: "P0001" });
+            }
+          },
+          reconcile: async () => {
+            const latest = await loadSessions();
+            if (latest.history.some(row => row.id === session.id && row.status === "completed")) return "completed";
+            if (latest.active?.id === session.id && Number(latest.active.version) === Number(session.version)) return "same";
+            return "changed";
+          },
+          wait: ms => completionWait(ms, signal),
+          onRetry: () => setNotice({ text: "Finalizing session…", error: false }),
+        });
         return "Focus session completed. Great work!";
       });
     },
-    [runAction]
+    [runAction, loadSessions]
   );
 
   // Automatically finalize expired sessions,
@@ -495,6 +514,7 @@ export default function FocusPage({
     if (
       !active ||
       !ready ||
+      actionLock.current ||
       busy ||
       loading ||
       remainingSeconds > 0
@@ -588,6 +608,12 @@ export default function FocusPage({
   // ==========================================
   // PAGE
   // ==========================================
+
+  // Match Insights: completed sessions are attributed to their planned end date.
+  const dayFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const todayKey = dayFormatter.format(new Date(now));
+  const todayCompleted = history.filter(session => session.status === "completed" && dayFormatter.format(new Date(session.target_ends_at)) === todayKey);
+  const todaySeconds = todayCompleted.reduce((sum, session) => sum + sessionDuration(session), 0);
 
   return (
     <section className="dw-focus">
@@ -697,16 +723,35 @@ export default function FocusPage({
                       }}
                       onTouchEnd={() => { touchY.current = null; }}
                       onTouchCancel={() => { touchY.current = null; }}>
-                      <button type="button" className="df-arrow" aria-label="Increase minutes" disabled={busy || minutes >= 120} onClick={() => adjustMinutes(1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 15 12 9 18 15" /></svg></button>
-                      <input ref={minuteInput} type="number" min={1} max={120} step={1} inputMode="numeric" aria-label="Focus duration in minutes" aria-invalid={!validDuration} value={duration} disabled={busy}
+                      <button type="button" className="df-arrow" aria-label="Increase minutes" disabled={busy || minutes >= (seconds > 0 ? 119 : 120)} onClick={() => adjustMinutes(1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 15 12 9 18 15" /></svg></button>
+                      <input ref={minuteInput} type="text" role="spinbutton" aria-valuemin={0} aria-valuemax={120} aria-valuenow={Number.isFinite(minutes) ? minutes : undefined} inputMode="numeric" aria-label="Focus duration in minutes" aria-invalid={!validDuration} value={duration} disabled={busy}
                         onChange={(event) => setDuration(event.target.value)}
+                        onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); adjustMinutes(event.key === "ArrowUp" ? 1 : -1); } }}
                         onFocus={(event) => event.currentTarget.select()}
-                        onBlur={() => { if (validDuration) setDuration(String(minutes).padStart(2, "0")); }} />
+                        onBlur={() => { if (duration === "") setDuration("00"); else if (/^\d+$/.test(duration) && minutes >= 0 && minutes <= 120) setDuration(String(minutes).padStart(2, "0")); }} />
                       <span className="df-unit">MIN</span>
-                      <button type="button" className="df-arrow" aria-label="Decrease minutes" disabled={busy || minutes <= 1} onClick={() => adjustMinutes(-1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg></button>
+                      <button type="button" className="df-arrow" aria-label="Decrease minutes" disabled={busy || minutes <= 0} onClick={() => adjustMinutes(-1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg></button>
                     </div>
                     <span className="df-clock" aria-hidden="true">:</span>
-                    <div className="df-seconds"><span className="df-clock">00</span><span className="df-unit">SEC</span></div>
+                    <div className="df-seconds"
+                      onTouchStart={(event) => { secondTouchY.current = event.touches[0]?.clientY ?? null; }}
+                      onTouchMove={(event) => {
+                        const y = event.touches[0]?.clientY;
+                        if (y === undefined || secondTouchY.current === null) return;
+                        const delta = secondTouchY.current - y;
+                        if (Math.abs(delta) >= 18) { adjustSeconds(delta > 0 ? 1 : -1); secondTouchY.current = y; }
+                      }}
+                      onTouchEnd={() => { secondTouchY.current = null; }}
+                      onTouchCancel={() => { secondTouchY.current = null; }}>
+                      <button type="button" className="df-arrow" aria-label="Increase seconds" disabled={busy || seconds >= (minutes >= 120 ? 0 : 59)} onClick={() => adjustSeconds(1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 15 12 9 18 15" /></svg></button>
+                      <input ref={secondInput} type="text" role="spinbutton" aria-valuemin={0} aria-valuemax={59} aria-valuenow={Number.isFinite(seconds) ? seconds : undefined} inputMode="numeric" aria-label="Focus duration in seconds" aria-invalid={!validDuration} value={secondsInput} disabled={busy}
+                        onChange={(event) => setSecondsInput(event.target.value)}
+                        onKeyDown={(event) => { if (event.key === "ArrowUp" || event.key === "ArrowDown") { event.preventDefault(); adjustSeconds(event.key === "ArrowUp" ? 1 : -1); } }}
+                        onFocus={(event) => event.currentTarget.select()}
+                        onBlur={() => { if (secondsInput === "") setSecondsInput("00"); else if (/^\d+$/.test(secondsInput) && seconds >= 0 && seconds <= 59) setSecondsInput(String(seconds).padStart(2, "0")); }} />
+                      <span className="df-unit">SEC</span>
+                      <button type="button" className="df-arrow" aria-label="Decrease seconds" disabled={busy || seconds <= 0} onClick={() => adjustSeconds(-1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg></button>
+                    </div>
                   </div>
                 )}
             <div className="df-actions">
@@ -717,7 +762,7 @@ export default function FocusPage({
                   disabled={
                     busy ||
                     !ready ||
-                    !validDuration
+                    !canStart
                   }
                   onClick={() =>
                     void startSession()
@@ -768,25 +813,23 @@ export default function FocusPage({
                   className={
                     "df-preset" +
                     (
-                      (active?.target_minutes ?? minutes)
-                        === preset
+                      (active ? sessionDuration(active) : parsedDuration)
+                        === preset * 60
                         ? " selected"
                         : ""
                     )
                   }
-                  aria-pressed={(active?.target_minutes ?? minutes) === preset}
+                  aria-pressed={(active ? sessionDuration(active) : parsedDuration) === preset * 60}
                   disabled={Boolean(active) || busy}
-                  onClick={() =>
-                    setDuration(String(preset).padStart(2, "0"))
-                  }
+                  onClick={() => { setDuration(String(preset).padStart(2, "0")); setSecondsInput("00"); }}
                 >
                   {preset} min
                 </button>
               ))}
             </div>
 
-            {!active && !validDuration && <p className="df-muted" role="status">Enter a whole number from 1 to 120.</p>}
-            {!active && <p className="df-muted">Adjust minutes directly. Seconds are fixed at 00.</p>}
+            {!active && !validDuration && <p className="df-muted" role="status">Enter a duration from 00:01 to 120:00 using whole numbers.</p>}
+            {!active && validDuration && !canStart && <p className="df-muted" role="status">Second-based sessions are not yet enabled. Choose a whole-minute duration to start.</p>}
             {active ? (
               <div className="df-session-info">
                 <div>
@@ -826,6 +869,15 @@ export default function FocusPage({
               Your 50 most recent finished sessions.
             </div>
 
+            {ready && <div className="df-daily-summary">
+              <h3>Today in recent history</h3>
+              <div className="df-daily-metrics">
+                <div><strong>{formatAggregateDuration(todaySeconds)}</strong><span>Completed focus</span></div>
+                <div><strong>{todayCompleted.length}</strong><span>Completed sessions</span></div>
+              </div>
+              <p className="df-muted">Based on the 50 most recent finished sessions, in your workspace time zone.</p>
+            </div>}
+
             {history.length === 0 ? (
               <div className="df-empty">
                 No finished sessions yet.
@@ -840,7 +892,7 @@ export default function FocusPage({
                 >
                   <div>
                     <div className="df-history-title">
-                      {session.target_minutes}-minute focus
+                      {formatCountdown(sessionDuration(session))} focus
                     </div>
 
                     <div className="df-muted">

@@ -5,6 +5,7 @@ import {
   useState,
 } from "react";
 
+import { sessionDuration, formatAggregateDuration } from "../lib/focusDuration";
 import { neon } from "../lib/neon";
 import { useResumeRefresh } from "../lib/workspaceSync";
 
@@ -27,6 +28,7 @@ type Checkin = {
 type FocusSession = {
   id: string;
   target_minutes: number;
+  started_at: string;
   target_ends_at: string;
 };
 
@@ -46,7 +48,7 @@ type InsightsPageProps = {
 type DailyActivity = {
   date: string;
   tasks: number;
-  focusMinutes: number;
+  focusSeconds: number;
   checkins: number;
 };
 
@@ -112,21 +114,6 @@ function shortDate(date: string) {
     month: "short",
     day: "numeric",
   }).format(new Date(`${date}T12:00:00Z`));
-}
-
-function formatMinutes(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const remaining = minutes % 60;
-
-  if (hours === 0) {
-    return `${remaining}m`;
-  }
-
-  if (remaining === 0) {
-    return `${hours}h`;
-  }
-
-  return `${hours}h ${remaining}m`;
 }
 
 function currentStreak(
@@ -274,7 +261,7 @@ async function loadInsights(
         neon
           .from("focus_sessions")
           .select(
-            "id,target_minutes,target_ends_at"
+            "id,target_minutes,started_at,target_ends_at"
           )
           .eq("status", "completed")
           .gte("target_ends_at", lower)
@@ -315,7 +302,7 @@ function calculateInsights(
       (_, index) => ({
         date: addDays(start, index),
         tasks: 0,
-        focusMinutes: 0,
+        focusSeconds: 0,
         checkins: 0,
       })
     );
@@ -344,11 +331,11 @@ function calculateInsights(
     completedTasks++;
   }
 
-  // Focus time uses planned minutes.
+  // Focus time uses exact planned seconds.
   // Attribute each completed session to
   // the local date of its target ending time.
 
-  let focusMinutes = 0;
+  let focusSeconds = 0;
   let completedSessions = 0;
 
   for (const session of data.focus) {
@@ -361,8 +348,9 @@ function calculateInsights(
 
     if (!day) continue;
 
-    day.focusMinutes += session.target_minutes;
-    focusMinutes += session.target_minutes;
+    const seconds = sessionDuration(session);
+    day.focusSeconds += seconds;
+    focusSeconds += seconds;
     completedSessions++;
   }
 
@@ -476,7 +464,7 @@ function calculateInsights(
     daily,
     completedTasks,
     completedSessions,
-    focusMinutes,
+    focusSeconds,
     totalCheckins,
     totalEligible,
 
@@ -515,7 +503,7 @@ function ActivityChart({
   title: string;
   description: string;
   days: DailyActivity[];
-  metric: "tasks" | "focusMinutes";
+  metric: "tasks" | "focusSeconds";
   unit: string;
 }) {
   const max = Math.max(
@@ -523,7 +511,9 @@ function ActivityChart({
     ...days.map((day) => day[metric])
   );
 
-  const formatUnit = (value: number) => `${value} ${value === 1 ? unit === 'minutes' ? 'minute' : unit === 'tasks' ? 'task' : unit : unit}`;
+  const formatUnit = (value: number) => metric === "focusSeconds"
+    ? formatAggregateDuration(value)
+    : `${value} ${value === 1 ? "task" : unit}`;
 
   const total = days.reduce(
     (sum, day) => sum + day[metric],
@@ -615,7 +605,7 @@ function ActivityChart({
                       <td>
                         {shortDate(day.date)}
                       </td>
-                      <td>{day[metric]}</td>
+                      <td>{metric === "focusSeconds" ? formatUnit(day[metric]) : day[metric]}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -697,6 +687,7 @@ const css = `
   border: 1px solid var(--dw-border);
   border-radius: 9px;
   padding: 10px 14px;
+  min-height: 44px;
 }
 
 .di-button.selected {
@@ -746,6 +737,7 @@ const css = `
   font-size: clamp(22px, 3vw, 30px);
   margin: 5px 0;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .di-section-title {
@@ -794,7 +786,7 @@ const css = `
 
 .di-chart-label {
   color: var(--dw-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 7px;
   text-align: center;
 }
@@ -901,6 +893,9 @@ const css = `
   line-height: 1.7;
 }
 
+ .di-details summary { min-height:44px; padding:12px 0; }
+.di-chart-label { white-space:nowrap; }
+.di-metric { min-height:0; }
 @media (max-width: 950px) {
   .di-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -925,17 +920,18 @@ const css = `
   }
 
   .di-metrics {
-    gap: 10px;
+    gap: 12px;
   }
 
   .di-chart {
-    gap: 3px;
+    gap: 2px;
   }
 
   .di-chart-label {
-    font-size: 9px;
+    font-size: 12px;
   }
 }
+@media (max-width: 400px) { .di-metrics { grid-template-columns:minmax(0,1fr); } .di-header { align-items:flex-start; } }
 `;
 
 // ==========================================
@@ -1093,6 +1089,7 @@ export default function InsightsPage({
 
         <div
           className="di-periods"
+          role="group"
           aria-label="Reporting period"
         >
           {([7, 30] as const).map((days) => (
@@ -1166,8 +1163,8 @@ export default function InsightsPage({
               </div>
 
               <div className="di-value">
-                {formatMinutes(
-                  stats.focusMinutes
+                {formatAggregateDuration(
+                  stats.focusSeconds
                 )}
               </div>
 
@@ -1239,11 +1236,11 @@ export default function InsightsPage({
             <ActivityChart
               title="Daily focus time"
               description={
-                "Planned minutes of completed sessions."
+                "Planned duration of completed sessions."
               }
               days={stats.daily}
-              metric="focusMinutes"
-              unit="minutes"
+              metric="focusSeconds"
+              unit="duration"
             />
           </div>
 
@@ -1327,7 +1324,7 @@ export default function InsightsPage({
             habits and their history are excluded.
             Canceled focus sessions are excluded.
             Best streaks cover all available
-            history. Focus minutes represent
+            history. Focus time represents
             planned session duration, not
             measured attention.
           </p>

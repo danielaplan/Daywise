@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +34,11 @@ import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/dayw
 import { detectDeviceTimezone, dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
 import DaywiseMark from './components/DaywiseMark'
 import QuickFind from './components/QuickFind'
+import { NotificationProvider } from './components/notifications/NotificationProvider'
+import { useNotifications } from './components/notifications/context'
+import ToastViewport from './components/notifications/ToastViewport'
+import OverdueBanner from './components/notifications/OverdueBanner'
+import { useOverdueSnooze } from './components/notifications/useOverdueSnooze'
 import './App.css'
 import LivingLandscape, { LandscapeMotionToggle } from './components/LivingLandscape'
 
@@ -118,7 +124,9 @@ function MyDayPage({
   onTasks,
   onHabits,
   onFocus,
+  overdueReminderShown,
 }: {
+  overdueReminderShown: boolean;
   tasks: DaywiseTask[];
   lists: DaywiseList[];
   timezone: string;
@@ -165,6 +173,7 @@ function MyDayPage({
   const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
   const pastDue = overdue.filter(t => t.planned_date !== today)
   const reviewCount = carry.length + pastDue.length
+  const stripOverdue = overdueReminderShown ? 0 : pastDue.length
   const tabs = [
     { id: 'plan', title: 'Today', count: todayOpen.length },
     { id: 'later', title: 'Catch up', count: reviewCount },
@@ -204,8 +213,8 @@ function MyDayPage({
             <EmptyState icon={doneToday.length ? 'check' : 'calendar'} title={doneToday.length ? 'You’re all caught up' : 'Nothing planned for today'}
               subtitle={reviewCount ? 'Review earlier plans or add something new.' : 'Add a task here to put it on today’s plan.'}/>}
           <button className="agenda-add" onClick={onNew}><Icon name="plus" size={18}/> Add a task for today</button>
-          {reviewCount > 0 && <button className="catch-up" onClick={() => setFilter('later')}>
-            <Icon name="clock" size={17}/>{[pastDue.length && `${pastDue.length} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
+          {stripOverdue + carry.length > 0 && <button className="catch-up" onClick={() => setFilter('later')}>
+            <Icon name="clock" size={17}/>{[stripOverdue && `${stripOverdue} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
           </button>}
         </>}
         {filter === 'later' && <>
@@ -220,7 +229,8 @@ function MyDayPage({
   </div>
 }
 
-function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onNew, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList }: {
+function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onNew, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList, reviewOverdue, onReviewApplied }: {
+  reviewOverdue: boolean; onReviewApplied: () => void
   tasks: DaywiseTask[]; lists: DaywiseList[]; timezone: string; scope: TaskScope; onScope: (s: TaskScope) => void
   search: string; onSearch: (s: string) => void; onNew: () => void; onOpen: (t: DaywiseTask) => void
   onComplete: (t: DaywiseTask) => void; onMove: (t: DaywiseTask) => void
@@ -228,6 +238,12 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
 }) {
   const [priority, setPriority] = useState<'all' | Priority>('all')
   const [due, setDue] = useState<'any' | 'today' | 'overdue' | 'upcoming' | 'none'>('any')
+  useEffect(() => {
+    if (!reviewOverdue) return
+    setPriority('all')
+    setDue('overdue')
+    onReviewApplied()
+  }, [reviewOverdue, onReviewApplied])
   const today = dateInTimeZone(timezone)
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
   const label = scope === 'all' ? 'All tasks' : scope === 'inbox' ? 'Inbox' : scope === 'completed' ? 'Completed' : (lists.find(l => `list:${l.id}` === scope)?.name ?? 'Task list')
@@ -288,6 +304,9 @@ function Workspace({
   authError: string;
 }) {
   const { confirm, listName } = useActionDialog()
+  const { notify, dismissKey } = useNotifications()
+  const [reviewOverdue, setReviewOverdue] = useState(false)
+  const finishReview = useCallback(() => setReviewOverdue(false), [])
   const [route, setRoute] = useState<Route>('myday')
   const [scope, setScope] = useState<TaskScope>('all')
   const [search, setSearch] = useState('')
@@ -299,8 +318,6 @@ function Workspace({
   const [hasSettings, setHasSettings] = useState(true)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState<DaywiseTask | 'new' | null>(null)
   const [mobileMenu, setMobileMenu] = useState(false)
   const [syncError, setSyncError] = useState('')
@@ -551,7 +568,7 @@ function Workspace({
       mutationLock.current ||
       states.some(state => state.busy)
     ) {
-      setError('Please finish the current operation first.')
+      warn('Please finish the current operation first.')
       return false
     }
 
@@ -597,27 +614,29 @@ function Workspace({
     }
   }
 
-  async function mutate(action: () => Promise<void>, success: string) {
-    if (mutationLock.current) return
+  function warn(message: string) {
+    notify({ kind: 'warning', message, key: 'guard' })
+  }
+
+  // Resolves to true only after the server has confirmed the write.
+  async function mutate(action: () => Promise<void>, onFailure?: (message: string) => Promise<void> | void) {
+    if (mutationLock.current) return false
 
     if (!workspaceReady) {
-      setError('Refresh the workspace before making changes.')
-      return
+      warn('Refresh the workspace before making changes.')
+      return false
     }
 
     mutationLock.current = true
     setBusy(true)
-    setError('')
-    setNotice('')
 
     try {
       await action()
-      setNotice(success)
       await refreshAfterWrite()
+      return true
     } catch (caught) {
       const message =
         caught instanceof Error ? caught.message : 'Something went wrong.'
-      setError(message + ' Check the latest records before retrying.')
 
       try {
         if (await refresh()) {
@@ -626,9 +645,77 @@ function Workspace({
       } catch {
         setSyncError('Unable to refresh workspace.')
       }
+
+      if (onFailure) await onFailure(message)
+      else notify({ kind: 'error', message: message + ' Check the latest records before retrying.' })
+      return false
     } finally {
       mutationLock.current = false
       setBusy(false)
+    }
+  }
+
+  type TaskWrite = {
+    task: DaywiseTask
+    /** Returns false if nothing needed to be sent. */
+    write: (task: DaywiseTask) => Promise<{ sent: boolean; version: number | null }>
+    success: string
+    /** Builds the reverse write from the confirmed new version. */
+    undo?: (version: number) => TaskWrite
+  }
+
+  async function runTaskWrite(operation: TaskWrite) {
+    const { task, write, success, undo } = operation
+    const key = `task:${task.id}`
+    let result: { sent: boolean; version: number | null } = { sent: false, version: null }
+
+    const confirmed = await mutate(
+      async () => { result = await write(task) },
+      async message => {
+        // Retry only if the server still holds the exact version we started from.
+        // The write also checks that version, so it cannot be applied twice.
+        let unchanged = false
+        try {
+          unchanged = (await readTask(task.id))?.version === task.version
+        } catch {
+          // Unknown state: do not offer a retry.
+        }
+        notify({
+          kind: 'error',
+          key,
+          message: `Couldn’t confirm the change to “${task.title}”. ${message}` +
+            (unchanged ? '' : ' Check the latest records before trying again.'),
+          action: unchanged ? { label: 'Retry', run: () => void writeRef.current(operation) } : undefined,
+        })
+      },
+    )
+
+    if (!confirmed || !result.sent) return
+    const version = result.version
+    notify({
+      kind: 'success',
+      key,
+      message: success,
+      action: undo && version !== null
+        ? { label: 'Undo', run: () => void writeRef.current(undo(version)) }
+        : undefined,
+    })
+  }
+
+  // Toast buttons outlive the render that created them.
+  const writeRef = useRef(runTaskWrite)
+  useLayoutEffect(() => { writeRef.current = runTaskWrite })
+
+  function planWrite(task: DaywiseTask, date: string, success: string, previous: string | null): TaskWrite {
+    return {
+      task,
+      write: current => saveTaskChanges(current, { ...taskToDraft(current), planned_date: date }),
+      success,
+      undo: version => ({
+        task: { ...task, planned_date: date || null, version },
+        write: current => saveTaskChanges(current, { ...taskToDraft(current), planned_date: previous ?? '' }),
+        success: 'Previous plan restored.',
+      }),
     }
   }
 
@@ -642,7 +729,7 @@ function Workspace({
       editor ||
       isProtected()
     ) {
-      setError(
+      warn(
         'Finish your current edit or refresh the workspace before opening another task.',
       )
       return false
@@ -669,10 +756,7 @@ function Workspace({
   }
   function planTaskForDate(task: DaywiseTask, date: string) {
     if (task.status !== 'open') return
-    void mutate(
-      () => saveTaskChanges(task, { ...taskToDraft(task), planned_date: date }),
-      `Task planned for ${formatDate(date)}.`,
-    )
+    void runTaskWrite(planWrite(task, date, `Task planned for ${formatDate(date)}.`, task.planned_date))
   }
   async function saveEditor(draft: TaskDraft) {
     if (mutationLock.current || !workspaceReady) {
@@ -681,28 +765,24 @@ function Workspace({
 
     mutationLock.current = true
     setBusy(true)
-    setError('')
-    setNotice('')
     const creating = editor === 'new'
 
     try {
+      let sent = true
       if (creating) {
         await createTask(draft)
       } else if (editor) {
-        await saveTaskChanges(editor, draft)
+        dismissKey(`task:${editor.id}`)
+        sent = (await saveTaskChanges(editor, draft)).sent
       } else {
         throw new Error('No task selected')
       }
 
       setEditor(null)
 
-      setNotice(
-        creating
-          ? 'Task created successfully.'
-          : 'Task changes saved.',
-      )
-
       await refreshAfterWrite()
+
+      if (sent) notify({ kind: 'success', message: creating ? 'Task created.' : 'Task changes saved.' })
     } catch (caught) {
       try {
         await refresh()
@@ -739,9 +819,10 @@ function Workspace({
 
     try {
       await deleteTask(editor)
+      dismissKey(`task:${editor.id}`)
       setEditor(null)
-      setNotice('Task permanently deleted.')
       await refreshAfterWrite()
+      notify({ kind: 'success', message: 'Task permanently deleted.' })
     } finally {
       mutationLock.current = false
       setBusy(false)
@@ -755,26 +836,46 @@ function Workspace({
     if (!updated) { setEditor(null); throw new Error('This task is no longer available.') }
     setEditor(updated)
   }
-  function moveTask(task: DaywiseTask) { void mutate(() => moveToToday(task), 'Task moved to today.') }
-  function completeTask(task: DaywiseTask) { void mutate(() => changeCompletion(task), task.status === 'open' ? 'Task completed.' : 'Task reopened.') }
+  function moveTask(task: DaywiseTask) {
+    const today = dateInTimeZone(timezone)
+    void runTaskWrite({
+      ...planWrite(task, today, 'Task moved to today.', task.planned_date),
+      write: async current => ({ sent: true, version: await moveToToday(current) }),
+    })
+  }
+  function completionWrite(task: DaywiseTask): TaskWrite {
+    const completing = task.status === 'open'
+    return {
+      task,
+      write: async current => ({ sent: true, version: await changeCompletion(current) }),
+      success: completing ? 'Task completed.' : 'Task reopened.',
+      // Reopening has no Undo: completing again would replace the original completion time.
+      undo: completing ? version => ({
+        task: { ...task, status: 'completed', version },
+        write: async current => ({ sent: true, version: await changeCompletion(current) }),
+        success: 'Task reopened.',
+      }) : undefined,
+    }
+  }
+  function completeTask(task: DaywiseTask) { void runTaskWrite(completionWrite(task)) }
   async function newList() {
     const input = await listName()
 
     if (input === null) return
 
     if (!input.trim() || input.trim().length > 80) {
-      setError('List name must be 1–80 characters.')
+      warn('List name must be 1–80 characters.')
       return
     }
 
     if (!workspaceReady) {
-      setError('Refresh the workspace first.')
+      warn('Refresh the workspace first.')
       return
     }
 
     if (!await navigate('tasks')) return
 
-    void mutate(async () => {
+    void mutateList(async () => {
       const id = await createList(input)
       setScope(`list:${id}`)
     }, 'List created.')
@@ -782,15 +883,18 @@ function Workspace({
   async function editList(list: DaywiseList) {
     const input = await listName(list.name)
     if (input === null || input.trim() === list.name) return
-    if (!input.trim() || input.trim().length > 80) { setError('List name must be 1–80 characters.'); return }
-    void mutate(() => renameList(list, input), 'List renamed.')
+    if (!input.trim() || input.trim().length > 80) { warn('List name must be 1–80 characters.'); return }
+    void mutateList(() => renameList(list, input), 'List renamed.')
   }
   async function removeList(list: DaywiseList) {
     if (!await confirm({
       title: 'Delete list?', message: `“${list.name}” will be deleted. Its tasks will move to Inbox.`,
       icon: 'trash', action: 'Delete list', destructive: true,
     })) return
-    void mutate(async () => { await deleteList(list); setScope('all') }, 'List deleted. Tasks were preserved in Inbox.')
+    void mutateList(async () => { await deleteList(list); setScope('all') }, 'List deleted. Tasks were preserved in Inbox.')
+  }
+  async function mutateList(action: () => Promise<void>, success: string) {
+    if (await mutate(action)) notify({ kind: 'success', message: success })
   }
   async function navigate(target: Route) {
     if (target === route && !editor) {
@@ -820,6 +924,18 @@ function Workspace({
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [editor, mobileMenu])
+
+  const today = dateInTimeZone(timezone)
+  const overdueCount = tasks.filter(t => t.status === 'open' && t.due_date && t.due_date < today).length
+  const { snoozed, snooze } = useOverdueSnooze(userId, today)
+  const showOverdue = !loading && workspaceReady && !snoozed && overdueCount > 0 && (route === 'myday' || route === 'tasks')
+
+  async function reviewOverdueTasks() {
+    if (!await navigate('tasks')) return
+    setScope('all')
+    setSearch('')
+    setReviewOverdue(true)
+  }
 
   const addTask = route === 'myday' ? () => openNewForDate(dateInTimeZone(timezone)) : openNewTask
   const navContents = <>
@@ -856,7 +972,7 @@ function Workspace({
           <button type="button" title="Search tasks and pages" aria-keyshortcuts="Control+K Meta+K" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
           <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
             disabled={manualRefreshCooling || loading || syncing || busy || authBusy || editor !== null}
-            onClick={() => { if (isProtected()) { setError('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
+            onClick={() => { if (isProtected()) { warn('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
             <Icon name="refresh" className={syncing ? 'rotating' : ''}/></button>
           <button className="btn btn-primary topbar-add" onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
         </div>
@@ -865,14 +981,14 @@ function Workspace({
         ...navigation.map(item => ({ ...item, open: () => navigate(item.route) })),
         { label: 'Settings', icon: 'settings', open: () => navigate('settings') },
       ]}/>}
-      <main className="main-view" aria-busy={loading || busy}>
-        {(notice || error) && <div className={`notice-banner ${error ? 'notice-error' : ''}`} role={error ? 'alert' : 'status'}><Icon name={error ? 'alert' : 'check'} size={17}/><span>{error || notice}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => { setError(''); setNotice('') }}><Icon name="x" size={16}/></button></div>}
+      <main id="workspace-main" tabIndex={-1} className="main-view" aria-busy={loading || busy}>
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>Using {timezone} temporarily. Open Settings to confirm your timezone and enable date-based actions.</span></div>}
-        {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span></div>}
+        {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span>{(route === 'myday' || route === 'tasks' || route === 'planner') && <button type="button" className="btn btn-small btn-secondary" disabled={syncing || busy} onClick={() => void refreshWorkspace()}>Retry</button>}</div>}
+        {showOverdue && <OverdueBanner count={overdueCount} onReview={() => void reviewOverdueTasks()} onLater={() => { snooze(); document.getElementById('workspace-main')?.focus({ preventScroll: true }) }}/>}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
-          <TasksPage tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
+          <MyDayPage overdueReminderShown={showOverdue} tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
+          <TasksPage reviewOverdue={reviewOverdue} onReviewApplied={finishReview} tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
           route === 'habits' ? <HabitsPage key={userId} /> :
@@ -926,6 +1042,7 @@ function Workspace({
       </button>
     </nav>
     {editor !== null && <TaskEditor initialListId={editor === 'new' && route === 'tasks' && scope.startsWith('list:') ? lists.find(list => list.id === scope.slice(5))?.id : undefined} key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
+    <ToastViewport hidden={editor !== null} actionsDisabled={busy || authBusy || !workspaceReady}/>
   </div>
     </WorkspaceSyncContext.Provider>
   )
@@ -996,6 +1113,7 @@ function App() {
   if (isPending || sessionError) return <main className="welcome"><section className="welcome-copy"><p role="status">Unable to verify session.</p><button onClick={() => void signOut()}>Sign out</button></section></main>
   return (
     <ActionDialogProvider key={session.user.id}>
+    <NotificationProvider>
     <Workspace
       userId={session.user.id}
       name={session.user.name || 'You'}
@@ -1003,6 +1121,7 @@ function App() {
       authBusy={authBusy}
       authError={authError}
     />
+    </NotificationProvider>
     </ActionDialogProvider>
   )
 }

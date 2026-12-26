@@ -1,0 +1,39 @@
+.dw-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.dw-toasts { position: fixed; z-index: 40; right: 24px; bottom: 24px; width: min(380px, calc(100vw - 32px)); max-height: 60dvh; overflow-y: auto; }
+.dw-toasts ul { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 8px; }
+
+.dw-toast { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; background: var(--dw-surface); color: var(--dw-text); border: 1px solid var(--dw-border); border-radius: 12px; box-shadow: 0 6px 24px var(--dw-dialog-shadow); }
+.dw-toast p { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.dw-toast__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.dw-toast--success { border-color: var(--dw-success-border); }
+.dw-toast--success .dw-toast__icon { background: var(--dw-success-bg); color: var(--dw-success); }
+.dw-toast--error { border-color: var(--dw-danger-border); }
+.dw-toast--error .dw-toast__icon { background: var(--dw-danger-bg); color: var(--dw-danger); }
+.dw-toast--warning { border-color: var(--dw-warning-border); }
+.dw-toast--warning .dw-toast__icon { background: var(--dw-warning-bg); color: var(--dw-warning); }
+.dw-toast--info { border-color: var(--dw-info-border); }
+.dw-toast--info .dw-toast__icon { background: var(--dw-info-bg); color: var(--dw-info); }
+.dw-toast button { flex: none; min-width: 44px; min-height: 44px; border: 0; border-radius: 8px; background: transparent; }
+.dw-toast__action { color: var(--dw-primary); font-size: 13px; font-weight: 700; padding: 0 10px; }
+.dw-toast__action:disabled { opacity: .5; cursor: default; }
+.dw-toast__close { display: grid; place-items: center; color: var(--dw-text-muted); }
+.dw-toast button:hover:not(:disabled) { background: var(--dw-surface-soft); }
+
+.dw-overdue { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 12px 14px; background: var(--dw-warning-bg); border: 1px solid var(--dw-warning-border); border-radius: 12px; color: var(--dw-text); }
+.dw-overdue__icon { flex: none; display: grid; color: var(--dw-warning); }
+.dw-overdue__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.dw-overdue__text strong { font-size: 14px; }
+.dw-overdue__text span { color: var(--dw-text-muted); }
+.dw-overdue__actions { display: flex; gap: 8px; }
+.dw-overdue__actions .btn { min-height: 44px; }
+
+.notice-banner .btn { flex: none; min-height: 36px; }
+
+@media (max-width: 767px) {
+  .dw-toasts { left: 12px; right: 12px; width: auto; bottom: calc(75px + env(safe-area-inset-bottom, 0px)); max-height: 45dvh; }
+  .dw-overdue { flex-wrap: wrap; }
+  .dw-overdue__text { flex-basis: calc(100% - 40px); }
+  .dw-overdue__actions { width: 100%; }
+  .dw-overdue__actions .btn { flex: 1; }
+}

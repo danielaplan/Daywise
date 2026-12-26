@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verify:release": "npm run build && node scripts/check-release.mjs && node scripts/test-release.mjs"
+    "verify:release": "npm run build && node scripts/check-release.mjs && node scripts/test-release.mjs",
+    "test:visual": "playwright test",
+    "test:visual:report": "playwright show-report"
   },
   "dependencies": {
     "@neon/neon-js": "0.10.3",
@@ -17,6 +19,7 @@
     "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

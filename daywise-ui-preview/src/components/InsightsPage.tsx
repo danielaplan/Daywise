@@ -1,3 +1,4 @@
+import { SlidingGroup } from './TaskControls'
 
 import {
   useEffect,
@@ -511,6 +512,8 @@ function ActivityChart({
     ...days.map((day) => day[metric])
   );
 
+  const peak = days.find(day => day[metric] === max);
+  const weeklyTicks = days.length > 7;
   const formatUnit = (value: number) => metric === "focusSeconds"
     ? formatAggregateDuration(value)
     : `${value} ${value === 1 ? "task" : unit}`;
@@ -537,7 +540,7 @@ function ActivityChart({
       ) : (
         <>
           <div
-            className="di-chart"
+            className={weeklyTicks ? "di-chart di-weekly" : "di-chart"}
             role="img"
             aria-label={
               `${title}: ${formatUnit(total)} ` +
@@ -547,10 +550,8 @@ function ActivityChart({
             {days.map((day, index) => {
               const value = day[metric];
 
-              const showLabel =
-                days.length === 7 ||
-                index % 5 === 0 ||
-                index === days.length - 1;
+              const showLabel = !weeklyTicks || index % 7 === 0;
+              const tick = weeklyTicks ? shortDate(day.date).replace(" ", "\n") : Number(day.date.slice(-2));
 
               return (
                 <div
@@ -563,7 +564,7 @@ function ActivityChart({
                 >
                   <div className="di-bar-track">
                     <div
-                      className="di-bar"
+                      className="di-bar" hidden={value === 0}
                       style={{
                         height:
                           `${value / max * 100}%`,
@@ -572,9 +573,7 @@ function ActivityChart({
                   </div>
 
                   <div className="di-chart-label">
-                    {showLabel
-                      ? Number(day.date.slice(-2))
-                      : "\u00A0"}
+                    {showLabel && tick}
                   </div>
                 </div>
               );
@@ -582,7 +581,7 @@ function ActivityChart({
           </div>
 
           <div className="di-muted">
-            Highest day: {formatUnit(max)}
+            Highest day: {peak && shortDate(peak.date)} · {formatUnit(max)}
           </div>
 
           <details className="di-details">
@@ -602,9 +601,9 @@ function ActivityChart({
                 <tbody>
                   {days.map((day) => (
                     <tr key={day.date}>
-                      <td>
-                        {shortDate(day.date)}
-                      </td>
+                      <th scope="row">
+                        <time dateTime={day.date}>{shortDate(day.date)}, {day.date.slice(0, 4)}</time>
+                      </th>
                       <td>{metric === "focusSeconds" ? formatUnit(day[metric]) : day[metric]}</td>
                     </tr>
                   ))}
@@ -802,7 +801,7 @@ const css = `
 
 .di-habit {
   padding: 16px 0;
-  border-bottom: 1px solid var(--dw-compat-color-108);
+  border-bottom: 1px solid var(--dw-divider);
 }
 
 .di-habit:last-child {
@@ -871,7 +870,7 @@ const css = `
 .di-table td {
   text-align: left;
   padding: 8px;
-  border-bottom: 1px solid var(--dw-compat-color-108);
+  border-bottom: 1px solid var(--dw-divider);
 }
 
 .di-table th:last-child,
@@ -895,7 +894,17 @@ const css = `
 }
 
  .di-details summary { min-height:44px; padding:12px 0; }
-.di-chart-label { white-space:nowrap; }
+/* Reserve equal tick space for every bar, including unlabeled days. */
+.di-weekly .di-chart-label {
+  flex: 0 0 2.6em;
+  line-height: 1.3;
+  width: 3em;
+  align-self: center;
+  white-space: pre;
+}
+.di-weekly .di-chart-column:first-child .di-chart-label { align-self: flex-start; text-align: left; }
+.di-weekly .di-chart-column:nth-last-child(2) .di-chart-label { align-self: flex-end; text-align: right; }
+.di-table tbody th { font-weight: 500; }
 .di-metric { min-height:0; }
 @media (max-width: 950px) {
   .di-metrics {
@@ -1050,18 +1059,7 @@ export default function InsightsPage({
       <style>{css}</style>
 
       <header className="di-header">
-        <div>
-          <div className="di-eyebrow">
-            YOUR PRODUCTIVITY JOURNEY
-          </div>
-
-          <h1>Insights</h1>
-
-          <p className="di-muted">
-            Understand your progress,
-            one day at a time.
-          </p>
-        </div>
+        <h1>Insights</h1>
 
         <button
           type="button"
@@ -1069,14 +1067,12 @@ export default function InsightsPage({
           disabled={loading}
           onClick={refresh}
         >
-          Refresh
+          Refresh insights
         </button>
       </header>
 
       <div className="di-row di-toolbar">
         <div>
-          <strong>Activity overview</strong>
-
           <div className="di-muted">
             {shortDate(
               addDays(today, -(period - 1))
@@ -1088,11 +1084,7 @@ export default function InsightsPage({
           </div>
         </div>
 
-        <div
-          className="di-periods"
-          role="group"
-          aria-label="Reporting period"
-        >
+        <SlidingGroup className="di-periods" label="Reporting period">
           {([7, 30] as const).map((days) => (
             <button
               key={days}
@@ -1111,7 +1103,7 @@ export default function InsightsPage({
               Last {days} days
             </button>
           ))}
-        </div>
+        </SlidingGroup>
       </div>
 
       {loading && (
@@ -1317,18 +1309,11 @@ export default function InsightsPage({
             )}
           </section>
 
-          <p className="di-footnote">
-            Insights are calculated from your
-            existing records using your saved
-            timezone. Reopened or deleted tasks
-            do not count as completed. Deleted
-            habits and their history are excluded.
-            Canceled focus sessions are excluded.
-            Best streaks cover all available
-            history. Focus time represents
-            planned session duration, not
-            measured attention.
-          </p>
+          <details className="di-details di-footnote">
+            <summary>How these insights are calculated</summary>
+            <p>Days follow your saved timezone. Reopened or deleted tasks, deleted habits and their history, and canceled focus sessions are excluded.</p>
+            <p>Best streaks use all available history. Focus time uses planned durations of completed sessions and does not measure attention.</p>
+          </details>
         </>
       )}
     </section>

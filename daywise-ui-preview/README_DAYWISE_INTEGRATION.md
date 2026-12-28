@@ -46,3 +46,32 @@ The current local preview uses development data. Do not publish its dist directo
 - [ ] Delete a list and verify linked tasks are preserved in Inbox.
 - [ ] Test both desktop and mobile widths (mobile task editor fills the screen).
 - [ ] Retest Account B's isolation before treating this UI as secure.
+
+## WP-08 local weather
+
+The Pages project root is `daywise-ui-preview`. Deploy the Pages Functions directory alongside the Vite build using the existing Git integration. A static upload of dist alone cannot serve the endpoint. The next deployment picks up the WEATHER_KV binding for its environment.
+
+| Environment | KV namespace |
+| --- | --- |
+| Preview | daywise-weather-preview |
+| Production | daywise-weather-production |
+
+The app sends a POST to `/api/weather` after the user opts in. Its JSON body is an array of latitude and longitude rounded to tenths of a degree. Coordinates stay out of the URL. The card switches providers automatically and credits the source that supplied the reading. Turning weather off clears the browser choice. The separate local daylight preference remains independent.
+
+Vite dev and preview use memory caching and skip Open-Meteo when D1 is unavailable. In Pages, responses are cached for 30 minutes in the running Worker and Cloudflare Cache API. KV shares readings across regions and keeps a two-hour fallback. Simultaneous misses share a fetch within a Worker instance. Providers have a 4.5 second timeout each. A provider 429 sets a 30-minute cooldown shared through KV. Provider failures never replace a good reading. Cache API and KV errors degrade to the remaining layers.
+
+### Monitoring and limits
+
+Use Cloudflare Pages Functions logs filtered by `daywise-weather`. Count `upstream-request` by source for provider volume. Compare `memory`, `edge`, `kv` and `joined` with `miss` for cache effectiveness. Look for `provider-limited`, `provider-error`, `stale`, `unavailable`, `kv-write-error` and `upstream-throttled`. Application logs exclude coordinates, IP addresses and account data. Responses include X-Weather-Cache for diagnostics.
+
+Each Worker instance allows 12 requests per minute per IP, with 4 new location misses per minute and 20 per hour per IP. Upstream attempts are limited to 24 per minute across providers and 300 per hour per provider per instance. These are best-effort guards. Isolate restarts, separate data centers and KV propagation can cause extra requests. The separate D1 reservation below applies across instances. Monitor KV usage as the number of active areas grows.
+
+The offline HTML landscape gallery is independent of Pages. Its optional live weather controls use direct provider requests. Commercial deployment requires appropriate provider licensing.
+
+### Shared Open-Meteo budget
+
+Both Cloudflare Pages environments bind WEATHER_QUOTA to the same D1 database, daywise-weather-quota. Keep this binding shared even though WEATHER_KV is separate. The initial schema is in weather/quota.sql. The table stores only slot numbers and reservation timestamps.
+
+Each uncached Open-Meteo attempt must reserve one of 9,000 slots through a single D1 write. The oldest slot becomes reusable after 24 hours plus a one-minute safety margin. A failed call still consumes its reservation. There is no midnight reset. Cache hits and MET Norway requests consume no slots. Do not clear this table during a deploy or reset it during a provider outage.
+
+Missing D1 bindings, database errors and full capacity skip Open-Meteo and use the existing fallback. Look for quota-unbound, quota-unavailable and quota-exhausted in weather logs. The independent HTML gallery and any external clients calling providers directly are outside this budget. The cap governs Daywise Worker requests and does not guarantee provider availability or replace licensing requirements.

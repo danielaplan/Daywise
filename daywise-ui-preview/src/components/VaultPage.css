@@ -2,14 +2,14 @@
   --vault-indigo: var(--dw-primary);
   --vault-ink: var(--dw-text);
   --vault-muted: var(--dw-text-muted);
-  --vault-line: var(--dw-compat-color-57);
-  --vault-surface: var(--dw-compat-color-107);
+  --vault-line: var(--dw-divider);
+  --vault-surface: var(--dw-surface);
   color: var(--vault-ink);
   width: 100%;
   min-width: 0;
   padding: 32px clamp(16px, 3.4vw, 42px) 38px;
   box-sizing: border-box;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--dw-font);
 }
 .dw-vault *, .dw-vault *::before, .dw-vault *::after { box-sizing: border-box; }
 .dw-vault button, .dw-vault input, .dw-vault textarea { font: inherit; }
@@ -31,7 +31,7 @@
 .dw-vault__listhead span { font-size: 11px; color: var(--vault-muted); }
 .dw-vault__icon-btn { border: 1px solid var(--dw-border); color: var(--vault-indigo); background: var(--dw-white-surface); width: 33px; height: 33px; border-radius: 8px; font-size: 21px!important; line-height: 1; }
 .dw-vault__search { margin: 0 15px 16px; display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--dw-vault-border); border-radius: 9px; color: var(--dw-text-muted); background: var(--dw-white-surface); }
-.dw-vault__search > span { font-size: 22px; line-height: .8; }
+.dw-vault__search > svg, .dw-vault__privacy > svg { flex: none; }
 .dw-vault__search input { border: 0; background: transparent; outline: none; min-width: 0; flex: 1; color: var(--vault-ink); font-size: 12px; }
 .dw-vault__search input:focus { outline: 0; }
 .dw-vault__search:focus-within { border-color: var(--dw-focus-ring); }

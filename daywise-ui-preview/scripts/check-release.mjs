@@ -17,7 +17,7 @@ const expected = [
   '  X-Content-Type-Options: nosniff',
   '  X-Frame-Options: DENY',
   '  Referrer-Policy: no-referrer',
-  '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(self)',
 ]
 assert.ok(rules.trimEnd().replaceAll('\r', '') === expected.join('\n'), 'Unexpected release header policy')
 

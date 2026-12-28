@@ -20,7 +20,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const dark = appearance === 'dark' || (appearance === 'system' && media.matches)
       document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#101D18' : '#F8F8F3')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141918' : '#F7F6F0')
     }
     apply()
     media.addEventListener('change', apply)

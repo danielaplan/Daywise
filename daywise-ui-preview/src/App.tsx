@@ -1,3 +1,6 @@
+import { WeatherCard, useWeather } from './components/LocalWeather'
+import { createContext, useContext } from 'react'
+import { SlidingGroup, TaskAction } from './components/TaskControls'
 import {
   useCallback,
   useEffect,
@@ -30,6 +33,7 @@ import {
 import type { LeaveState } from './lib/workspaceSync'
 import { ActionDialogProvider, useActionDialog } from './components/ActionDialog'
 import { neon } from './lib/neon'
+import { priorityLabels } from './types/daywise'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from './types/daywise'
 import { detectDeviceTimezone, dateInTimeZone, formatDate, sortTasks, taskToDraft, timeGreeting } from './types/daywise'
 import DaywiseMark from './components/DaywiseMark'
@@ -59,23 +63,36 @@ function Badge({ children, kind = 'neutral' }: { children: ReactNode; kind?: str
   return <span className={`badge badge-${kind}`}>{children}</span>
 }
 
+const CompletingTask = createContext<string | null>(null)
+
+function TaskCheckbox({ task, onComplete }: {
+  task: DaywiseTask
+  onComplete: (task: DaywiseTask) => void
+}) {
+  const pending = useContext(CompletingTask) === task.id
+  const completed = task.status === 'completed'
+  return (
+    <button type="button" role="checkbox" aria-checked={completed || pending}
+      aria-busy={pending} disabled={pending}
+      className={`task-checkbox ${completed || pending ? 'is-checked' : ''}`}
+      aria-label={`${completed ? 'Reopen' : 'Complete'} ${task.title}`}
+      onClick={() => onComplete(task)}>
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 8.5 6.3 12 13 4.5" pathLength="1" fill="none" stroke="currentColor"
+          strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  )
+}
+
 function PriorityBadge({ priority }: { priority: Priority }) {
-  return <Badge kind={priority}><span className={`priority-dot ${priority}`} />{priority[0].toUpperCase() + priority.slice(1)}</Badge>
+  return <Badge kind={priority}>{priorityLabels[priority]}</Badge>
 }
 
 function DateLabel({ date, today, danger }: { date: string | null; today: string; danger?: boolean }) {
-  if (!date) return <span className="muted">—</span>
+  if (!date) return <span className="task-date-empty">Not set</span>
   const overdue = danger && date < today
   return <span className={overdue ? 'date-overdue' : date === today ? 'date-today' : ''}>{date === today ? 'Today' : formatDate(date)}</span>
-}
-
-function PageTitle({ eyebrow, title, caption, action }: { eyebrow: string; title: string; caption: string; action?: ReactNode }) {
-  return (
-    <div className="page-title-row">
-      <div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="page-subtitle">{caption}</p></div>
-      {action && <div className="title-action">{action}</div>}
-    </div>
-  )
 }
 
 function TaskCard({ task, listName, today, onOpen, onComplete, onMove, compact = false }: {
@@ -84,10 +101,7 @@ function TaskCard({ task, listName, today, onOpen, onComplete, onMove, compact =
 }) {
   return (
     <div className={`task-card task-card-${task.priority} ${compact ? 'task-card-compact' : ''}`}>
-      <button className={`task-checkbox ${task.status === 'completed' ? 'is-checked' : ''}`}
-        title={task.status === 'completed' ? 'Reopen task' : 'Mark task complete'}
-        aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`}
-        onClick={() => onComplete(task)}><Icon name="check" size={13} /></button>
+      <TaskCheckbox task={task} onComplete={onComplete} />
       <button type="button" className="task-card-main" onClick={() => onOpen(task)}>
         <div className={`task-card-name ${task.status === 'completed' ? 'done-text' : ''}`}>{task.title}</div>
         <div className="task-card-meta">
@@ -109,7 +123,55 @@ function TaskCard({ task, listName, today, onOpen, onComplete, onMove, compact =
 }
 
 function EmptyState({ icon, title, subtitle, action }: { icon: IconName; title: string; subtitle: string; action?: ReactNode }) {
-  return <div className="empty-state"><div className="empty-symbol"><Icon name={icon} size={24} /></div><h3>{title}</h3><p>{subtitle}</p>{action}</div>
+  return <div className="empty-state"><div className="empty-symbol"><Icon name={icon} size={24} /></div><h2>{title}</h2><p>{subtitle}</p>{action}</div>
+}
+
+function TodayStack({ children }: { children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null)
+  const [position, setPosition] = useState({ above: 0, below: 0 })
+
+  useLayoutEffect(() => {
+    const panel = list.current!
+    function update() {
+      const bounds = panel.getBoundingClientRect()
+      let above = 0
+      let below = 0
+      for (const row of panel.children) {
+        const rect = row.getBoundingClientRect()
+        if (rect.top < bounds.top - 1) above++
+        if (rect.bottom > bounds.bottom + 1) below++
+      }
+      setPosition(prev => prev.above === above && prev.below === below ? prev : { above, below })
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    for (const row of panel.children) observer.observe(row)
+    panel.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => {
+      panel.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [children])
+
+  const { above, below } = position
+  const overflow = above + below > 0
+  return <>
+    <div className="daily-plan-items" id="today-stack" ref={list}
+      role="region" aria-label="Today’s open tasks" tabIndex={overflow ? 0 : undefined}>
+      {children}
+    </div>
+    {overflow && <button type="button" className="today-scroll" aria-controls="today-stack"
+      onClick={() => {
+        const panel = list.current!
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        if (below) panel.scrollBy({ top: panel.clientHeight, behavior })
+        else panel.scrollTo({ top: 0, behavior })
+      }}>
+      {below ? `${below} more ${below === 1 ? 'task' : 'tasks'} below` : 'Back to first task'}
+      <Icon name="chevron-down" size={16} style={{ transform: below ? undefined : 'rotate(180deg)' }} />
+    </button>}
+  </>
 }
 
 function MyDayPage({
@@ -117,22 +179,20 @@ function MyDayPage({
   lists,
   timezone,
   userName,
-  onNew,
   onOpen,
   onComplete,
   onMove,
   onTasks,
   onHabits,
   onFocus,
-  overdueReminderShown,
+  reminder,
 }: {
-  overdueReminderShown: boolean;
+  reminder: ReactNode;
   tasks: DaywiseTask[];
   lists: DaywiseList[];
   timezone: string;
   userName: string;
 
-  onNew: () => void;
   onOpen: (t: DaywiseTask) => void;
   onComplete: (t: DaywiseTask) => void;
   onMove: (t: DaywiseTask) => void;
@@ -141,6 +201,7 @@ function MyDayPage({
   onHabits: () => void;
   onFocus: () => void;
 }) {
+  const weather = useWeather()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     let timer: number
@@ -165,58 +226,94 @@ function MyDayPage({
   const unfinished = sortTasks(openTasks.filter(t => t.planned_date && t.planned_date < today))
   const doneToday = tasks.filter(t => t.status === 'completed' && t.completed_at && dateInTimeZone(timezone, new Date(t.completed_at)) === today)
   const totalToday = todayOpen.length + doneToday.length
+  const planComplete = todayOpen.length === 0 && doneToday.length > 0
   const percent = totalToday ? Math.round((doneToday.length / totalToday) * 100) : 0
-  const [filter, setFilter] = useState<'plan' | 'later' | 'done'>('plan')
+  const [filter, setFilter] = useState<'upcoming' | 'later' | 'done'>('later')
+  const agendaTitle = useRef<HTMLHeadingElement>(null)
+  const upcoming = openTasks.filter(t => t.planned_date && t.planned_date > today && (!t.due_date || t.due_date >= today))
+    .sort((a, b) => (a.planned_date ?? '').localeCompare(b.planned_date ?? ''))
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
   const firstName = userName.trim().split(/\s+/)[0] || 'there'
   const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: timezone }).format(now)
   const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
   const pastDue = overdue.filter(t => t.planned_date !== today)
   const reviewCount = carry.length + pastDue.length
-  const stripOverdue = overdueReminderShown ? 0 : pastDue.length
   const tabs = [
-    { id: 'plan', title: 'Today', count: todayOpen.length },
     { id: 'later', title: 'Catch up', count: reviewCount },
     { id: 'done', title: 'Completed', count: doneToday.length },
+    { id: 'upcoming', title: 'Upcoming', count: upcoming.length },
   ] as const
   function cards(items: DaywiseTask[]) {
     return items.map(t => <TaskCard key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''}
       today={today} onOpen={onOpen} onComplete={onComplete} onMove={onMove} compact/>)
   }
   return <div className="page-stack day-page">
-    <section className="day-hero">
-      <LivingLandscape timezone={timezone} />
-      <div className="hero-content">
+    <section className={`day-hero daily-banner${planComplete ? ' plan-complete' : ''}`}>
+      <LivingLandscape timezone={timezone} weather={weather.reading?.sky} />
+      <div className="daily-banner-top">
         <p className="day-date"><Icon name="calendar" size={16}/>{date}</p>
-        <h1>{timeGreeting(timezone, now)}, {firstName}.</h1>
-        <p>{totalToday === 0 ? 'Your day is open. What would you like to do?' : todayOpen.length === 0
-          ? 'All your tasks for today are complete.' : `You have ${todayOpen.length} ${todayOpen.length === 1 ? 'task' : 'tasks'} left for today.`}</p>
-        {totalToday > 0 && <div className="day-progress">
-          <div className="day-meter" role="progressbar" aria-label="Today’s task progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-            <div style={{ width: percent + '%' }} />
-          </div>
-          <b>{doneToday.length} of {totalToday} done</b>
-        </div>}
       </div>
+      <h1>{timeGreeting(timezone, now)}, {firstName}.</h1>
+      <div className="daily-plan">
+        {planComplete ? (
+          <div className="plan-finished" role="status" aria-atomic="true">
+            <span className="plan-finished-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <path d="M4 12.5 9.5 18 20 6" pathLength="1" stroke="currentColor"
+                  strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div className="plan-finished-details">
+              <h2>Today’s plan is complete</h2>
+              <p>{doneToday.length} of {totalToday} done · 100%</p>
+              {reviewCount > 0 && <button type="button" onClick={() => {
+                setFilter('later')
+                agendaTitle.current?.focus()
+              }}>
+                Earlier tasks are in Catch up. <Icon name="arrow-right" size={15}/>
+              </button>}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="daily-plan-heading">
+              <h2>Today’s tasks</h2>
+              {totalToday > 0 && <div className="day-progress">
+                <b>{doneToday.length} of {totalToday} done · {percent}%</b>
+                <div className="day-meter" role="progressbar" aria-label="Today’s task progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                  <div style={{ width: percent + '%' }} />
+                </div>
+              </div>}
+            </div>
+            {reminder}
+            {todayOpen.length ? <TodayStack>{cards(todayOpen)}</TodayStack> :
+              <div className="daily-plan-empty" role="status">
+                <EmptyState icon="calendar"
+                  title="Nothing planned for today"
+                  subtitle={reviewCount ? 'Earlier tasks are in Catch up.' : 'Use Add to plan a task for today.'}/>
+              </div>}
+          </>
+        )}
+        {planComplete && reminder}
+        {!planComplete && !reminder && pastDue.length + carry.length > 0 && <button className="catch-up" onClick={() => {
+            setFilter('later')
+            agendaTitle.current?.focus()
+          }}>
+            <Icon name="clock" size={17}/>{[pastDue.length && `${pastDue.length} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
+          </button>}
+      </div>
+      <WeatherCard weather={weather} />
     </section>
     <div className="dashboard-grid">
       <section className="agenda">
-        <div className="agenda-heading"><h2>My tasks</h2>
+        <div className="agenda-heading"><h2 ref={agendaTitle} tabIndex={-1}>My tasks &amp; catch up</h2>
           <button className="text-link" onClick={onTasks}>All tasks <Icon name="arrow-right" size={16}/></button>
         </div>
-        <div className="agenda-tabs" role="group" aria-label="Show tasks">
+        <SlidingGroup className="agenda-tabs" label="Show tasks">
           {tabs.map(tab => <button type="button" key={tab.id} aria-pressed={filter === tab.id} onClick={() => setFilter(tab.id)}>
             {tab.title} <span>{tab.count}</span></button>)}
-        </div>
-        {filter === 'plan' && <>
-          {todayOpen.length ? cards(todayOpen) :
-            <EmptyState icon={doneToday.length ? 'check' : 'calendar'} title={doneToday.length ? 'You’re all caught up' : 'Nothing planned for today'}
-              subtitle={reviewCount ? 'Review earlier plans or add something new.' : 'Add a task here to put it on today’s plan.'}/>}
-          <button className="agenda-add" onClick={onNew}><Icon name="plus" size={18}/> Add a task for today</button>
-          {stripOverdue + carry.length > 0 && <button className="catch-up" onClick={() => setFilter('later')}>
-            <Icon name="clock" size={17}/>{[stripOverdue && `${stripOverdue} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
-          </button>}
-        </>}
+        </SlidingGroup>
+        {filter === 'upcoming' && (upcoming.length ? cards(upcoming) : <EmptyState icon="calendar" title="No upcoming plans" subtitle="Tasks planned for future dates will appear here."/>)}
         {filter === 'later' && <>
           {pastDue.length > 0 && <><h3>Overdue</h3>{cards(pastDue)}</>}
           {carry.length > 0 && <><h3>Unfinished plans</h3>{cards(carry)}</>}
@@ -229,13 +326,15 @@ function MyDayPage({
   </div>
 }
 
-function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onNew, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList, reviewOverdue, onReviewApplied }: {
+function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList, reviewOverdue, onReviewApplied }: {
   reviewOverdue: boolean; onReviewApplied: () => void
   tasks: DaywiseTask[]; lists: DaywiseList[]; timezone: string; scope: TaskScope; onScope: (s: TaskScope) => void
-  search: string; onSearch: (s: string) => void; onNew: () => void; onOpen: (t: DaywiseTask) => void
+  search: string; onSearch: (s: string) => void; onOpen: (t: DaywiseTask) => void
   onComplete: (t: DaywiseTask) => void; onMove: (t: DaywiseTask) => void
   onCreateList: () => void; onRenameList: (list: DaywiseList) => void; onDeleteList: (list: DaywiseList) => void
 }) {
+  const taskSearch = useRef<HTMLInputElement>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [priority, setPriority] = useState<'all' | Priority>('all')
   const [due, setDue] = useState<'any' | 'today' | 'overdue' | 'upcoming' | 'none'>('any')
   useEffect(() => {
@@ -261,31 +360,105 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   }))
   const activeCount = tasks.filter(t => t.status === 'open').length
   const overdueCount = tasks.filter(t => t.status === 'open' && t.due_date && t.due_date < today).length
+  const dueLabels = { any: 'Any due date', overdue: 'Overdue', today: 'Due today', upcoming: 'Upcoming', none: 'No due date' }
+  const activeFilters = [
+    priority !== 'all' && `${priorityLabels[priority]} priority`,
+    due !== 'any' && dueLabels[due],
+  ].filter(Boolean)
+  const hasFilters = Boolean(search.trim()) || activeFilters.length > 0
+
+  const filterToggle = useRef<HTMLButtonElement>(null)
+
+  function clearFilters() {
+    setPriority('all')
+    setDue('any')
+    filterToggle.current?.focus()
+  }
   const selectedList = scope.startsWith('list:') ? lists.find(l => l.id === scope.slice(5)) : null
 
-  return <div className="page-stack">
-    <PageTitle eyebrow="Tasks" title={label} caption="Search, filter, or open a task to edit it."
-      action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" /> New task</button>} />
-    <div className="task-pills" role="group" aria-label="Task lists">
-      <button className={scope === 'all' ? 'selected' : ''} aria-pressed={scope === 'all'} onClick={() => onScope('all')}>All tasks <span>{activeCount}</span></button>
-      <button className={scope === 'inbox' ? 'selected' : ''} aria-pressed={scope === 'inbox'} onClick={() => onScope('inbox')}>Inbox <span>{tasks.filter(t => t.status === 'open' && !t.list_id).length}</span></button>
-      <button className={scope === 'completed' ? 'selected' : ''} aria-pressed={scope === 'completed'} onClick={() => onScope('completed')}>Completed <span>{tasks.filter(t => t.status === 'completed').length}</span></button>
-      {lists.map(l => <button key={l.id} className={scope === `list:${l.id}` ? 'selected' : ''} aria-pressed={scope === `list:${l.id}`} onClick={() => onScope(`list:${l.id}`)}>{l.name}</button>)}
-      <button className="pill-add" onClick={onCreateList} title="Create list" aria-label="Create list"><Icon name="plus" size={16}/></button>
+  const scopes: { value: TaskScope; name: string; count?: number }[] = [
+    { value: 'all', name: 'All tasks', count: activeCount },
+    { value: 'inbox', name: 'Inbox', count: tasks.filter(t => t.status === 'open' && !t.list_id).length },
+    { value: 'completed', name: 'Completed', count: tasks.filter(t => t.status === 'completed').length },
+    ...lists.map(list => ({ value: `list:${list.id}` as const, name: list.name })),
+  ]
+
+  return <div className="page-stack tasks-page">
+    <h1 className="dw-sr-only">{label}</h1>
+    <div className="task-controls">
+      <div className="task-pills" role="group" aria-label="Task lists">
+        <label className="task-scope-picker">
+          List
+          <select value={scope} onChange={event => onScope(event.target.value as TaskScope)}>
+            {scopes.map(({ value, name, count }) => (
+              <option key={value} value={value}>{name}{count !== undefined ? ` (${count})` : ''}</option>
+            ))}
+          </select>
+        </label>
+        <button className="pill-add" onClick={onCreateList} title="Create list" aria-label="Create list"><Icon name="plus" size={16}/></button>
+      </div>
+      <div className="toolbar-search">
+        <Icon name="search" size={18}/>
+        <input ref={taskSearch} value={search} onChange={e => onSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks" />
+        {search && <button type="button" className="icon-button" aria-label="Clear search"
+          onClick={() => { onSearch(''); taskSearch.current?.focus() }}>
+          <Icon name="x" size={16}/>
+        </button>}
+      </div>
+      <button ref={filterToggle} type="button" className="btn btn-secondary task-filter-toggle"
+        aria-expanded={filtersOpen} aria-controls="task-filters"
+        onClick={() => setFiltersOpen(open => !open)}>
+        <Icon name="filter" size={16} /> Filters{activeFilters.length > 0 && ` (${activeFilters.length})`}
+      </button>
     </div>
-    {selectedList && <div className="list-actions"><span>Managing “{selectedList.name}”</span><button className="text-link" onClick={() => onRenameList(selectedList)}><Icon name="edit" size={14}/> Rename list</button><button className="text-link danger-link" onClick={() => onDeleteList(selectedList)}><Icon name="trash" size={14}/> Delete list</button></div>}
-    <div className="toolbar tasks-toolbar"><label className="toolbar-search"><Icon name="search" size={18}/><input value={search} onChange={e => onSearch(e.target.value)} placeholder="Search tasks" aria-label="Search tasks" /></label>
+    {activeFilters.length > 0 && !filtersOpen && (
+      <div className="task-filter-summary">
+        <span>{activeFilters.join(' · ')}</span>
+        {filtered.length > 0 && <button type="button" className="text-link" onClick={clearFilters}>Clear filters</button>}
+      </div>
+    )}
+    {selectedList && <details className="task-list-options">
+      <summary>Manage list</summary>
+      <div className="list-actions">
+        <strong>{selectedList.name}</strong>
+        <button className="btn btn-secondary" onClick={() => onRenameList(selectedList)}><Icon name="edit" size={14}/> Rename list</button>
+        <button className="btn btn-danger-ghost" onClick={() => onDeleteList(selectedList)}><Icon name="trash" size={14}/> Delete list</button>
+      </div>
+    </details>}
+    <div id="task-filters" className="tasks-toolbar" hidden={!filtersOpen}>
       <label className="toolbar-select"><Icon name="filter" size={17}/><select value={priority} onChange={e => setPriority(e.target.value as typeof priority)} aria-label="Filter priority"><option value="all">All priorities</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select></label>
-      <label className="toolbar-select"><Icon name="calendar" size={17}/><select value={due} onChange={e => setDue(e.target.value as typeof due)} aria-label="Filter due date"><option value="any">Any due date</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No due date</option></select></label>
+      <label className="toolbar-select"><Icon name="calendar" size={17}/><select value={due} onChange={e => setDue(e.target.value as typeof due)} aria-label="Filter due date">{Object.entries(dueLabels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+      {activeFilters.length > 0 && filtered.length > 0 && <button type="button" className="text-link" onClick={clearFilters}>Clear filters</button>}
+      <div className="sort-hint">Highest priority first, then due date</div>
     </div>
-    <div className="sort-hint"><Icon name="list" size={15}/> Sorted by priority (high to low), then due date</div>
-    {filtered.length ? <section className="task-table"><div className="task-table-header"><span>Task details</span><span>List</span><span>Priority</span><span>Planned</span><span>Due date</span><span>Actions</span></div>
+    {filtered.length ? <section className="task-table" aria-label={label}>
+      <div className="task-table-header"><span>Task details</span><span>List</span><span>Priority</span><span>Planned</span><span>Due date</span><span>Actions</span></div>
       {filtered.map(task => <div className={`task-table-row priority-line-${task.priority}`} key={task.id}>
-        <div className="task-name-cell"><button className={`task-checkbox ${task.status === 'completed' ? 'is-checked' : ''}`} onClick={() => onComplete(task)} title={task.status === 'completed' ? 'Reopen' : 'Mark done'} aria-label={`${task.status === 'completed' ? 'Reopen' : 'Complete'} ${task.title}`}><Icon name="check" size={13}/></button><button className={`task-name-button ${task.status === 'completed' ? 'done-text' : ''}`} onClick={() => onOpen(task)}>{task.title}{task.description && <small>{task.description}</small>}</button></div>
+        <div className="task-name-cell"><TaskCheckbox task={task} onComplete={onComplete} /><button className={`task-name-button ${task.status === 'completed' ? 'done-text' : ''}`} onClick={() => onOpen(task)}>{task.title}{task.description && <small>{task.description}</small>}</button></div>
         <div className="table-list-name"><Icon name="folder" size={14}/>{names[task.list_id ?? ''] ?? 'Inbox'}</div>
-        <div><PriorityBadge priority={task.priority}/></div><div className="table-date"><DateLabel date={task.planned_date} today={today}/></div><div className="table-date"><DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></div>
-        <div className="table-actions"><button className="icon-button" aria-label={`Edit ${task.title}`} title="Edit" onClick={() => onOpen(task)}><Icon name="edit" size={17}/></button>{task.status === 'open' && task.planned_date !== today && <button className="icon-button" aria-label={`Move ${task.title} to today`} title="Move to today" onClick={() => onMove(task)}><Icon name="calendar" size={17}/></button>}</div>
-      </div>)}</section> : <EmptyState icon="inbox" title="No tasks found" subtitle="Try clearing your search or filters, or create a new task." action={<button className="btn btn-primary" onClick={onNew}><Icon name="plus" size={16}/> Add a task</button>}/>}
+        <div><PriorityBadge priority={task.priority}/></div><div className="table-date"><span className="task-date-label">Planned </span><DateLabel date={task.planned_date} today={today}/></div><div className="table-date"><span className="task-date-label">Due </span><DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></div>
+        <div className="table-actions">
+          <TaskAction label="Edit task" name={`Edit ${task.title}`} onClick={() => onOpen(task)}>
+            <Icon name="edit" size={17}/>
+          </TaskAction>
+          {task.status === 'open' && task.planned_date !== today && (
+            <TaskAction label="Move to today" name={`Move ${task.title} to today`} onClick={() => onMove(task)}>
+              <Icon name="calendar" size={17}/>
+            </TaskAction>
+          )}
+        </div>
+      </div>)}</section> : (
+        <EmptyState icon="inbox" title="No tasks found"
+          subtitle={hasFilters ? 'Try changing your search or filters.' : 'There are no tasks in this view yet.'}
+          action={hasFilters && (
+            <button type="button" className="btn btn-secondary" onClick={() => {
+              onSearch('')
+              setPriority('all')
+              setDue('any')
+              taskSearch.current?.focus()
+            }}>Reset view</button>
+          )} />
+      )}
     <div className="table-footer"><span>Showing {filtered.length} task{filtered.length === 1 ? '' : 's'} · {activeCount} open · {overdueCount} overdue</span></div>
   </div>
 }
@@ -317,6 +490,7 @@ function Workspace({
   const [newPlannedDate, setNewPlannedDate] = useState('')
   const [hasSettings, setHasSettings] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [completingId, setCompletingId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [editor, setEditor] = useState<DaywiseTask | 'new' | null>(null)
   const [mobileMenu, setMobileMenu] = useState(false)
@@ -385,55 +559,65 @@ function Workspace({
     [registerGuard, isProtected],
   )
 
-  useEffect(() => {
-    if (!mobileMenu) return
+  const menuOpener = useRef<HTMLButtonElement | null>(null)
 
+  function openMobileMenu(event: React.MouseEvent<HTMLButtonElement>) {
+    menuOpener.current = event.currentTarget
+    setMobileMenu(true)
+  }
+
+  useLayoutEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)')
+    const sidebar = document.getElementById('workspace-sidebar')
+    const currentPage = sidebar?.querySelector<HTMLButtonElement>('[aria-current="page"]')
 
-    if (desktop.matches) {
+    if (!mobileMenu) {
+      // Restore focus after React removes inert from the workspace.
+      if (menuOpener.current) {
+        const target = desktop.matches ? currentPage : menuOpener.current
+        target?.focus({ preventScroll: true })
+        menuOpener.current = null
+      }
+      return
+    }
+
+    if (desktop.matches || !sidebar) {
       setMobileMenu(false)
       return
     }
 
-    const previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
+    const initialFocus = currentPage ?? sidebar.querySelector<HTMLButtonElement>('.sidebar-close')
+    initialFocus?.focus()
 
-    const sidebar = document.getElementById('workspace-sidebar')
-    const firstButton =
-      sidebar?.querySelector<HTMLButtonElement>(
-        '.sidebar-nav button.active',
-      ) ??
-      sidebar?.querySelector<HTMLButtonElement>(
-        '.sidebar-nav button',
-      )
+    function handleKey(event: KeyboardEvent) {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
 
-    firstButton?.focus()
-
-    function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
         setMobileMenu(false)
+      } else if (event.key === 'Tab') {
+        const buttons = sidebar?.querySelectorAll<HTMLButtonElement>('button:enabled')
+        if (!buttons?.length) return
+        const first = buttons[0]
+        const last = buttons[buttons.length - 1]
+        if (!sidebar?.contains(document.activeElement) ||
+            document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault()
+          const next = event.shiftKey ? last : first
+          next.focus()
+        }
       }
     }
 
     function handleResize() {
-      if (desktop.matches) {
-        setMobileMenu(false)
-      }
+      if (desktop.matches) setMobileMenu(false)
     }
 
-    window.addEventListener('keydown', handleEscape)
+    window.addEventListener('keydown', handleKey)
     desktop.addEventListener('change', handleResize)
-
     return () => {
-      window.removeEventListener('keydown', handleEscape)
+      window.removeEventListener('keydown', handleKey)
       desktop.removeEventListener('change', handleResize)
-
-      if (!desktop.matches && previousFocus?.isConnected) {
-        previousFocus.focus()
-      }
     }
   }, [mobileMenu])
 
@@ -650,6 +834,7 @@ function Workspace({
       else notify({ kind: 'error', message: message + ' Check the latest records before retrying.' })
       return false
     } finally {
+      setCompletingId(null)
       mutationLock.current = false
       setBusy(false)
     }
@@ -847,7 +1032,22 @@ function Workspace({
     const completing = task.status === 'open'
     return {
       task,
-      write: async current => ({ sent: true, version: await changeCompletion(current) }),
+      write: async current => {
+        if (!completing) return { sent: true, version: await changeCompletion(current) }
+        setCompletingId(current.id)
+        try {
+          // Run the checkmark alongside the write before refreshing the list.
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          const [version] = await Promise.all([
+            changeCompletion(current),
+            reduced ? undefined : new Promise(resolve => window.setTimeout(resolve, 260)),
+          ])
+          return { sent: true, version }
+        } catch (error) {
+          setCompletingId(null)
+          throw error
+        }
+      },
       success: completing ? 'Task completed.' : 'Task reopened.',
       // Reopening has no Undo: completing again would replace the original completion time.
       undo: completing ? version => ({
@@ -916,7 +1116,7 @@ function Workspace({
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' &&
-          !editor && !mobileMenu && !document.querySelector('[aria-modal="true"]')) {
+          !editor && !mobileMenu && !document.querySelector('dialog[open]:not(.quick-find), [aria-modal="true"]')) {
         event.preventDefault()
         setFinding(true)
       }
@@ -928,7 +1128,7 @@ function Workspace({
   const today = dateInTimeZone(timezone)
   const overdueCount = tasks.filter(t => t.status === 'open' && t.due_date && t.due_date < today).length
   const { snoozed, snooze } = useOverdueSnooze(userId, today)
-  const showOverdue = !loading && workspaceReady && !snoozed && overdueCount > 0 && (route === 'myday' || route === 'tasks')
+  const showOverdue = !loading && workspaceReady && overdueCount > 0 && (route === 'myday' || (route === 'tasks' && !snoozed))
 
   async function reviewOverdueTasks() {
     if (!await navigate('tasks')) return
@@ -937,9 +1137,27 @@ function Workspace({
     setReviewOverdue(true)
   }
 
+  const overdueReminder = showOverdue && (snoozed ? (
+    <button type="button" className="catch-up overdue-summary" onClick={() => void reviewOverdueTasks()}>
+      <Icon name="alert" size={17}/>
+      {overdueCount} overdue {overdueCount === 1 ? 'task' : 'tasks'} · Review
+      <Icon name="chevron-right" size={16}/>
+    </button>
+  ) : (
+    <OverdueBanner inline={route === 'myday'} count={overdueCount}
+      onReview={() => void reviewOverdueTasks()}
+      onLater={() => { snooze(); document.getElementById('workspace-main')?.focus({ preventScroll: true }) }}/>
+  ))
   const addTask = route === 'myday' ? () => openNewForDate(dateInTimeZone(timezone)) : openNewTask
   const navContents = <>
-    <div className="sidebar-brand"><DaywiseMark/><strong>Daywise</strong></div>
+    <div className="sidebar-brand">
+      <DaywiseMark/><strong>Daywise</strong>
+      {mobileMenu && (
+        <button type="button" className="icon-button sidebar-close" aria-label="Close navigation" onClick={() => setMobileMenu(false)}>
+          <Icon name="x" />
+        </button>
+      )}
+    </div>
     <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} aria-current={route === item.route ? 'page' : undefined} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
     <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={async () => { if (await navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
@@ -961,34 +1179,35 @@ function Workspace({
 
   return (
     <WorkspaceSyncContext.Provider value={guardContext}>
+      <CompletingTask.Provider value={completingId}>
       <div className="app-shell">
-    <aside id="workspace-sidebar" className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>{navContents}</aside>
-    {mobileMenu && <button type="button" className="mobile-menu-shade" aria-label="Close navigation" onClick={() => setMobileMenu(false)}/>}
-    <div className="app-right">
+    <aside id="workspace-sidebar" role={mobileMenu ? 'dialog' : undefined} aria-modal={mobileMenu || undefined} aria-label="Workspace sidebar" className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>{navContents}</aside>
+    {mobileMenu && <div className="mobile-menu-shade" aria-hidden="true" onClick={() => setMobileMenu(false)}/>}
+    <div className="app-right" inert={mobileMenu}>
       <header className="topbar">
-        <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={() => setMobileMenu(value => !value)}><Icon name="menu"/></button>
+        <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={openMobileMenu}><Icon name="menu"/></button>
         <div className="route-title"><Icon name={navigation.find(item => item.route === route)?.icon ?? 'settings'} size={20}/>{navigation.find(item => item.route === route)?.label ?? 'Settings'}</div>
         <div className="topbar-right">
-          <button type="button" title="Search tasks and pages" aria-keyshortcuts="Control+K Meta+K" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
+          <button type="button" title="Open command palette" aria-keyshortcuts="Control+K Meta+K" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
           <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
             disabled={manualRefreshCooling || loading || syncing || busy || authBusy || editor !== null}
             onClick={() => { if (isProtected()) { warn('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
             <Icon name="refresh" className={syncing ? 'rotating' : ''}/></button>
-          <button className="btn btn-primary topbar-add" onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
+          <button className={`btn topbar-add ${route === 'tasks' || route === 'myday' ? 'btn-primary' : 'btn-secondary'}`} onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
         </div>
       </header>
-      {finding && <QuickFind onClose={() => setFinding(false)} tasks={tasks} onOpen={openTask} pages={[
+      {finding && <QuickFind onClose={() => setFinding(false)} tasks={tasks} onOpen={openTask} onNew={addTask} pages={[
         ...navigation.map(item => ({ ...item, open: () => navigate(item.route) })),
         { label: 'Settings', icon: 'settings', open: () => navigate('settings') },
       ]}/>}
       <main id="workspace-main" tabIndex={-1} className="main-view" aria-busy={loading || busy}>
         {!hasSettings && <div className="notice-banner notice-warning"><Icon name="alert" size={17}/><span>Using {timezone} temporarily. Open Settings to confirm your timezone and enable date-based actions.</span></div>}
         {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span>{(route === 'myday' || route === 'tasks' || route === 'planner') && <button type="button" className="btn btn-small btn-secondary" disabled={syncing || busy} onClick={() => void refreshWorkspace()}>Retry</button>}</div>}
-        {showOverdue && <OverdueBanner count={overdueCount} onReview={() => void reviewOverdueTasks()} onLater={() => { snooze(); document.getElementById('workspace-main')?.focus({ preventScroll: true }) }}/>}
+        {route === 'tasks' && overdueReminder}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage overdueReminderShown={showOverdue} tasks={tasks} lists={lists} timezone={timezone} userName={name} onNew={addTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
-          <TasksPage reviewOverdue={reviewOverdue} onReviewApplied={finishReview} tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onNew={openNewTask} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
+          <MyDayPage reminder={overdueReminder} tasks={tasks} lists={lists} timezone={timezone} userName={name} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
+          <TasksPage reviewOverdue={reviewOverdue} onReviewApplied={finishReview} tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
           <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
           route === 'habits' ? <HabitsPage key={userId} /> :
@@ -1004,7 +1223,7 @@ function Workspace({
           />}
       </main>
     </div>
-    <nav className="bottom-nav" aria-label="Mobile navigation">
+    <nav className="bottom-nav" inert={mobileMenu} aria-label="Mobile navigation">
       {navigation.slice(0, 3).map(item => (
         <button
           type="button"
@@ -1029,7 +1248,7 @@ function Workspace({
         aria-label={undefined}
         aria-expanded={mobileMenu}
         aria-controls="workspace-sidebar"
-        onClick={() => setMobileMenu(value => !value)}
+        onClick={openMobileMenu}
       >
         <Icon name="menu" size={21} />
         <span>More</span>
@@ -1042,8 +1261,9 @@ function Workspace({
       </button>
     </nav>
     {editor !== null && <TaskEditor initialListId={editor === 'new' && route === 'tasks' && scope.startsWith('list:') ? lists.find(list => list.id === scope.slice(5))?.id : undefined} key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
-    <ToastViewport hidden={editor !== null} actionsDisabled={busy || authBusy || !workspaceReady}/>
+    <ToastViewport hidden={editor !== null || mobileMenu} actionsDisabled={busy || authBusy || !workspaceReady}/>
   </div>
+    </CompletingTask.Provider>
     </WorkspaceSyncContext.Provider>
   )
 }

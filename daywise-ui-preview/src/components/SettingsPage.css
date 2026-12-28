@@ -177,7 +177,7 @@
 .ds-field input:focus,
 .ds-field select:focus {
   border-color: var(--accent, var(--dw-primary));
-  outline: 2px solid var(--dw-primary-soft);
+  outline: 2px solid var(--dw-focus-ring);
 }
 
 .ds-field input[aria-invalid="true"] {
@@ -353,8 +353,8 @@
 }
 
 .ds-notice.info {
-  background: var(--dw-primary-soft);
-  color: var(--dw-primary);
+  background: var(--dw-info-bg);
+  color: var(--dw-info);
 }
 
 .ds-footer {

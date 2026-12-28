@@ -1,5 +1,7 @@
+import { priorityLabels } from '../types/daywise'
 import { useEffect, useRef, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useActionDialog } from './ActionDialog'
 import Icon from './Icons'
 import type { DaywiseList, DaywiseTask, Priority, TaskDraft } from '../types/daywise'
 import { taskToDraft } from '../types/daywise'
@@ -25,7 +27,8 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
   const [draft, setDraft] = useState<TaskDraft>(original)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [modal, setModal] = useState<'discard' | 'delete' | 'conflict' | null>(null)
+  const { confirm } = useActionDialog()
+  const [modal, setModal] = useState<'delete' | 'conflict' | null>(null)
   const dirty = JSON.stringify(original) !== JSON.stringify(draft)
   const [createUncertain, setCreateUncertain] = useState(false)
 
@@ -42,10 +45,12 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
   const update = <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) =>
     setDraft(previous => ({ ...previous, [key]: value }))
 
-  function requestClose() {
+  async function requestClose() {
     if (busy) return
-    if (dirty) setModal('discard')
-    else onClose()
+    if (!dirty || await confirm({
+      title: 'Discard unsaved changes?', message: 'Your unsaved changes to this task will be lost.',
+      icon: 'alert', cancel: 'Keep editing', action: 'Discard changes', destructive: true,
+    })) onClose()
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -114,7 +119,6 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
       <div className="task-editor" inert={!!modal}>
         <div className="editor-header">
           <div>
-            <p className="eyebrow">{task ? 'Tasks / Edit details' : 'Tasks / New'}</p>
             <h2>{task ? 'Edit task' : 'New task'}</h2>
           </div>
           <button className="icon-button" type="button" aria-label="Close editor" onClick={requestClose}><Icon name="x" /></button>
@@ -129,19 +133,19 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
             <span>Description</span>
             <textarea rows={5} maxLength={5000} value={draft.description}
               onChange={event => update('description', event.target.value)} placeholder="Add a little context..." />
-            <small>{draft.description.length} / 5,000</small>
+            {draft.description.length > 0 && <small>{draft.description.length} / 5,000</small>}
           </label>
           <fieldset className="priority-picker">
             <legend>Priority</legend>
             <div className="priority-choices">
               {(['high', 'medium', 'low'] as Priority[]).map(priority => (
-                <button type="button" key={priority}
-                  className={`priority-choice ${draft.priority === priority ? `selected ${priority}` : ''}`}
-                  aria-pressed={draft.priority === priority}
-                  onClick={() => update('priority', priority)}>
-                  <span className={`priority-dot ${priority}`} />
-                  {priority[0].toUpperCase() + priority.slice(1)}
-                </button>
+                <label key={priority}
+                  className={`priority-choice ${draft.priority === priority ? `selected ${priority}` : ''}`}>
+                  <input type="radio" name="priority" value={priority}
+                    checked={draft.priority === priority}
+                    onChange={() => update('priority', priority)} />
+                  {priorityLabels[priority]}
+                </label>
               ))}
             </div>
           </fieldset>
@@ -166,7 +170,7 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
               <button
                 className="btn btn-primary"
                 type="submit"
-                disabled={busy || createUncertain || (Boolean(task) && !dirty)}
+                disabled={busy || createUncertain || !draft.title.trim() || (Boolean(task) && !dirty)}
               >
                 {busy ? 'Saving...' : task ? 'Save changes' : 'Create task'}
               </button>
@@ -179,18 +183,15 @@ export default function TaskEditor({ task, initialListId, initialPlannedDate, li
           <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title">
             <div className={`dialog-symbol ${modal === 'delete' ? 'danger' : ''}`}><Icon name={modal === 'conflict' ? 'refresh' : 'alert'} size={22} /></div>
             <h3 id="dialog-title">
-              {modal === 'discard' ? 'Discard unsaved changes?' : modal === 'delete' ? 'Permanently delete task?' : 'Editing conflict detected'}
+              {modal === 'delete' ? 'Permanently delete task?' : 'Editing conflict detected'}
             </h3>
-            <p>{modal === 'discard'
-              ? 'You have edits that haven’t been saved. Leaving now will discard them.'
-              : modal === 'delete'
+            <p>{modal === 'delete'
                 ? `“${task?.title ?? 'This task'}” will be permanently deleted. This cannot be undone.`
                 : 'This task may have changed elsewhere. Reload the latest version before editing again. Your current draft will be discarded if you reload.'}</p>
             <div className="dialog-actions">
               <button type="button" autoFocus className="btn btn-secondary" disabled={busy} onClick={() => setModal(null)}>
-                {modal === 'discard' ? 'Keep editing' : 'Cancel'}
+                Cancel
               </button>
-              {modal === 'discard' && <button type="button" className="btn btn-primary" onClick={onClose}>Discard changes</button>}
               {modal === 'delete' && <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void deleteConfirmed()}>{busy ? 'Deleting...' : 'Delete task'}</button>}
               {modal === 'conflict' && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void reloadLatest()}>Reload latest</button>}
             </div>

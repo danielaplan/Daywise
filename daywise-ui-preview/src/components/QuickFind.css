@@ -1,0 +1,45 @@
+.quick-find {
+  width:min(610px,94vw); background:var(--dw-surface); color:var(--dw-text);
+  overflow:hidden; max-height:86dvh;
+}
+.quick-find::backdrop { background:var(--dw-dialog-bg); backdrop-filter:blur(4px); }
+.quick-find .find-field { gap:12px; padding:12px 18px; color:var(--dw-primary); }
+.quick-find .find-field input:focus-visible { outline:none; }
+.quick-find .find-items {
+  position:relative; isolation:isolate; max-height:min(54dvh,440px); padding:8px 10px;
+  scroll-padding:8px; overscroll-behavior:contain;
+}
+.find-items::before {
+  content:""; position:absolute; left:10px; right:10px; top:0; z-index:-1;
+  height:var(--row-height,0px); transform:translateY(var(--row-y)); pointer-events:none;
+  background:var(--dw-primary-soft); border-radius:11px;
+}
+.find-category {
+  padding:14px 12px 7px; color:var(--dw-text-muted); font:700 11px/1.4 var(--dw-font);
+  text-transform:uppercase; letter-spacing:.12em;
+}
+.find-items [role=option] {
+  display:flex; gap:12px; align-items:center; min-height:44px; cursor:pointer;
+  font:600 14px/1.4 var(--dw-font); padding:10px 12px; color:var(--dw-text);
+}
+.find-items [role=option] span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.find-items [role=option] svg { flex:none; color:var(--dw-text-muted); }
+.find-items [aria-selected=true], .find-items [aria-selected=true] svg { color:var(--dw-primary); }
+.find-items [aria-selected=false] svg:last-child { visibility:hidden; }
+.find-items [role=option] small { font-weight:500; font-size:12px; }
+.find-empty { text-align:center; padding:22px; color:var(--dw-text-muted); }
+.find-hints {
+  border-top:1px solid var(--dw-border); display:flex; align-items:center; flex-wrap:wrap;
+  gap:10px 17px; background:var(--dw-surface-soft); padding:14px 20px;
+  font:500 12px var(--dw-font); color:var(--dw-text-muted);
+}
+.find-hints kbd {
+  padding:2px 5px; margin-right:3px; border:1px solid var(--dw-border);
+  background:var(--dw-surface); color:var(--dw-text); border-radius:5px; font:inherit;
+}
+.find-hints small { margin-left:auto; font-size:12px; }
+@media(prefers-reduced-motion:no-preference) {
+  .find-items::before { transition:transform 140ms ease-out,height 140ms ease-out; }
+  .quick-find[open] { animation:palette-in 155ms ease-out; }
+  @keyframes palette-in { from { opacity:0; transform:translateY(-8px); } }
+}

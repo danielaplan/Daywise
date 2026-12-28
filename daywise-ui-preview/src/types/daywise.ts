@@ -1,4 +1,10 @@
 export type Priority = 'high' | 'medium' | 'low'
+
+export const priorityLabels: Record<Priority, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+}
 export type TaskStatus = 'open' | 'completed'
 
 export type DaywiseTask = {

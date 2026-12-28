@@ -37,3 +37,17 @@
   .dw-overdue__actions { width: 100%; }
   .dw-overdue__actions .btn { flex: 1; }
 }
+
+@media (max-height: 480px) {
+  .dw-overdue {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 5px 10px;
+    margin-bottom: 8px;
+  }
+
+  .dw-overdue__text { flex: 1 1 150px; overflow-wrap: anywhere; }
+  .dw-overdue__text span { display: none; }
+  .dw-overdue__actions { width: auto; flex-wrap: wrap; }
+  .dw-overdue__actions .btn { flex: auto; }
+}

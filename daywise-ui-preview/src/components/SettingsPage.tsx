@@ -15,7 +15,7 @@ import {
 
 import "./SettingsPage.css";
 import { useAppearance } from "../lib/appearance";
-import { LandscapeMotionToggle } from "./LivingLandscape";
+import { LandscapeMotionToggle, SolarLocation } from "./LivingLandscape";
 
 // ==========================================
 // TYPES
@@ -555,7 +555,7 @@ export default function SettingsPage({
                 : "Unable to confirm the save. "
             ) +
             message +
-            " Reload latest before retrying.",
+            " Reload settings before retrying.",
         });
       }
 
@@ -592,17 +592,7 @@ export default function SettingsPage({
     <section className="dw-settings">
 
       <header className="ds-header">
-        <div>
-          <p className="ds-eyebrow">
-            YOUR PRIVATE WORKSPACE
-          </p>
-
-          <h1>Settings</h1>
-
-          <p className="ds-muted">
-            Personalize your Daywise experience.
-          </p>
-        </div>
+        <h1>Settings</h1>
 
         <button
           type="button"
@@ -614,7 +604,7 @@ export default function SettingsPage({
           }
           onClick={reloadSettings}
         >
-          Reload latest
+          Reload settings
         </button>
       </header>
 
@@ -672,7 +662,7 @@ export default function SettingsPage({
 
       <section className="ds-card">
         <h2>Appearance</h2>
-        <p className="ds-muted">Choose how Daywise looks in this browser. Changes apply immediately.</p>
+        <p className="ds-muted">Changes apply immediately in this browser.</p>
         <div className="ds-field">
           <label htmlFor="ds-appearance">Theme</label>
           <select id="ds-appearance" value={appearance} onChange={(event) => {
@@ -684,7 +674,8 @@ export default function SettingsPage({
             <option value="dark">Dark</option>
           </select>
           <LandscapeMotionToggle />
-          <p className="ds-muted" role="status">{persistent ? "Saved on this browser, independently of workspace preferences." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
+          <SolarLocation />
+          <p className="ds-muted" role="status">{persistent ? "Saved only in this browser." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
         </div>
       </section>
 
@@ -698,11 +689,6 @@ export default function SettingsPage({
         <h2>
           Workspace preferences
         </h2>
-
-        <p className="ds-muted">
-          Choose how Daywise organizes
-          your dates and calendar.
-        </p>
 
         {loading ? (
 
@@ -812,9 +798,7 @@ export default function SettingsPage({
               )}
 
               <p className="ds-muted">
-                This affects daily task dates,
-                habit check-ins, calendar dates,
-                and activity reports.
+                Sets the day for tasks, habits, Planner and reports.
               </p>
 
             </div>
@@ -853,7 +837,7 @@ export default function SettingsPage({
               </select>
 
               <p className="ds-muted">
-                Calendar week preview
+                Planner week preview
               </p>
 
               <div className="ds-week-preview">
@@ -875,11 +859,6 @@ export default function SettingsPage({
                   )
                 )}
               </div>
-
-              <p className="ds-muted">
-                This determines the first
-                column of your Planner calendar.
-              </p>
             </div>
 
             <div className="ds-separator" />

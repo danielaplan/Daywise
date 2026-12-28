@@ -674,6 +674,7 @@ export default function SettingsPage({
             <option value="dark">Dark</option>
           </select>
           <LandscapeMotionToggle />
+          <p className="ds-muted">Pause landscape and weather animations. The banner still follows the time of day, from dawn to night.</p>
           <SolarLocation />
           <p className="ds-muted" role="status">{persistent ? "Saved only in this browser." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
         </div>

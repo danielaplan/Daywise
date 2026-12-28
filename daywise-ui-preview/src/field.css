@@ -764,7 +764,13 @@ dialog.workspace-modal {
   align-self: stretch;
   min-height: calc(var(--today-card-height) + 56px);
 }
-.plan-complete .daily-plan > .overdue-summary { margin-top: 12px; }
+.plan-complete .daily-plan > .catch-up { margin-top: 12px; }
+.daily-plan .catch-up span { margin-left: auto; white-space: nowrap; }
+.daily-plan .catch-up span + svg { margin-left: 0; }
+@container daily (max-width: 480px) {
+  .daily-plan .catch-up span { display: none; }
+  .daily-plan .catch-up span + svg { margin-left: auto; }
+}
 @container daily (min-width: 801px) {
   .main-view .day-page .daily-banner.plan-complete {
     grid-template-columns: minmax(0, 1fr) min(30cqi, 256px);

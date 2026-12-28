@@ -238,6 +238,10 @@ function MyDayPage({
   const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
   const pastDue = overdue.filter(t => t.planned_date !== today)
   const reviewCount = carry.length + pastDue.length
+  const catchUpSummary = [
+    !reminder && pastDue.length > 0 && `${pastDue.length} overdue`,
+    carry.length > 0 && `${carry.length} unfinished from earlier`,
+  ].filter(Boolean).join(' · ')
   const tabs = [
     { id: 'later', title: 'Catch up', count: reviewCount },
     { id: 'done', title: 'Completed', count: doneToday.length },
@@ -266,12 +270,6 @@ function MyDayPage({
             <div className="plan-finished-details">
               <h2>Today’s plan is complete</h2>
               <p>{doneToday.length} of {totalToday} done · 100%</p>
-              {reviewCount > 0 && <button type="button" onClick={() => {
-                setFilter('later')
-                agendaTitle.current?.focus()
-              }}>
-                Earlier tasks are in Catch up. <Icon name="arrow-right" size={15}/>
-              </button>}
             </div>
           </div>
         ) : (
@@ -295,12 +293,17 @@ function MyDayPage({
           </>
         )}
         {planComplete && reminder}
-        {!planComplete && !reminder && pastDue.length + carry.length > 0 && <button className="catch-up" onClick={() => {
+        {catchUpSummary && (planComplete || !reminder) && (
+          <button type="button" className="catch-up" onClick={() => {
             setFilter('later')
             agendaTitle.current?.focus()
           }}>
-            <Icon name="clock" size={17}/>{[pastDue.length && `${pastDue.length} overdue`, carry.length && `${carry.length} unfinished from earlier`].filter(Boolean).join(' · ')}<Icon name="chevron-right" size={16}/>
-          </button>}
+            <Icon name="clock" size={17}/>
+            {catchUpSummary}
+            <span>Catch up</span>
+            <Icon name="chevron-right" size={16}/>
+          </button>
+        )}
       </div>
       <WeatherCard weather={weather} />
     </section>

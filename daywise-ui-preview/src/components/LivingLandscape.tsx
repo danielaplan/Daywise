@@ -132,11 +132,12 @@ export function useLandscapeMotion() {
 }
 export function LandscapeMotionToggle() {
   const { enabled, update } = useLandscapeMotion()
+  const isStatic = !enabled
   return (
     <label className="dw-landscape-toggle">
-      Landscape animation
-      <span className="motion-state" aria-hidden="true">{enabled ? 'On' : 'Off'}</span>
-      <input type="checkbox" role="switch" checked={enabled} onChange={e => update(e.target.checked)} />
+      Static landscape
+      <span className="motion-state" aria-hidden="true">{isStatic ? 'On' : 'Off'}</span>
+      <input type="checkbox" role="switch" checked={isStatic} onChange={e => update(!e.target.checked)} />
     </label>
   )
 }
@@ -152,6 +153,7 @@ export default function LivingLandscape({ timezone, weather }: { timezone?: stri
     const refresh = () => { setPeriod(landscapePeriod(new Date(), timezone)); setVisible(!document.hidden); setSystemDark(dark.matches); setReduced(motion.matches) }
     window.addEventListener(solarEvent, refresh)
     refresh()
+    // Time of day advances independently of the landscape motion preference.
     const timer = window.setInterval(refresh, 5_000)
     document.addEventListener('visibilitychange', refresh); window.addEventListener('focus', refresh)
     dark.addEventListener('change', refresh); motion.addEventListener('change', refresh)

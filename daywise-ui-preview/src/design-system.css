@@ -701,13 +701,7 @@ summary:focus-visible {
   color: var(--dw-primary);
 }
 
-.main-view .df-ring circle:first-of-type {
-  stroke: var(--dw-progress-track);
-}
 
-.main-view .df-ring circle:last-of-type {
-  stroke: var(--dw-primary);
-}
 
 
 /* ==============================================

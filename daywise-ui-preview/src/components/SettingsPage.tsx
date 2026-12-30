@@ -1,3 +1,4 @@
+
 import { detectDeviceTimezone } from "../types/daywise";
 import { useActionDialog } from './ActionDialog'
 import {
@@ -15,6 +16,7 @@ import {
 
 import "./SettingsPage.css";
 import { useAppearance } from "../lib/appearance";
+import { WeatherPreferences, WeatherAnimationToggle, WeatherToggle } from "./LocalWeather";
 import { LandscapeMotionToggle, SolarLocation } from "./LivingLandscape";
 
 // ==========================================
@@ -28,6 +30,7 @@ type SettingsRecord = {
 };
 
 type SettingsPageProps = {
+  userId: string;
   name: string;
 
   onPreferences: (
@@ -189,6 +192,7 @@ async function readSettings():
 // ==========================================
 
 export default function SettingsPage({
+  userId,
   name,
   onPreferences,
   onSignOut,
@@ -624,6 +628,59 @@ export default function SettingsPage({
         </div>
       )}
 
+      <div className="ds-columns">
+        <section className="ds-card ds-personal">
+          <h2>Appearance</h2>
+          <p className="ds-muted" role="status">{persistent
+            ? "Theme changes apply immediately in this browser."
+            : "Browser storage is unavailable. Changes may reset on refresh."}</p>
+          <fieldset className="ds-themes">
+            <legend>Theme</legend>
+            <div className="ds-choices">
+              {(["light", "dark", "system"] as const).map(mode => (
+                <label key={mode} className="ds-choice">
+                  <input type="radio" name="ds-theme" value={mode}
+                    checked={appearance === mode} onChange={() => setAppearance(mode)} />
+                  <span className="ds-window" aria-hidden="true">
+                    {(mode === "system" ? ["light", "dark"] : [mode]).map(tone => (
+                      <span key={tone} className={`ds-mini ds-mini-${tone}`}>
+                        <img alt="" src={`${import.meta.env.BASE_URL}landscape/stitch-${tone}.png`} />
+
+                      </span>
+                    ))}
+                  </span>
+                  <span className="ds-choice-label">
+                    {mode === "system" ? "System" : mode === "dark" ? "Dark" : "Light"}
+                    {appearance === mode && <Icon name="check" size={16} />}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <h3>My Day banner</h3>
+          <div className="ds-field ds-options">
+            <div className="ds-option">
+              <img alt="" src={`${import.meta.env.BASE_URL}landscape/evening-light-static.svg`} />
+              <LandscapeMotionToggle />
+              <p className="ds-muted">Pause scenery motion while the scene follows local time.</p>
+            </div>
+
+<div className="ds-option">
+              <span className="ds-sample ds-temperature" aria-hidden="true">26°</span>
+              <WeatherToggle userId={userId} />
+              <p className="ds-muted">Show the forecast in the corner. Turning it off clears the saved weather location.</p>
+            </div>
+            <div className="ds-option">
+              <span className="ds-sample ds-rain" aria-hidden="true" />
+              <WeatherAnimationToggle userId={userId} />
+              <p className="ds-muted">Add clouds, rain and snow to the landscape. The forecast works either way.</p>
+            </div>
+            <WeatherPreferences userId={userId} />
+
+<SolarLocation />
+          </div>
+        </section>
+        <div className="ds-secondary">
       {/* ACCOUNT */}
 
       <section className="ds-card">
@@ -658,26 +715,6 @@ export default function SettingsPage({
           </span>
         </div>
 
-      </section>
-
-      <section className="ds-card">
-        <h2>Appearance</h2>
-        <p className="ds-muted">Changes apply immediately in this browser.</p>
-        <div className="ds-field">
-          <label htmlFor="ds-appearance">Theme</label>
-          <select id="ds-appearance" value={appearance} onChange={(event) => {
-            const value = event.target.value;
-            if (value === "light" || value === "dark" || value === "system") setAppearance(value);
-          }}>
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-          <LandscapeMotionToggle />
-          <p className="ds-muted">Pause landscape and weather animations. The banner still follows the time of day, from dawn to night.</p>
-          <SolarLocation />
-          <p className="ds-muted" role="status">{persistent ? "Saved only in this browser." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
-        </div>
       </section>
 
       {/* WORKSPACE PREFERENCES */}
@@ -808,34 +845,19 @@ export default function SettingsPage({
 
             <div className="ds-field">
 
-              <label htmlFor="ds-week-start">
-                First day of the week
-              </label>
-
-              <select
-                id="ds-week-start"
-                value={weekStart}
-                disabled={
-                  busy ||
-                  !ready
-                }
-                onChange={(event) =>
-                  setWeekStart(
-                    Number(
-                      event.target.value
-                    )
-                  )
-                }
-              >
-                {WEEKDAYS.map((day) => (
-                  <option
-                    key={day.value}
-                    value={day.value}
-                  >
-                    {day.label}
-                  </option>
-                ))}
-              </select>
+              <fieldset className="ds-week-select" disabled={busy || !ready}>
+                <legend>First day of the week</legend>
+                <div className="ds-week-buttons">
+                  {WEEKDAYS.map(day => (
+                    <label key={day.value} title={day.label}>
+                      <input type="radio" name="ds-week-start" value={day.value}
+                        aria-label={day.label} checked={weekStart === day.value}
+                        onChange={() => setWeekStart(day.value)} />
+                      <span>{day.short}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
               <p className="ds-muted">
                 Planner week preview
@@ -990,6 +1012,9 @@ export default function SettingsPage({
         </div>
 
       </section>
+
+        </div>
+      </div>
 
       <p className="ds-footer">
         Daywise · Your day. Your priorities.

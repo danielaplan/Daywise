@@ -1,0 +1,288 @@
+/* My Day — Stitch V2. Keep the live scene and full task controls. */
+.md-start-short { display:none; }
+#workspace-main .day-page .daily-banner {
+  --today-card-height:52px;
+  gap:8px;
+  padding:16px 20px;
+  background-color:var(--dw-surface);
+}
+#workspace-main .day-page .daily-plan { gap:2px; }
+#workspace-main .daily-banner .daily-plan-items { gap:0; max-height:156px; }
+#workspace-main .daily-banner .daily-plan .task-card { min-height:52px; padding:4px 0; }
+#workspace-main .daily-banner .daily-plan .task-card-name { font-size:14px; line-height:18px; }
+#workspace-main .daily-banner .daily-plan .task-card-meta { font-size:12px; line-height:16px; }
+#workspace-main .daily-plan .daily-plan-heading h2 { font-size:16px; line-height:22px; }
+#workspace-main .daily-plan .day-progress b { padding:0; background:none; color:var(--dw-text-muted); font-size:12px; }
+#workspace-main .daily-banner .daily-plan .catch-up { min-height:36px; padding-block:4px; }
+#workspace-main .day-page .agenda { padding:16px; min-width:0; }
+#workspace-main .day-page .agenda-heading { margin:0; min-height:28px; }
+#workspace-main .day-page .agenda-heading h2 { font-size:18px; line-height:24px; }
+#workspace-main .day-page .agenda-tabs { margin:8px 0; padding:3px; min-height:0; gap:0; }
+#workspace-main .day-page .agenda-tabs button {
+  min-height:30px; padding:4px 10px; font-size:12px; flex-direction:row; gap:4px;
+}
+#workspace-main .day-page .agenda h3 { font-size:12px; margin:4px 0; }
+#workspace-main .day-page .agenda .task-card { padding:8px 0; min-height:56px; gap:8px; }
+#workspace-main .agenda .task-card-main { gap:3px; }
+#workspace-main .day-page .agenda .task-card-meta { font-size:12px; line-height:16px; gap:2px 6px; }
+#workspace-main .agenda .task-card-name { font-size:14px; line-height:18px; }
+#workspace-main .agenda .task-card-actions .btn { padding:6px 10px; font-size:12px; }
+#workspace-main .day-page .wx-strip { padding:10px 16px; min-height:0; }
+#workspace-main .day-page .wx-strip > section { gap:4px; min-width:0; }
+#workspace-main .day-page .wx-strip :is(h3,p,small) { margin:0; line-height:16px; }
+#workspace-main .day-page .wx-strip p { font-size:13px; line-height:18px; }
+#workspace-main .day-page .wx-strip .wx-curve { margin-block:0; }
+#workspace-main .day-page .md-week-summary { padding:8px 0; margin:4px 0; gap:12px; }
+#workspace-main .day-page .md-week-summary > div { min-width:0; }
+#workspace-main .day-page .md-habits-card .md-summary-caption { padding:0; margin:0; font-size:12px; line-height:16px; }
+#workspace-main .day-page .md-habits-card .md-habit-list { margin:4px 0; padding:4px 0; gap:0; }
+#workspace-main .day-page .md-habit-list .md-habit-row { min-height:34px; padding:4px 0; }
+#workspace-main .day-page .md-habits-card .md-wide { margin-top:8px; min-height:36px; padding-block:6px; }
+#workspace-main .day-page .md-habits-card .md-donut { width:76px; height:76px; flex-shrink:0; }
+#workspace-main .day-page .md-focus-card .focus-clock { width:112px; height:112px; margin:8px auto; font-size:24px; }
+#workspace-main .day-page .md-focus-card h3 { margin:8px 0 4px; }
+#workspace-main .day-page .md-focus-card .md-focus-button { min-height:40px; margin-top:8px; }
+#workspace-main .day-page .md-focus-card .md-totals { margin:4px 0 0; }
+#workspace-main .day-page .md-refresh { padding:4px; min-height:28px; justify-self:end; font-size:12px; }
+@media (min-width:768px) {
+  #workspace-main .day-page .daily-banner .dw-living-landscape {
+    mask-image:linear-gradient(90deg,transparent,#0004 15%,#000c 32%,black 52%);
+  }
+  #workspace-main .day-page .daily-banner .daily-forecast.wx-glass {
+    padding:4px; margin:0; gap:2px; font-size:12px;
+  }
+  #workspace-main .daily-banner .wx-glass .weather-now strong { font-size:20px; }
+  #workspace-main .daily-banner .wx-glass .weather-now .wx-icon { width:22px; height:22px; }
+  #workspace-main .day-page .daily-banner .weather-actions { min-height:24px; padding:0; }
+  #workspace-main .day-page .dashboard-grid { gap:16px; }
+  #workspace-main .day-page .dashboard-grid > .wx-strip { grid-column:1/-1; }
+  #workspace-main .day-page .dashboard-aside { gap:12px; align-content:start; }
+}
+@media (max-width:1199px) {
+  .app-shell .bottom-nav { height:54px; padding:4px; }
+  .app-shell .bottom-nav button { gap:2px; }
+  .app-shell .bottom-nav button svg { width:20px; height:20px; }
+  #workspace-main .day-page .md-focus-card .md-totals,
+  #workspace-main .day-page .md-focus-card .md-presets span { display:none; }
+}
+@media (min-width:768px) and (max-width:1199px) {
+  #workspace-main .day-page .daily-banner { padding:16px; }
+  #workspace-main .day-page .daily-banner h1 { font-size:clamp(26px,3.3vw,34px); }
+  #workspace-main .day-page .dashboard-aside > section { padding:14px; min-height:0; }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) :is(.md-habit-list,.md-streak),
+  #workspace-main .day-page .md-habits-card > .md-summary-caption { display:none; }
+  #workspace-main .day-page .md-focus-card .focus-clock { width:88px; height:88px; font-size:18px; }
+  #workspace-main .day-page .md-habits-card .md-donut { width:60px; height:60px; }
+  #workspace-main .day-page .wx-strip > section { padding-inline:10px; }
+  #workspace-main .day-page .wx-strip { padding:8px; }
+  #workspace-main .day-page .agenda-tabs button { padding-inline:6px; }
+}
+@media (min-width:960px) and (max-width:1199px) {
+  #workspace-main .day-page .dashboard-aside .md-week-summary { display:flex; flex-direction:column; text-align:center; gap:4px; }
+  #workspace-main .day-page .md-week-summary > div { width:100%; }
+  #workspace-main .day-page .md-focus-card:has(.focus-clock) { display:flex; flex-direction:column; }
+  #workspace-main .day-page .md-focus-card .focus-clock { order:-1; margin:6px auto; }
+  #workspace-main .day-page .md-focus-card .focus-top { order:-2; }
+  #workspace-main .day-page .md-focus-card h3 { font-size:18px; margin:2px 0; }
+  #workspace-main .day-page .md-focus-card .md-focus-button { padding-inline:8px; }
+}
+@media (max-width:767px) {
+  #workspace-main .day-page .day-hero.daily-banner { padding:12px 16px; gap:4px; background-image:none; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape {
+    margin-inline:-16px; --scene-edges:linear-gradient(transparent 22%,black 29%,black 47%,#0009 53%,transparent 60%);
+  }
+  #workspace-main .day-page .daily-banner h1 { font-size:clamp(22px,6.5vw,28px); line-height:1.16; }
+  #workspace-main .day-page .daily-banner .day-conditions { grid-area:4/1; z-index:1; font-size:12px; color:var(--dw-text-muted); }
+  #workspace-main .day-page .day-hero.daily-banner .daily-plan { grid-area:5/1; margin:4px 0 0; }
+  #workspace-main .day-page .day-hero.daily-banner .daily-forecast.wx-glass:not(:has(.phone-weather[aria-expanded=false])) { grid-area:6/1; }
+  #workspace-main .day-page .daily-banner .daily-plan .catch-up span { display:inline; margin-left:auto; }
+  #workspace-main .day-page .daily-plan-heading { padding:4px 0; }
+  #workspace-main .day-page .daily-banner .daily-plan .task-card { min-height:48px; }
+  #workspace-main .day-page .daily-banner .daily-plan-items { max-height:144px; }
+  #workspace-main .day-page .day-tools button { position:relative; min-width:0; padding:10px; gap:4px; }
+  #workspace-main .day-page .day-tools button::after { content:'↗'; position:absolute; right:10px; top:10px; color:var(--dw-text-muted); }
+  #workspace-main .day-tools strong { font-size:14px; }
+  #workspace-main .day-tools small { overflow-wrap:anywhere; line-height:14px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { margin:0; width:88px; height:88px; font-size:18px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card h3 { margin:0; }
+  #workspace-main .day-page .md-habits-card .md-streak { margin-top:4px; }
+  #workspace-main .day-page .md-week-summary .md-summary-caption { margin-left:4px; }
+  #workspace-main .day-page .md-habits-card .md-donut { width:62px; height:62px; }
+  #workspace-main .day-page .md-habits-card .md-week-summary { padding-block:4px; }
+  #workspace-main .day-page .dashboard-grid .wx-strip { gap:0; padding:6px 14px; }
+  #workspace-main .day-page .dashboard-grid .wx-strip > section { padding:6px 0; gap:4px; }
+  #workspace-main .day-page .wx-strip > section:has(.wx-air) { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+  #workspace-main .day-page .wx-strip .wx-air { gap:4px; font-size:12px; }
+  #workspace-main .day-page .wx-strip .wx-tabs button { height:30px; min-height:30px; padding:4px 8px; }
+  #workspace-main .day-page .wx-strip .wx-head { min-height:0; }
+  #workspace-main .day-page .wx-strip section:has(p) { display:flex; flex-direction:row-reverse; align-items:center; }
+  #workspace-main .day-page .wx-strip section:has(p) h3 { display:none; }
+  #workspace-main .day-page .wx-strip .wx-head > button { min-height:34px; width:34px; }
+  #workspace-main .day-page .agenda .agenda-tabs { display:flex; width:100%; }
+  #workspace-main .day-page .agenda .agenda-tabs button { flex:1; padding:4px; gap:3px; white-space:nowrap; min-width:0; }
+  #workspace-main .day-page .agenda .task-card { gap:6px; padding:6px 0; }
+  #workspace-main .day-page .agenda .task-card-actions .btn { padding:6px 8px; }
+  #workspace-main .day-page .agenda .task-card-meta { font-size:11px; }
+}
+@media (max-width:360px) {
+  .app-shell .bottom-nav { height:50px; }
+  #workspace-main .day-page .day-hero.daily-banner { padding-inline:12px; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { margin-inline:-12px; }
+  #workspace-main .day-page .day-tools button { padding:8px; }
+  #workspace-main .day-page .day-tools button::after { content:none; }
+  #workspace-main .day-page .md-start-short { display:inline; }
+  #workspace-main .day-page .md-start-full { display:none; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:12px; gap:4px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { width:76px; height:76px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .md-focus-button { margin:0; width:fit-content; padding:6px 14px; min-height:36px; }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) {
+    display:grid; grid-template-columns:48px 1fr 40px; gap:2px 12px; align-items:center; padding:12px;
+  }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) .section-heading { grid-area:1/2; margin:0; }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) :is(.section-heading svg,.badge,.md-week,.md-streak,.md-habit-list,.md-wide span),
+  #workspace-main .day-page .md-habits-card > .md-summary-caption { display:none; }
+  #workspace-main .day-page .md-habits-card .md-week-summary { display:contents; }
+  #workspace-main .day-page .md-habits-card .md-week-summary > div { grid-area:2/2; }
+  #workspace-main .day-page .md-habits-card .md-week-summary > div strong { font-size:13px; }
+  #workspace-main .day-page .md-habits-card .md-donut { grid-area:1/1/3/2; width:48px; height:48px; font-size:12px; }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) .md-wide { grid-area:1/3/3/4; width:40px; height:40px; margin:0; padding:0; }
+  #workspace-main .day-page .agenda { padding:12px; }
+  #workspace-main .day-page .agenda-heading h2 { font-size:16px; }
+}
+
+/* Keep controls clear of the floating dock as the banner grows. */
+@media (max-width:1199px) {
+  .app-shell .bottom-nav { width:min(512px,calc(100% - 32px)); }
+  #workspace-main .day-page :is(button,a) { scroll-margin-bottom:80px; }
+}
+@media (max-width:767px) {
+  .app-shell .bottom-nav { width:min(358px,calc(100% - 32px)); }
+  #workspace-main .day-page { gap:12px; }
+  #workspace-main .day-page .day-hero.daily-banner { padding-block:10px; }
+  #workspace-main .day-page .daily-banner .daily-banner-top {
+    grid-area:1/1; align-self:start; justify-self:start; margin:4px 0 0;
+  }
+  #workspace-main .day-page .daily-banner .day-date {
+    border-radius:999px; background:color-mix(in srgb,var(--dw-surface) 90%,transparent);
+    color:var(--dw-text); font-weight:600; gap:6px; padding:4px 8px;
+  }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { margin-top:calc(-34.239% - 30px); }
+  #workspace-main .day-page .day-hero.daily-banner .daily-plan { margin:0; }
+  #workspace-main .day-page .daily-plan .daily-plan-heading { padding:2px 0; min-height:0; }
+  #workspace-main .day-page .daily-banner .daily-plan .catch-up { min-height:32px; }
+  #workspace-main .day-page .md-habits-card .md-donut { width:60px; height:60px; }
+  #workspace-main .day-page .md-habits-card .md-summary-caption { line-height:14px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:12px 16px; gap:2px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .md-focus-button { margin-top:4px; }
+  #workspace-main .day-page .agenda .task-card-meta { gap:2px 4px; }
+  #workspace-main .day-page .agenda .task-card-actions .btn { font-size:11px; padding-inline:6px; }
+}
+@media (max-width:360px) {
+  .app-shell .bottom-nav { width:calc(100% - 24px); }
+  #workspace-main .day-page .md-habits-card .md-donut { width:48px; height:48px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:12px; }
+}
+@media (min-width:768px) and (max-width:959px) {
+  #workspace-main .day-page .agenda { position:relative; }
+  #workspace-main .day-page .agenda-heading { min-height:38px; }
+  #workspace-main .day-page .agenda .agenda-tabs { position:absolute; right:124px; top:16px; margin:0; }
+  #workspace-main .day-page .wx-strip > section { border-top:none; }
+}
+
+@media (max-width:360px) {
+  .app-shell:has(.day-page) .topbar { min-height:50px; height:50px; }
+  .app-shell .app-right .main-view:has(.day-page) { padding-top:8px; }
+  #workspace-main .day-page,
+  #workspace-main .day-page .dashboard-aside { gap:8px; }
+  #workspace-main .day-page .day-hero.daily-banner { padding-block:6px; gap:2px; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { margin-bottom:calc(-51.196% - 33px); }
+  #workspace-main .day-page .daily-banner .daily-plan .task-card { min-height:44px; }
+  #workspace-main .day-page .day-tools button { gap:2px; padding:6px 8px; }
+  #workspace-main .day-page .day-tools button svg { width:26px; height:26px; padding:4px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:8px 12px; }
+  #workspace-main .day-page .md-habits-card:has(.md-week-summary) { padding:8px 12px; }
+}
+
+/* Keep the empty state on the same left edge as the date and Catch up. */
+#workspace-main .daily-plan .day-start {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-block:12px;
+}
+.day-start-icon {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:clamp(40px, 4vw, 54px);
+  height:clamp(40px, 4vw, 54px);
+  border-radius:50%;
+  background:var(--dw-primary-soft);
+  color:var(--dw-primary);
+}
+#workspace-main .daily-plan .day-start h2 {
+  margin:0;
+  font-size:clamp(17px,1.6vw,23px);
+  line-height:1.4;
+  font-weight:600;
+}
+@media (min-width:960px) and (min-height:501px) {
+  #workspace-main .day-page .day-hero.daily-banner:has(.day-start) {
+    min-height:clamp(264px,16vw,304px);
+    row-gap:10px;
+  }
+  /* Anchor to the artwork edge independently of the centered task rows. */
+  #workspace-main .day-page .daily-banner .daily-forecast.wx-glass:has(.weather-now strong) {
+    position:absolute;
+    grid-area:auto;
+    inset:auto 20px 14px auto;
+    width:fit-content;
+    max-width:42%;
+  }
+  #workspace-main .day-page .daily-banner .wx-glass .weather-actions {
+    justify-content:flex-end;
+    gap:2px 8px;
+    font-size:11px;
+  }
+  #workspace-main .daily-banner .weather-actions .wx-glass-toggle {
+    align-items:center;
+    padding:0;
+    width:26px;
+    height:26px;
+  }
+}
+
+/* Give the greeting more room when fewer of the three task slots are in use. */
+.daily-banner[data-open-tasks="0"] { --free-rows:3; }
+.daily-banner[data-open-tasks="1"] { --free-rows:2; }
+.daily-banner[data-open-tasks="2"] { --free-rows:1; }
+#workspace-main .day-page .daily-banner[data-open-tasks]:not([data-open-tasks="3"]) h1 {
+  font-size:calc(clamp(28px,4cqi,36px) + var(--free-rows) * clamp(2px,.4cqi,5px));
+  line-height:1.13;
+}
+#workspace-main .daily-banner[data-open-tasks]:not([data-open-tasks="3"]) .day-date {
+  font-size:calc(clamp(12px,1.25cqi,15px) + var(--free-rows) * 1px);
+  gap:10px;
+}
+#workspace-main .daily-banner[data-open-tasks] .day-date svg { width:1.12em; height:1.12em; }
+#workspace-main .daily-banner[data-open-tasks] .daily-plan-heading h2 {
+  font-size:calc(16px + var(--free-rows,0) * 1px);
+  line-height:1.35;
+}
+#workspace-main .daily-banner .day-start { gap:14px; padding-block:16px; }
+.day-start-icon svg { width:52%; height:52%; }
+@media (max-width:767px) {
+  #workspace-main .day-page .daily-banner[data-open-tasks]:not([data-open-tasks="3"]) h1 {
+    font-size:calc(clamp(22px,6.5vw,28px) + var(--free-rows) * 1px);
+  }
+  #workspace-main .daily-banner[data-open-tasks]:not([data-open-tasks="3"]) .day-date {
+    font-size:calc(12px + var(--free-rows) * .5px);
+    gap:6px;
+  }
+  #workspace-main .daily-banner .day-start { gap:10px; padding-block:12px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #workspace-main .daily-banner[data-open-tasks] :is(h1,.day-date,.daily-plan-heading h2) {
+    transition:font-size 220ms ease-out;
+  }
+}

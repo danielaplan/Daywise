@@ -43,9 +43,27 @@ const paths: Record<IconName, ReactNode> = {
   play: <path d="M7.2 4.3A2 2 0 0 0 4.25 6.06v11.88A2 2 0 0 0 7.2 19.7l11.1-5.94a2 2 0 0 0 0-3.52L7.2 4.3Z"/>,
 }
 
-type Props = SVGProps<SVGSVGElement> & { name: IconName; size?: number }
+const outlines: Partial<Record<IconName,string>> = {
+  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',
+  'check-square':'M9 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-3M9 3h6v4H9ZM8 13l3 3 5-6',
+  calendar:'M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1',
+  folder:'M3 19V5a1 1 0 0 1 1-1h6l3 3h7a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18',
+  flame:'M12 2c1 6-7 7-7 13a7 7 0 0 0 14 0c0-4-3-10-7-13ZM12 12c0 2-3 3-3 6a3 3 0 0 0 6 0c0-2-1-4-3-6Z',
+  timer:'M20 14a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4m-2 0v4m6 2 2-2M12 10v4l3 1',
+  chart:'M4 20V9h3v11ZM11 20V4h3v16ZM18 20v-7h3v7Z',
+  settings:'M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M10 3h4l1 2 2 1 2-1 2 4-2 2v2l2 2-2 4-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-4 2-2v-2L3 9l2-4 2 1 2-1Z',
+  'log-out':'M10 4H4v16h6m0-8h11m-4-4 4 4-4 4'
+}
 
-export default function Icon({ name, size = 21, ...props }: Props) {
+type Props = SVGProps<SVGSVGElement> & { name: IconName; size?: number; outline?: boolean }
+
+export default function Icon({ name, size = 21, outline = false, ...props }: Props) {
+  if (outline && outlines[name]) {
+    return <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
+      strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" {...props}>
+      <path d={outlines[name]}/>
+    </svg>
+  }
   const scaled = Math.max(16, Math.round(size * 1.18))
   return (
     <svg width={scaled} height={scaled} viewBox="0 0 24 24" fill="currentColor"

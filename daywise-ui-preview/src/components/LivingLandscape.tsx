@@ -1,3 +1,4 @@
+import type { Atmosphere } from '../../weather/providers'
 import type { Sky } from './LocalWeather'
 import { getMoonPosition, getMoonIllumination, getMoonTimes } from 'suncalc'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +7,7 @@ import './LivingLandscape.css'
 
 // NOAA fractional-year solar equations, east-positive longitude and standard refraction.
 // https://gml.noaa.gov/grad/solcalc/solareqns.PDF
-function solarWindow(date: Date, lat: number, lon: number) {
+export function solarWindow(date: Date, lat: number, lon: number) {
   const rad = Math.PI / 180
   const day = 86400000
   const local = new Date(date.getTime() + lon * day / 360)
@@ -141,7 +142,7 @@ export function LandscapeMotionToggle() {
     </label>
   )
 }
-export default function LivingLandscape({ timezone, weather }: { timezone?: string; weather?: Sky }) {
+export default function LivingLandscape({ timezone, weather, wind, cover, atmosphere }: { atmosphere?: Atmosphere; timezone?: string; weather?: Sky; wind?: number; cover?: number }) {
   const { appearance } = useAppearance()
   const { enabled } = useLandscapeMotion()
   const [period, setPeriod] = useState(() => landscapePeriod(new Date(), timezone))
@@ -161,9 +162,25 @@ export default function LivingLandscape({ timezone, weather }: { timezone?: stri
   }, [timezone])
   const theme = appearance === 'dark' || (appearance === 'system' && systemDark) ? 'dark' : 'light'
   const animated = enabled && !reduced && visible
+  const weatherMoving = !reduced && visible
   const src = `${import.meta.env.BASE_URL}landscape/${period}-${theme}-${animated ? 'animated' : 'static'}.svg`
   const container = useRef<HTMLDivElement>(null)
   const current = useRef<ReturnType<typeof mountScene> | null>(null)
+  // Keep both layers aligned during a crossfade, including on orientation changes.
+  useEffect(() => {
+    const root = container.current!
+    if (!root.closest('.daily-banner')) return
+    const frame = () => {
+      for (const host of root.children) frameBanner(root, host)
+    }
+    const observer = new ResizeObserver(frame)
+    observer.observe(root)
+    window.addEventListener('resize', frame)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', frame)
+    }
+  }, [])
   useEffect(() => {
     const root = container.current!
     const controller = new AbortController()
@@ -178,7 +195,7 @@ export default function LivingLandscape({ timezone, weather }: { timezone?: stri
       const host = document.createElement('div')
       next = host
       const scene = mountScene(host, text)
-      scene.setWeather(weather, animated)
+      if (weather) scene.setWeather(weather, weatherMoving, wind, cover, atmosphere)
       const previous = current.current
       const position = () => {
         const date = new Date()
@@ -190,6 +207,17 @@ export default function LivingLandscape({ timezone, weather }: { timezone?: stri
       window.addEventListener('focus', position, { signal: controller.signal })
       if (root.closest('.welcome-scene')) {
         host.shadowRoot?.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMaxYMid slice')
+      }
+      const banner = root.closest<HTMLElement>('.daily-banner')
+      if (banner) {
+        frameBanner(root, host)
+        // Continue the SVG palette to the edges even when the task stack grows.
+        const sky = host.shadowRoot?.querySelector('#sky stop')?.getAttribute('stop-color')
+        const forest = host.shadowRoot?.querySelector('#west-grove')?.previousElementSibling?.getAttribute('fill')
+        if (sky && forest) {
+          banner.style.setProperty('--phone-sky', sky)
+          banner.style.setProperty('--phone-forest', forest)
+        }
       }
       if (!previous) root.replaceChildren(host)
       else root.append(host)
@@ -229,8 +257,42 @@ export default function LivingLandscape({ timezone, weather }: { timezone?: stri
       cancelAnimationFrame(frame)
       if (next !== current.current?.host) next?.remove()
     }
-  }, [src, animated, timezone, weather])
-  return <div ref={container} className="dw-living-landscape" aria-hidden="true" />
+  }, [src, animated, timezone, weather, weatherMoving, wind, cover, atmosphere])
+  return <div ref={container} data-still={!enabled && !weather && (period === 'morning' || period === 'night') ? period : undefined} className="dw-living-landscape" aria-hidden="true" />
+}
+
+// Separate compositions share the same animated layers and celestial coordinates.
+// The original desktop file includes a horizontal paper wash. Stacked views
+// instead fade into the live theme using the banner mask.
+const bannerViews = {
+  compact: '38 -360 960 1250',
+  phone: '78 -330 920 1180',
+  // Extend the existing sky and woodland, preserving the lake's scale.
+  tablet: '1 -322 998 930',
+  landscape: '410 -40 588 476',
+  desktop: '0 0 1000 360',
+} as const
+
+function frameBanner(root: Element, host: Element) {
+  const svg = host.shadowRoot?.querySelector('svg')
+  if (!svg) return
+  const key = getComputedStyle(root).getPropertyValue('--scene-frame').trim()
+  const view = Object.hasOwn(bannerViews, key) ? key as keyof typeof bannerViews : 'desktop'
+  if (svg.dataset.frame === view) return
+  svg.dataset.frame = view
+  const grove = svg.querySelector<SVGGElement>('#west-grove')
+  if (grove) {
+    // Anchor the trail beside the bridge, clear of the cabin at x=511.
+    grove.style.display = ''
+    if (view === 'desktop') grove.setAttribute('transform', 'translate(238 134) scale(.59)')
+    else if (view === 'landscape') grove.setAttribute('transform', 'translate(344 205) scale(.36)')
+    else grove.removeAttribute('transform')
+  }
+  svg.setAttribute('viewBox', bannerViews[view])
+  svg.setAttribute('preserveAspectRatio', view === 'desktop' ? 'xMaxYMid meet' : 'xMidYMid slice')
+  svg.style.overflow = view === 'desktop' ? 'visible' : 'hidden'
+  const wash = svg.querySelector<SVGRectElement>('rect[fill="url(#fade)"]')
+  if (wash) wash.style.display = view === 'desktop' ? '' : 'none'
 }
 
 function mountScene(host: HTMLElement, text: string) {
@@ -245,8 +307,11 @@ function mountScene(host: HTMLElement, text: string) {
   svg.setAttribute('width', '100%')
   svg.setAttribute('height', '100%')
   svg.setAttribute('style', 'display:block;overflow:visible')
+  enhanceLandscape(svg, night)
+  const cast = finishScenery(svg, night)
   host.attachShadow({mode:'open'}).append(svg)
   return {host, x, y, night, setWeather: weatherLayer(svg), moon: lunarLayer(svg, night), move(px: number, py: number, strength: number) {
+    cast(px, py)
     body.setAttribute('transform', 'translate(' + (dx + px - x) + ' ' + (dy + py - y) + ')')
     reflection.setAttribute('transform', 'translate(' + (px - 695) + ' 0)')
     reflection.style.opacity = String(strength * Number(reflection.getAttribute('opacity')))
@@ -344,39 +409,316 @@ function weatherLayer(svg: Element) {
     parent.append(node)
     return node
   }
-  return (kind: Sky | undefined, moving: boolean) => {
+  return (kind: Sky | undefined, moving: boolean, wind = 10, cover?: number, air?: Atmosphere) => {
     sky.replaceChildren()
     front.replaceChildren()
     const wet = kind === 'rain' || kind === 'storm'
     const snow = kind === 'snow'
     const thick = wet || snow || kind === 'cloudy' || kind === 'fog'
-    const density = !kind ? 0 : kind === 'clear' ? 0 : kind === 'partly' ? .26 : kind === 'storm' ? .93 : wet ? .83 : .68
-    clouds.setAttribute('opacity',kind === 'clear' ? '.16' : night ? '.34' : '.56')
+    const breeze = Math.max(.45, Math.min(2, .55 + wind / 22))
+    const east = Math.sin((air?.direction ?? 90)*Math.PI/180)
+    const drift = Math.round(44 * breeze * east)
+    const gust = Math.max(0,Math.min(1,((air?.gust ?? wind)-wind)/45))
+    // Scale from the authored wind curves, never from a previous forecast.
+    const flex = Math.min(1.5, .54 + breeze * .46 + gust * .24)
+    for (const motion of svg.querySelectorAll('animateTransform[type="skewX"]')) {
+      const values = motion.getAttribute('values')
+      if (!values) continue
+      motion.setAttribute('values',values.split(';').map(v => (Number(v)*flex).toFixed(2)).join(';'))
+    }
+    svg.querySelector('#ground-shadows')?.setAttribute('opacity', thick ? '.38' : '.9')
+    const mist = Math.max(0,1-(air?.visibility ?? 20000)/12000)
+    const intensity = air?.rain == null ? 1 : Math.min(1.8,.4+air.rain*.4)
+    if (mist) add(front,'rect',{x:0,y:-500,width:1000,height:1450,fill:night?'#758997':'#ecf4ed',opacity:mist*.33})
+    if (!night && air?.light != null) add(sky,'rect',{x:0,y:-600,width:1000,height:940,fill:'#ffdb89',opacity:Math.min(.13,air.light/7000)})
+    const base = !kind ? 0 : kind === 'clear' ? 0 : kind === 'partly' ? .26 : kind === 'storm' ? .93 : wet ? .83 : .68
+    const fraction = cover === undefined ? undefined : Math.max(0, Math.min(1, cover / 100))
+    const density = fraction === undefined || thick ? base : fraction * .58
+    const cloudOpacity = fraction === undefined ? (kind === 'clear' ? .16 : night ? .34 : .56)
+      : (.08 + fraction * .65) * (night ? .7 : 1)
+    clouds.setAttribute('opacity', String(cloudOpacity))
     svg.querySelector('#bird-layer')?.setAttribute('opacity', thick ? '0' : '1')
     svg.querySelector('#lake-light')?.setAttribute('filter', thick ? 'saturate(.3) brightness(.8)' : 'none')
     if (!density) return
     const shade = night ? '#192d42' : wet ? '#526978' : '#a2b5bf'
     add(sky,'rect',{x:0,y:-600,width:1000,height:940,fill:shade,opacity:density})
     for(let i=0;i<(thick?4:2);i++){
-      const layer = add(sky,'g',{opacity:thick ? .54 : .44,fill:night?'#526576':wet?'#96a7b1':'#edf0eb'})
+      const depth = (air?.layers?.[Math.min(i,2)] ?? 100)/100
+      const layer = add(sky,'g',{opacity:(.2+.8*depth)*(thick ? .54 : Math.min(.44, density * 1.6)),fill:night?'#526576':wet?'#96a7b1':'#edf0eb'})
       const y = (thick ? -40 : 32) + i*49
-      for(let j=-1;j<=3;j++){
+      for(let j=-2;j<=4;j++){
         const x = j*390 + i*112%300
         add(layer,'path',{transform:'translate('+x+' '+y+')',d:'M-55 8 Q-4 7 24 -6 Q67 -34 99 -21 C128 -61 201 -57 226 -22 Q254 -28 281 -10 Q324 6 385 9 Q252 21 121 13Z'})
       }
-      if(moving)add(layer,'animateTransform',{attributeName:'transform',type:'translate',from:'0 0',to:'-390 0',dur:(wet?46:105)-i*7+'s',repeatCount:'indefinite'})
+      if(moving)add(layer,'animateTransform',{attributeName:'transform',type:'translate',from:'0 0',to:(east<0?390:-390)+' 0',dur:((wet?46:105)-i*7)/(breeze*(.45+.55*Math.abs(east))*(1+gust*.45))+'s',repeatCount:'indefinite'})
     }
     if(thick)add(front,'rect',{x:0,y:-600,width:1000,height:1560,fill:kind==='fog'?'#c6d2d1':shade,opacity:kind==='fog' ? .47 : .16})
     if(!wet&&!snow)return
     for(let i=0;i<3;i++){
       const group=add(front,'g',{stroke:'#eff8ff','stroke-linecap':'round','stroke-width':snow?2+i:.75+i*.25,opacity:.24+i*.11})
       let marks=''
-      for(let n=0;n<(snow?18:39);n++){
+      for(let n=0;n<(snow?18:39)*intensity;n++){
         const x=100+(n*139+i*87)%1080,y=(n*83+n*n*7+i*47)%200
-        marks+='M'+x+' '+y+(snow?'l.1 .1':'l-3 '+(9+i*3))
+        marks+='M'+x+' '+y+(snow?'l.1 .1':'l'+(-drift*(9+i*3)/200)+' '+(9+i*3))
       }
-      for(let row=-4;row<=4;row++)add(group,'path',{d:marks,transform:'translate('+(-row*44)+' '+(row*200)+')'})
-      if(moving)add(group,'animateTransform',{attributeName:'transform',type:'translate',from:'0 0',to:'-44 200',dur:(snow?8-i:1.38-i*.26)+'s',repeatCount:'indefinite'})
+      for(let row=-4;row<=4;row++)add(group,'path',{d:marks,transform:'translate('+(-row*drift)+' '+(row*200)+')'})
+      if(moving)add(group,'animateTransform',{attributeName:'transform',type:'translate',from:'0 0',to:(-drift)+' 200',dur:(snow?8-i:1.38-i*.26)+'s',repeatCount:'indefinite'})
     }
+  }
+}
+
+// Add depth inside the original scene so the sky, terrain and lake still share
+// the same coordinates at every banner height.
+function enhanceLandscape(svg: Element, night: boolean) {
+  const ridge = svg.querySelector('#low-ridges')
+  const bank = svg.querySelector('#far-bank')
+  const defs = svg.querySelector('defs')
+  if (!ridge || !bank || !defs) return
+  const dusk = !!svg.querySelector('#sky stop[stop-color="#616674"]')
+  const haze = night ? '#b0cde2' : dusk ? '#ffcb9f' : '#ffe6b8'
+  const forest = night ? '#122b36' : '#1c3a36'
+  const ns='http://www.w3.org/2000/svg'
+  function node(tag:string,attrs:Record<string,string>) {
+    const el=document.createElementNS(ns,tag)
+    for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value)
+    return el
+  }
+  const glow=node('radialGradient',{id:'valley-haze'})
+  for(const [offset,opacity] of [['0',night?'.19':'.42'],['.48',night?'.09':'.18'],['1','0']]) {
+    glow.append(node('stop',{offset,'stop-color':haze,'stop-opacity':opacity}))
+  }
+  defs.append(glow)
+  ridge.before(node('ellipse',{cx:'684',cy:'201',rx:'370',ry:'162',fill:'url(#valley-haze)'}))
+  ridge.setAttribute('transform','translate(0 232) scale(1 .40) translate(0 -232)')
+  const hills=node('g',{})
+  bank.before(hills)
+  const profiles=[
+    'M240 182Q335 126 397 159T488 172L513 168Q545 174 572 189L603 187L628 198L658 193L696 204L735 186L765 190L817 166L841 169L911 132L1000 173V233H240Z',
+    'M250 176L361 156L427 181L471 178L507 193L531 191L560 200L594 203L620 214L675 207L718 216L753 200L792 196L825 180L859 183L932 141L1000 154V232H250Z',
+    'M290 168Q411 153 487 198L533 206L574 209L611 221L668 227L725 219L753 214L793 210L821 201L849 197L896 173L1000 153V232H290Z'
+  ]
+  profiles.forEach((d,i)=>hills.append(node('path',{d,fill:i===0 && dusk?'#695866':forest,opacity:['.18','.25','.36'][i]})))
+  hills.append(node('ellipse',{cx:'680',cy:'224',rx:'270',ry:'29',fill:'url(#valley-haze)'}))
+  // The wide mobile composition reveals the wooded approach to the cabin.
+  const shore = svg.querySelector('path[d^="M0 190Q"]')?.parentElement
+  if (shore) {
+    const grove = node('g', { id:'west-grove', style:'display:none' })
+    shore.after(grove)
+    // Borrow the nearest pines' wind curve. Static files contain no sway.
+    const wind = shore.querySelector('animateTransform[type="skewX"]')
+    function sway(plant: Element, x: number, strength: number) {
+      if (!wind) return
+      const motion = wind.cloneNode(false) as Element
+      const values = wind.getAttribute('values')!.split(';')
+      motion.setAttribute('values', values.map(v => (Number(v) * strength).toFixed(2)).join(';'))
+      const lead = parseFloat(wind.getAttribute('begin') || '0') + (x - 309) / 290
+      motion.setAttribute('begin', lead.toFixed(2) + 's')
+      plant.append(motion)
+    }
+    const moss = night ? '#42736b' : '#688969'
+    const needles = night ? '#102f32' : '#153e36'
+    const light = night || dusk
+    grove.append(node('path', { d:'M0 258Q114 201 188 243T335 286Q383 296 417 312Q286 294 195 318T0 348Z', fill:moss, opacity:'.38' }))
+    for (const [x,y,k] of [[13,224,1.06],[43,229,.78],[65,230,1.36],[94,237,.91],[120,248,1.67],[154,254,1.12],[179,260,.8],[212,270,1.22],[238,269,.71],[263,280,1.02],[289,280,.59],[323,294,.72],[348,298,.45]]) {
+      const transform = `translate(${x} ${y}) scale(${k})`
+      const tree = node('g',{transform})
+      tree.append(node('use',{href:'#pine',fill:needles}))
+      sway(tree, x, .62 + k * .28)
+      grove.append(tree)
+      tree.append(node('path',{d:'M0 -99L4 -75L1 -78L7 -62L2 -65L9 -49L3 -53L12 -35L3 -41L15 -21L1 -30Z',fill:moss,opacity:'.34'}))
+    }
+    // A narrow trail disappears behind the original bridge approach.
+    grove.append(node('path',{d:'M-5 312C75 278 118 263 183 282S260 320 373 311L408 313C274 333 246 313 181 293S72 298 -5 312Z',fill:light?'#a6af88':'#d9bd8a',opacity:'.44'}))
+    for (const [x,y,k] of [[40,281,1],[89,274,.9],[185,277,.75],[258,302,.65],[360,307,.55],[32,339,1.8],[112,320,1.4],[162,312,1],[217,334,1.5],[304,341,.87]]) {
+      const bush=node('g',{transform:`translate(${x} ${y}) scale(${k})`})
+      bush.append(node('path',{d:'M-38 1Q-40 -14 -25 -11Q-21 -27 -9 -19Q3 -35 13 -16Q27 -22 28 -9Q43 -10 39 2Q-6 9 -38 1',fill:needles}))
+      bush.append(node('path',{d:'M-34 -4Q-28 -17 -19 -10Q-13 -25 -5 -12Q4 -26 13 -14Q24 -17 26 -7Q12 -13 5 -4Q-7 -11 -11 -4Q-21 -9 -34 -4',fill:moss,opacity:'.8'}))
+      bush.append(node('path',{d:'M-18 -8l-4 -7 7 5 1 -9 3 9 5 -4 -3 7M8 -9l-2 -8 5 6 5 -5 -2 8',fill:haze,opacity:'.44'}))
+      sway(bush, x, 1.8 + .4 * Math.sin(x))
+      grove.append(bush)
+    }
+    for (const [x,y,k] of [[139,296,1],[234,301,.8],[320,326,.64]]) {
+      const lamp=node('g',{transform:`translate(${x} ${y}) scale(${k})`})
+      lamp.append(node('path',{d:'M-5 0H5L2 -4V-32H-2V-4ZM-6 -32H6L8 -46H-8ZM-10 -46H10L0 -54Z',fill:needles}))
+      const flame = node('g',{})
+      if (night && wind) {
+        // Only the light and its pool breathe. The iron post stays still.
+        flame.append(node('animate',{
+          attributeName:'opacity', values:'.92;1;.89;.96;.85;.98;.92',
+          keyTimes:'0;.22;.31;.45;.68;.86;1', calcMode:'spline',
+          keySplines:Array(6).fill('.42 0 .58 1').join(';'),
+          dur:(5.4 + k * 2.8).toFixed(2) + 's', begin:-(x % 61) / 10 + 's',
+          repeatCount:'indefinite'
+        }))
+      }
+      if (light) {
+        flame.append(node('circle',{cy:'-39',r:'32',fill:'url(#window-gleam)'}))
+        flame.append(node('ellipse',{rx:'23',ry:'5',fill:'url(#window-gleam)'}))
+      }
+      flame.append(node('path',{d:'M-5 -44H5L4 -34H-4Z',fill:light?'#ffe6a4':'#acc6ba'}))
+      lamp.append(flame)
+      grove.append(lamp)
+    }
+  }
+  // Desktop uses "meet" with visible overflow. Tall task stacks reveal
+  // the ground below the original path, all the way to the y=960 bleed.
+  const trails = svg.querySelector('#cabin-trails')
+  const approach = trails?.querySelector('path[d^="M534 378"]')
+  const gardens = svg.querySelector('#woodland-gardens')
+  if (approach && gardens) {
+    // Keep one continuous silhouette so the translucent trail has no seam.
+    approach.setAttribute('d', [
+      'M534 378C553 404 609 379 606 398C603 417 536 414 478 488',
+      'C422 559 611 582 536 671S256 788 174 960H396',
+      'C412 838 628 786 638 683C650 559 475 556 518 490',
+      'C557 434 630 429 621 393C614 368 563 393 545 372Z'
+    ].join(' '))
+    const verge = node('g', {id:'lower-verge'})
+    gardens.after(verge)
+    // Use the active landscape's own foliage, including its motion settings.
+    for (const [x,y,k] of [
+      [396,504,.65],[350,539,.94],[285,598,1.42],[420,596,.83],
+      [930,519,1.28],[858,535,.84],[975,607,1.66],[790,586,.93],
+      [727,617,.75],[339,714,1.65],[908,753,2.1],[751,813,1.64]
+    ]) {
+      verge.append(node('use',{href:'#pine',transform:`translate(${x} ${y}) scale(${k})`}))
+    }
+    for (const [i,[x,y,k]] of [
+      [598,465,.64],[702,476,.81],[795,487,.72],[425,492,.65],
+      [391,518,.91],[635,512,.75],[730,526,.98],[558,529,.7],
+      [454,553,.73],[839,565,1.2],[377,574,1.18],[685,582,.92],
+      [486,603,.9],[753,613,1.16],[440,638,1.3],[956,651,1.51],
+      [700,672,1.1],[379,701,1.38],[812,728,1.57],[648,796,1.31]
+    ].entries()) {
+      const patch = node('g',{transform:`translate(${x} ${y}) scale(${k})`})
+      patch.append(node('ellipse',{rx:'32',ry:'4',fill:'#061e1b',opacity:'.28'}))
+      patch.append(node('use',{href:'#thicket'+(i%4)}))
+      verge.append(patch)
+    }
+  }
+  // Uneven branch fans keep the foreground evergreens distinct at large sizes.
+  let outline='M-1 0V-11'
+  for (let i=0;i<12;i++) {
+    const y=-9-i*7.4, w=(19-i*1.42)*(1+.08*Math.sin(i*5))
+    outline+=' L-'+w+' '+y+' l3 -3 -1 0 4 -3 L-'+w*.51+' '+(y-5)
+  }
+  outline+=' L0 -104'
+  for(let i=11;i>=0;i--) {
+    const y=-10-i*7.4,w=(19-i*1.42)*(1+.11*Math.cos(i*4))
+    outline+=' L'+w*.64+' '+(y-6)+' l-1 2 L'+w+' '+y+' l-4 -1 L'+w*.45+' '+(y-1)
+  }
+  svg.querySelector('#pine')?.setAttribute('d',outline+' L1 -11V0Z')
+  if (!night) {
+    const sun=svg.querySelector('#celestial > g')
+    if(sun && dusk) {
+      sun.setAttribute('filter','brightness(1.14) saturate(1.12)')
+      svg.querySelector('#lake-light')?.setAttribute('filter','brightness(1.15)')
+    }
+    const clouds=svg.querySelector('#clouds1')
+    if (clouds) {
+      const wisps=node('g',{fill:haze,opacity:dusk?'.22':'.17'})
+      for (const transform of ['translate(380 79) scale(1 .8)','translate(730 59) scale(.76 .6)','translate(493 125) scale(.69 .56)']) {
+        wisps.append(node('path',{transform,d:'M0 0Q24 0 37 -6Q46 -10 56 -8C73 -28 97 -27 113 -17Q132 -23 148 -10L171 -8Q204 0 238 0Q177 2 127 1T0 0Z'}))
+      }
+      clouds.before(wisps)
+    }
+  }
+}
+
+// Shared by every period, theme and banner crop. Keep detail in world coordinates.
+function finishScenery(svg: Element, night: boolean) {
+  const ink = night ? '#071f2a' : '#123634'
+  const lit = !!svg.querySelector('#window-gleam')
+  const glint = night ? '#d1ebff' : lit ? '#ffda9e' : '#f8f6d4'
+  const moving = !!svg.querySelector('animateTransform[type="skewX"]')
+  function add(parent: Element, tag: string, attrs: Record<string, string | number>) {
+    const child = document.createElementNS(svg.namespaceURI,tag)
+    for (const [name,value] of Object.entries(attrs)) child.setAttribute(name,String(value))
+    parent.append(child)
+    return child
+  }
+  function breathe(el: Element, attributeName: string, values: string, dur: number, delay: number) {
+    if (!moving) return
+    add(el,'animate',{attributeName,values,dur:dur+'s',begin:-delay+'s',
+      calcMode:'spline',keySplines:'.42 0 .58 1;.42 0 .58 1',repeatCount:'indefinite'})
+  }
+
+  const defs = svg.querySelector('defs')!
+  for (const [id,color] of [['soft-shade',ink],['lake-mist',glint]]) {
+    const gradient = add(defs,'radialGradient',{id})
+    for (const [offset,alpha] of [[0,1],[.46,.56],[1,0]]) {
+      add(gradient,'stop',{offset,'stop-color':color,'stop-opacity':alpha})
+    }
+  }
+
+  const current = svg.querySelector('#current')
+  if (current) {
+    // Let distant banks dissolve into the water in uneven horizontal bands.
+    const shore = add(svg,'g',{'clip-path':'url(#lakeBounds)'})
+    current.before(shore)
+    for (const [x,width] of [[501,113],[885,130]]) {
+      add(shore,'ellipse',{cx:x,cy:234,rx:width,ry:24,fill:'url(#soft-shade)',opacity:.33})
+      for (let i=0;i<5;i++) {
+        const length = width*(1.66-i*.21)
+        const line = add(shore,'path',{d:`M${x-length/2} ${235+i*3}h${length}`,
+          stroke:ink,'stroke-width':2-i*.25,opacity:.21-i*.032,
+          'stroke-dasharray':'14 4 23 6 8 2','stroke-linecap':'round'})
+        breathe(line,'stroke-dashoffset','0;9;0',9+i,i*2.7)
+      }
+    }
+    for (const [x,y,rx] of [[601,235,106],[726,237,85]]) {
+      const veil = add(shore,'ellipse',{cx:x,cy:y,rx,ry:7,fill:'url(#lake-mist)',opacity:.16})
+      breathe(veil,'cx',`${x};${x+16};${x}`,32,x%13)
+    }
+    // Broken highlights follow the existing celestial reflection and its phase.
+    const trail = svg.querySelector('#lake-light')
+    if (trail) {
+      const flecks = add(trail,'g',{stroke:glint,'stroke-linecap':'round',fill:'none'})
+      for (let i=0;i<12;i++) {
+        const y = 237+i*5.1
+        const x = 695+Math.sin(i*4.3)*(10+i*1.9)
+        const ripple = add(flecks,'path',{d:`M${x-10} ${y}q9 -.9 20 0`,
+          'stroke-width':.65+i*.06,opacity:.34,'stroke-dasharray':'3 2 9 4'})
+        breathe(ripple,'opacity','.12;.57;.12',5+i%4,i*1.63)
+      }
+    }
+  }
+
+  const cabin = svg.querySelector('#cabin')
+  const shadow = add(svg,'g',{id:'ground-shadows',opacity:.9})
+  if (cabin) {
+    cabin.before(shadow)
+    add(shadow,'ellipse',{cx:539,cy:310,rx:47,ry:6,fill:'url(#soft-shade)',opacity:.84})
+    // Narrow eaves and foundation trim retain their shape at phone scale.
+    add(cabin,'path',{d:'M30 -18H61V-15L30 -16ZM0 -18L14 -34L28 -18L14 -31Z',fill:ink,opacity:.48})
+    add(cabin,'path',{d:'M1 -1H60M31 -19H63M-3 -18L14 -37',stroke:glint,
+      'stroke-width':.75,opacity:night ? .22 : .46,fill:'none'})
+    if (lit) {
+      const spill = add(cabin,'ellipse',{cx:14,cy:4,rx:14,ry:4,fill:'url(#window-gleam)',opacity:.49})
+      breathe(spill,'opacity','.4;.56;.4',8,2)
+    }
+  }
+  const cast = add(shadow,'path',{fill:ink,opacity:night ? .16 : .29})
+  const bridge = svg.querySelector('#cedar-bridge')
+  if (bridge) {
+    const underside = add(svg,'path',{d:'M451 334Q494 332 537 384L530 388Q494 348 451 338Z',
+      fill:ink,opacity:.22})
+    bridge.before(underside)
+    add(bridge,'path',{d:'M455 326Q495 324 532 375',stroke:glint,
+      'stroke-width':.8,'stroke-dasharray':'7 2 5 4',fill:'none',opacity:.32})
+  }
+  const grove = svg.querySelector('#west-grove')
+  if (grove) {
+    const roots = add(grove,'g',{fill:'url(#soft-shade)',opacity:.65})
+    grove.prepend(roots)
+    for (const child of grove.querySelectorAll(':scope > g[transform]')) {
+      const base = child.getAttribute('transform')!
+      const tree = child.querySelector('use')
+      add(roots,'ellipse',{transform:base,rx:tree?34:39,ry:tree?6:4,cy:1})
+    }
+  }
+  return (x:number,y:number) => {
+    const shift = (540-x)*(.05+Math.max(0,y-75)*.0018)
+    cast.setAttribute('d',`M511 307H568L${568+shift} 313L${511+shift} 314Z`)
   }
 }

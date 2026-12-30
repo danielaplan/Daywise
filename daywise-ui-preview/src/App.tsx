@@ -1,4 +1,13 @@
-import { WeatherCard, useWeather } from './components/LocalWeather'
+import DockToggle from 'jiggicons-react/icons/toggle-left'
+import type { ComponentRef } from 'react'
+import DockHome from 'jiggicons-react/icons/home'
+import DockBriefcase from 'jiggicons-react/icons/briefcase'
+import DockCalendar from 'jiggicons-react/icons/calendar'
+import DockFolder from 'jiggicons-react/icons/folder'
+import DockCampfire from 'jiggicons-react/icons/campfire'
+import DockClock from 'jiggicons-react/icons/clock'
+import DockLightbulb from 'jiggicons-react/icons/lightbulb'
+import { WeatherStrip, WeatherCard, useWeather } from './components/LocalWeather'
 import { createContext, useContext } from 'react'
 import { SlidingGroup, TaskAction } from './components/TaskControls'
 import {
@@ -47,9 +56,43 @@ import './App.css'
 import LivingLandscape, { LandscapeMotionToggle } from './components/LivingLandscape'
 
 type Route = 'myday' | 'tasks' | 'planner' | 'vault' | 'habits' | 'focus' | 'insights' | 'settings'
-type TaskScope = 'all' | 'inbox' | 'completed' | `list:${string}`
+type TaskScope = 'all' | 'inbox' | `list:${string}`
 
-const navigation: { route: Route; label: string; icon: IconName; ready: boolean }[] = [
+const dockIcons = {
+  myday: DockHome,
+  tasks: DockBriefcase,
+  planner: DockCalendar,
+  vault: DockFolder,
+  habits: DockCampfire,
+  focus: DockClock,
+  insights: DockLightbulb,
+} as const
+
+function SidebarTab({ page, selected, onSelect, children }: {
+  page: Route
+  selected: boolean
+  onSelect: () => void
+  children: ReactNode
+}) {
+  const Glyph = page === 'settings' ? DockToggle : dockIcons[page]
+  const icon = useRef<ComponentRef<typeof Glyph>>(null)
+  function play() {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) icon.current?.play()
+  }
+  return (
+    <button type="button"
+      className={`${page === 'settings' ? 'sidebar-settings' : ''}${selected ? ' active' : ''}`.trim()}
+      aria-current={selected ? 'page' : undefined}
+      onMouseEnter={play}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) play() }}
+      onClick={onSelect}>
+      <Glyph ref={icon} size={20} variant={selected ? 'solid' : 'outline'} animate="none" aria-hidden="true" />
+      {children}
+    </button>
+  )
+}
+
+const navigation: { route: keyof typeof dockIcons; label: string; icon: IconName; ready: boolean }[] = [
   { route: 'myday', label: 'My Day', icon: 'sun', ready: true },
   { route: 'tasks', label: 'Tasks', icon: 'check-square', ready: true },
   { route: 'planner', label: 'Planner', icon: 'calendar', ready: true },
@@ -64,6 +107,46 @@ function Badge({ children, kind = 'neutral' }: { children: ReactNode; kind?: str
 }
 
 const CompletingTask = createContext<string | null>(null)
+
+import type { TouchEvent } from 'react'
+import { useAppearance } from './lib/appearance'
+import { usePhone } from './usePhone'
+
+function useSwipeComplete() {
+  const phone = usePhone()
+  const gesture = useRef<{x:number; y:number; row:HTMLElement} | null>(null)
+  function reset() {
+    gesture.current?.row.removeAttribute('data-ready')
+    gesture.current = null
+  }
+  return (task: DaywiseTask) => !phone || task.status !== 'open' ? {} : {
+    onTouchStart(e: TouchEvent<HTMLElement>) {
+      reset()
+      const t = e.touches[0]
+      if (e.touches.length === 1 && t.clientX > 28 && !(e.target as Element).closest('.task-checkbox,.table-actions,.task-card-actions,.row-menu,.row-tools')) {
+        gesture.current = {x:t.clientX,y:t.clientY,row:e.currentTarget}
+      }
+    },
+    onTouchMove(e: TouchEvent<HTMLElement>) {
+      const g = gesture.current
+      if (!g) return
+      const t = e.touches[0]
+      if (e.touches.length !== 1 || Math.abs(t.clientY-g.y)>24) return reset()
+      g.row.toggleAttribute('data-ready', t.clientX-g.x > 88)
+    },
+    onTouchCancel:reset,
+    onTouchEnd(e: TouchEvent<HTMLElement>) {
+      const g = gesture.current
+      const t = e.changedTouches[0]
+      const ready = g?.row.hasAttribute('data-ready') && t.clientX-g.x > 88 && Math.abs(t.clientY-g.y)<=24
+      reset()
+      if (g && ready) {
+        if (e.cancelable) e.preventDefault()
+        g.row.querySelector<HTMLButtonElement>('.task-checkbox')?.click()
+      }
+    }
+  }
+}
 
 function TaskCheckbox({ task, onComplete }: {
   task: DaywiseTask
@@ -99,8 +182,9 @@ function TaskCard({ task, listName, today, onOpen, onComplete, onMove, compact =
   task: DaywiseTask; listName: string; today: string; onOpen: (task: DaywiseTask) => void
   onComplete: (task: DaywiseTask) => void; onMove?: (task: DaywiseTask) => void; compact?: boolean
 }) {
+  const swipe = useSwipeComplete()
   return (
-    <div className={`task-card task-card-${task.priority} ${compact ? 'task-card-compact' : ''}`}>
+    <div {...swipe(task)} className={`task-card task-card-${task.priority} ${compact ? 'task-card-compact' : ''}`}>
       <TaskCheckbox task={task} onComplete={onComplete} />
       <button type="button" className="task-card-main" onClick={() => onOpen(task)}>
         <div className={`task-card-name ${task.status === 'completed' ? 'done-text' : ''}`}>{task.title}</div>
@@ -132,6 +216,18 @@ function TodayStack({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     const panel = list.current!
+    const portrait = window.matchMedia('(orientation: portrait) and (max-width: 1024px)')
+    // Wrapped titles change row heights. Keep the first three complete rows visible.
+    function measure() {
+      const third = panel.children[2]
+      if (portrait.matches && third) {
+        const height = third.getBoundingClientRect().bottom - panel.children[0].getBoundingClientRect().top
+        panel.style.setProperty('--today-stack-height', Math.ceil(height) + 'px')
+      } else {
+        panel.style.removeProperty('--today-stack-height')
+      }
+      update()
+    }
     function update() {
       const bounds = panel.getBoundingClientRect()
       let above = 0
@@ -143,12 +239,14 @@ function TodayStack({ children }: { children: ReactNode }) {
       }
       setPosition(prev => prev.above === above && prev.below === below ? prev : { above, below })
     }
-    const observer = new ResizeObserver(update)
+    const observer = new ResizeObserver(measure)
     observer.observe(panel)
     for (const row of panel.children) observer.observe(row)
     panel.addEventListener('scroll', update, { passive: true })
-    update()
+    portrait.addEventListener('change', measure)
+    measure()
     return () => {
+      portrait.removeEventListener('change', measure)
       panel.removeEventListener('scroll', update)
       observer.disconnect()
     }
@@ -175,6 +273,7 @@ function TodayStack({ children }: { children: ReactNode }) {
 }
 
 function MyDayPage({
+  userId,
   tasks,
   lists,
   timezone,
@@ -184,9 +283,11 @@ function MyDayPage({
   onMove,
   onTasks,
   onHabits,
+  onTool,
   onFocus,
   reminder,
 }: {
+  userId: string;
   reminder: ReactNode;
   tasks: DaywiseTask[];
   lists: DaywiseList[];
@@ -198,10 +299,12 @@ function MyDayPage({
   onMove: (t: DaywiseTask) => void;
 
   onTasks: () => void;
+  onTool: (route: Route) => void;
   onHabits: () => void;
   onFocus: () => void;
 }) {
-  const weather = useWeather()
+  const weather = useWeather(userId)
+  const sceneWeather = weather.animateWeather ? weather.reading : null
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     let timer: number
@@ -229,12 +332,22 @@ function MyDayPage({
   const planComplete = todayOpen.length === 0 && doneToday.length > 0
   const percent = totalToday ? Math.round((doneToday.length / totalToday) * 100) : 0
   const [filter, setFilter] = useState<'upcoming' | 'later' | 'done'>('later')
+  const phone = usePhone()
+  const { appearance } = useAppearance()
+  const [noteCount, setNoteCount] = useState<number | null>(null)
+  useEffect(() => {
+    if (!phone) return
+    let current = true
+    void neon.from('vault_notes').select('id', { count: 'exact', head: true })
+      .then(({ count }) => { if (current) setNoteCount(count ?? null) })
+    return () => { current = false }
+  }, [phone, userId])
   const agendaTitle = useRef<HTMLHeadingElement>(null)
   const upcoming = openTasks.filter(t => t.planned_date && t.planned_date > today && (!t.due_date || t.due_date >= today))
     .sort((a, b) => (a.planned_date ?? '').localeCompare(b.planned_date ?? ''))
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
   const firstName = userName.trim().split(/\s+/)[0] || 'there'
-  const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeZone: timezone }).format(now)
+  const date = new Intl.DateTimeFormat('en-US', { ...(phone ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } as const : { dateStyle: 'full' } as const), timeZone: timezone }).format(now)
   const carry = unfinished.filter(t => !t.due_date || t.due_date >= today)
   const pastDue = overdue.filter(t => t.planned_date !== today)
   const reviewCount = carry.length + pastDue.length
@@ -252,12 +365,18 @@ function MyDayPage({
       today={today} onOpen={onOpen} onComplete={onComplete} onMove={onMove} compact/>)
   }
   return <div className="page-stack day-page">
-    <section className={`day-hero daily-banner${planComplete ? ' plan-complete' : ''}`}>
-      <LivingLandscape timezone={timezone} weather={weather.reading?.sky} />
+    <section data-open-tasks={planComplete ? undefined : Math.min(todayOpen.length, 3)} className={`day-hero daily-banner${planComplete ? ' plan-complete' : ''}`}>
+      <LivingLandscape timezone={timezone} weather={sceneWeather?.sky} atmosphere={sceneWeather?.atmosphere} wind={sceneWeather?.wind} cover={sceneWeather?.cover} />
       <div className="daily-banner-top">
         <p className="day-date"><Icon name="calendar" size={16}/>{date}</p>
       </div>
       <h1>{timeGreeting(timezone, now)}, {firstName}.</h1>
+      {phone && weather.visible && weather.reading && !weather.status &&
+        <small className="day-conditions">
+          {[weather.reading.feelsLike != null && `Feels ${weather.reading.feelsLike}°`,
+            weather.reading.days[0] && `H ${weather.reading.days[0].high}° · L ${weather.reading.days[0].low}°`,
+            `Humidity ${weather.reading.humidity}%`].filter(Boolean).join(' · ')}
+        </small>}
       <div className="daily-plan">
         {planComplete ? (
           <div className="plan-finished" role="status" aria-atomic="true">
@@ -274,21 +393,20 @@ function MyDayPage({
           </div>
         ) : (
           <>
-            <div className="daily-plan-heading">
+            {totalToday > 0 && <div className="daily-plan-heading">
               <h2>Today’s tasks</h2>
-              {totalToday > 0 && <div className="day-progress">
+              <div className="day-progress">
                 <b>{doneToday.length} of {totalToday} done · {percent}%</b>
                 <div className="day-meter" role="progressbar" aria-label="Today’s task progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                   <div style={{ width: percent + '%' }} />
                 </div>
-              </div>}
-            </div>
+              </div>
+            </div>}
             {reminder}
             {todayOpen.length ? <TodayStack>{cards(todayOpen)}</TodayStack> :
-              <div className="daily-plan-empty" role="status">
-                <EmptyState icon="calendar"
-                  title="Nothing planned for today"
-                  subtitle={reviewCount ? 'Earlier tasks are in Catch up.' : 'Use Add to plan a task for today.'}/>
+              <div className="day-start" role="status">
+                <span className="day-start-icon"><Icon name="calendar" size={19}/></span>
+                <h2>No tasks planned for today</h2>
               </div>}
           </>
         )}
@@ -305,9 +423,20 @@ function MyDayPage({
           </button>
         )}
       </div>
-      <WeatherCard weather={weather} />
+      {weather.visible && <WeatherCard weather={weather} />}
     </section>
+    {phone && <nav className="day-tools" aria-label="Workspace tools">
+      {(['vault','insights','settings'] as const).map(page =>
+        <button key={page} onClick={() => onTool(page)}>
+          <Icon outline name={page === 'vault' ? 'folder' : page === 'insights' ? 'chart' : 'settings'} size={19}/>
+          <strong>{page[0].toUpperCase() + page.slice(1)}</strong>
+          <small>{page === 'vault' ? (noteCount == null ? 'Notes' : `${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`)
+            : page === 'insights' ? `${doneToday.length} done today`
+            : `${appearance[0].toUpperCase() + appearance.slice(1)} · ${timezone.split('/').pop()?.replaceAll('_', ' ')}`}</small>
+        </button>)}
+    </nav>}
     <div className="dashboard-grid">
+      {weather.visible && <WeatherStrip weather={weather} />}
       <section className="agenda">
         <div className="agenda-heading"><h2 ref={agendaTitle} tabIndex={-1}>My tasks &amp; catch up</h2>
           <button className="text-link" onClick={onTasks}>All tasks <Icon name="arrow-right" size={16}/></button>
@@ -336,21 +465,33 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   onComplete: (t: DaywiseTask) => void; onMove: (t: DaywiseTask) => void
   onCreateList: () => void; onRenameList: (list: DaywiseList) => void; onDeleteList: (list: DaywiseList) => void
 }) {
+  const [layout, setLayout] = useState<'cards' | 'table'>('cards')
+  const [view, setView] = useState<'open' | 'catchup' | 'today' | 'upcoming' | 'completed'>('open')
   const taskSearch = useRef<HTMLInputElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [priority, setPriority] = useState<'all' | Priority>('all')
   const [due, setDue] = useState<'any' | 'today' | 'overdue' | 'upcoming' | 'none'>('any')
   useEffect(() => {
     if (!reviewOverdue) return
+    setView('open')
     setPriority('all')
     setDue('overdue')
     onReviewApplied()
   }, [reviewOverdue, onReviewApplied])
   const today = dateInTimeZone(timezone)
   const names = Object.fromEntries(lists.map(list => [list.id, list.name]))
-  const label = scope === 'all' ? 'All tasks' : scope === 'inbox' ? 'Inbox' : scope === 'completed' ? 'Completed' : (lists.find(l => `list:${l.id}` === scope)?.name ?? 'Task list')
-  const filtered = sortTasks(tasks.filter(t => {
-    if (scope === 'completed' ? t.status !== 'completed' : t.status !== 'open') return false
+  const label = scope === 'all' ? 'All lists' : scope === 'inbox' ? 'Inbox' : (lists.find(l => `list:${l.id}` === scope)?.name ?? 'Task list')
+  const colors = Object.fromEntries(lists.map((list,i) => [list.id, ['#d98653','#71998e','#9f91bf'][i % 3]]))
+  const matches = (t: DaywiseTask, key: typeof view) => {
+    if (key === 'completed') return t.status === 'completed'
+    if (t.status !== 'open') return false
+    const overdue = !!t.due_date && t.due_date < today
+    if (key === 'today') return t.planned_date === today
+    if (key === 'catchup') return t.planned_date !== today && (overdue || (!!t.planned_date && t.planned_date < today))
+    if (key === 'upcoming') return !!t.planned_date && t.planned_date > today && !overdue
+    return true
+  }
+  const candidates = tasks.filter(t => {
     if (scope === 'inbox' && t.list_id !== null) return false
     if (scope.startsWith('list:') && t.list_id !== scope.slice(5)) return false
     if (priority !== 'all' && t.priority !== priority) return false
@@ -360,6 +501,11 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
     if (due === 'none' && t.due_date !== null) return false
     const query = search.trim().toLocaleLowerCase()
     return !query || `${t.title} ${t.description ?? ''} ${names[t.list_id ?? ''] ?? ''}`.toLocaleLowerCase().includes(query)
+  })
+  const filtered = sortTasks(candidates.filter(t => matches(t,view)))
+  const views = (['open','catchup','today','upcoming','completed'] as const).map(key => ({
+    key, name: {open:'Open',catchup:'Catch up',today:'Today',upcoming:'Upcoming',completed:'Completed'}[key],
+    count: candidates.filter(t => matches(t,key)).length,
   }))
   const activeCount = tasks.filter(t => t.status === 'open').length
   const overdueCount = tasks.filter(t => t.status === 'open' && t.due_date && t.due_date < today).length
@@ -377,28 +523,40 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
     setDue('any')
     filterToggle.current?.focus()
   }
+  const swipe = useSwipeComplete()
+  const phone = usePhone()
+  const [actionsFor, setActionsFor] = useState<string | null>(null)
   const selectedList = scope.startsWith('list:') ? lists.find(l => l.id === scope.slice(5)) : null
 
-  const scopes: { value: TaskScope; name: string; count?: number }[] = [
-    { value: 'all', name: 'All tasks', count: activeCount },
-    { value: 'inbox', name: 'Inbox', count: tasks.filter(t => t.status === 'open' && !t.list_id).length },
-    { value: 'completed', name: 'Completed', count: tasks.filter(t => t.status === 'completed').length },
+  const scopes: { value: TaskScope; name: string }[] = [
+    { value: 'all', name: 'All lists' },
+    { value: 'inbox', name: 'Inbox' },
+
     ...lists.map(list => ({ value: `list:${list.id}` as const, name: list.name })),
   ]
 
   return <div className="page-stack tasks-page">
-    <h1 className="dw-sr-only">{label}</h1>
-    <div className="task-controls">
-      <div className="task-pills" role="group" aria-label="Task lists">
-        <label className="task-scope-picker">
-          List
-          <select value={scope} onChange={event => onScope(event.target.value as TaskScope)}>
-            {scopes.map(({ value, name, count }) => (
-              <option key={value} value={value}>{name}{count !== undefined ? ` (${count})` : ''}</option>
-            ))}
-          </select>
-        </label>
-        <button className="pill-add" onClick={onCreateList} title="Create list" aria-label="Create list"><Icon name="plus" size={16}/></button>
+    <header className="task-overview">
+      <div><h1>My tasks</h1>
+        <p>{activeCount} open · {tasks.filter(t => matches(t,'today')).length} planned for today</p>
+      </div>
+      {!phone && <div className="task-overview-actions">
+        <button className="task-overdue" aria-pressed={due === 'overdue'} onClick={() => {
+          setView('open')
+          if (due !== 'overdue') { onScope('all'); onSearch(''); setPriority('all') }
+          setDue(due === 'overdue' ? 'any' : 'overdue')
+        }}><Icon name="clock" size={16}/>{overdueCount} overdue</button>
+        <SlidingGroup className="agenda-tabs task-layout" label="Task layout">
+          <button aria-pressed={layout === 'cards'} onClick={() => setLayout('cards')}>Cards</button>
+          <button aria-pressed={layout === 'table'} onClick={() => setLayout('table')}>Table</button>
+        </SlidingGroup>
+      </div>}
+    </header>
+    <div className={phone ? "task-controls task-controls-phone" : "task-controls"}>
+      <div className="task-views" role="group" aria-label="Task view">
+        {views.map(v => <button key={v.key} aria-pressed={view === v.key} onClick={() => setView(v.key)}>
+          {v.name} <span>{v.count}</span>
+        </button>)}
       </div>
       <div className="toolbar-search">
         <Icon name="search" size={18}/>
@@ -413,6 +571,13 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
         onClick={() => setFiltersOpen(open => !open)}>
         <Icon name="filter" size={16} /> Filters{activeFilters.length > 0 && ` (${activeFilters.length})`}
       </button>
+    </div>
+    <div className="task-collections" role="group" aria-label="Task lists">
+      {scopes.map(({value,name}) => <button key={value} aria-pressed={scope === value} onClick={() => onScope(value)}>
+        {value !== 'all' && <i style={{backgroundColor:colors[value.slice(5)] ?? '#71839a'}}/>}
+        {name}
+      </button>)}
+      <button onClick={onCreateList}><Icon name="plus" size={15}/>New list</button>
     </div>
     {activeFilters.length > 0 && !filtersOpen && (
       <div className="task-filter-summary">
@@ -434,10 +599,36 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
       {activeFilters.length > 0 && filtered.length > 0 && <button type="button" className="text-link" onClick={clearFilters}>Clear filters</button>}
       <div className="sort-hint">Highest priority first, then due date</div>
     </div>
-    {filtered.length ? <section className="task-table" aria-label={label}>
+    {filtered.length && !phone && layout === 'cards' ? (
+      <section className="task-deck" aria-label={label}>
+        {filtered.map(task => <div className="task-entry" key={task.id}
+          style={{borderInlineStartColor:colors[task.list_id ?? ''] ?? '#71839a'}}>
+          <TaskCard task={task} listName={names[task.list_id ?? ''] ?? 'Inbox'} today={today}
+            onOpen={onOpen} onComplete={onComplete} onMove={onMove}/>
+        </div>)}
+      </section>
+    ) : filtered.length ? <section className="task-table" aria-label={label}>
       <div className="task-table-header"><span>Task details</span><span>List</span><span>Priority</span><span>Planned</span><span>Due date</span><span>Actions</span></div>
-      {filtered.map(task => <div className={`task-table-row priority-line-${task.priority}`} key={task.id}>
+      {filtered.map(task => <div {...swipe(task)} style={phone ? {borderInlineStartColor:colors[task.list_id ?? ""] ?? "#7c8594"} : undefined} className={`task-table-row priority-line-${task.priority}`} key={task.id}>
         <div className="task-name-cell"><TaskCheckbox task={task} onComplete={onComplete} /><button className={`task-name-button ${task.status === 'completed' ? 'done-text' : ''}`} onClick={() => onOpen(task)}>{task.title}{task.description && <small>{task.description}</small>}</button></div>
+        {phone ? <>
+          <button type="button" className="row-menu" aria-label={`Actions for ${task.title}`} aria-expanded={actionsFor === task.id}
+            onClick={() => setActionsFor(actionsFor === task.id ? null : task.id)}>•••</button>
+          <div className="row-summary">
+            <PriorityBadge priority={task.priority}/>
+            <span>{names[task.list_id ?? ''] ?? 'Inbox'}</span>
+            {task.status === 'open' && task.planned_date !== today &&
+              <button className="quick-plan" onClick={() => onMove(task)}>Move to today</button>}
+            {task.due_date ? <span>Due <DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></span>
+              : task.planned_date ? <span>Planned <DateLabel date={task.planned_date} today={today}/></span>
+              : null}
+          </div>
+          {actionsFor === task.id && <div className="row-tools">
+            <span>{names[task.list_id ?? ''] ?? 'Inbox'}{task.planned_date && task.due_date && <> · Planned <DateLabel date={task.planned_date} today={today}/></>}</span>
+            <button type="button" onClick={() => onOpen(task)}>Edit task</button>
+            {task.status === 'open' && task.planned_date !== today && <button type="button" onClick={() => {setActionsFor(null); onMove(task)}}>Move to today</button>}
+          </div>}
+        </> : <>
         <div className="table-list-name"><Icon name="folder" size={14}/>{names[task.list_id ?? ''] ?? 'Inbox'}</div>
         <div><PriorityBadge priority={task.priority}/></div><div className="table-date"><span className="task-date-label">Planned </span><DateLabel date={task.planned_date} today={today}/></div><div className="table-date"><span className="task-date-label">Due </span><DateLabel date={task.due_date} today={today} danger={task.status === 'open'}/></div>
         <div className="table-actions">
@@ -450,19 +641,21 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
             </TaskAction>
           )}
         </div>
+        </>}
       </div>)}</section> : (
         <EmptyState icon="inbox" title="No tasks found"
           subtitle={hasFilters ? 'Try changing your search or filters.' : 'There are no tasks in this view yet.'}
           action={hasFilters && (
             <button type="button" className="btn btn-secondary" onClick={() => {
               onSearch('')
+              setView('open')
               setPriority('all')
               setDue('any')
               taskSearch.current?.focus()
             }}>Reset view</button>
           )} />
       )}
-    <div className="table-footer"><span>Showing {filtered.length} task{filtered.length === 1 ? '' : 's'} · {activeCount} open · {overdueCount} overdue</span></div>
+    <div className="table-footer"><span>Showing {filtered.length} task{filtered.length === 1 ? '' : 's'} · {label}</span></div>
   </div>
 }
 
@@ -570,7 +763,7 @@ function Workspace({
   }
 
   useLayoutEffect(() => {
-    const desktop = window.matchMedia('(min-width: 768px)')
+    const desktop = window.matchMedia('(min-width: 1200px)')
     const sidebar = document.getElementById('workspace-sidebar')
     const currentPage = sidebar?.querySelector<HTMLButtonElement>('[aria-current="page"]')
 
@@ -933,7 +1126,7 @@ function Workspace({
 
   function openNewTask() {
     if (!canOpenTaskEditor()) return
-    setNewPlannedDate('')
+    setNewPlannedDate(dateInTimeZone(timezone))
     setEditor('new')
   }
 
@@ -1109,6 +1302,9 @@ function Workspace({
 
     setEditor(null)
     window.scrollTo({ top: 0, behavior: 'instant' })
+    if (window.matchMedia('(orientation: portrait) and (max-width: 1024px)').matches) {
+      document.querySelector('.app-right')?.scrollTo({ top: 0, behavior: 'instant' })
+    }
     setRoute(target)
     setMobileMenu(false)
 
@@ -1161,22 +1357,25 @@ function Workspace({
         </button>
       )}
     </div>
-    <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div><nav className="sidebar-nav" aria-label="Main navigation">{navigation.map(item => <button type="button" key={item.route} aria-current={route === item.route ? 'page' : undefined} className={route === item.route ? 'active' : ''} onClick={() => navigate(item.route)}><Icon name={item.icon} size={19}/><span>{item.label}</span>{item.route === 'tasks' && <em>{activeCount}</em>}{!item.ready && <small className="nav-soon">Soon</small>}</button>)}</nav>
+    <div className="sidebar-scroll"><div className="nav-group-label">WORKSPACE</div>
+      <nav className="sidebar-nav" aria-label="Main navigation">
+        {navigation.map(item => (
+          <SidebarTab key={item.route} page={item.route} selected={route === item.route} onSelect={() => navigate(item.route)}>
+            <span>{item.label}</span>
+            {item.route === 'tasks' && <em>{activeCount}</em>}
+            {!item.ready && <small className="nav-soon">Soon</small>}
+          </SidebarTab>
+        ))}
+      </nav>
     <div className="sidebar-lists-header"><span>MY LISTS</span><button className="icon-button" title="Create task list" aria-label="Create task list" onClick={newList}><Icon name="plus" size={17}/></button></div>
     <nav className="sidebar-list-nav" aria-label="Task lists">{lists.map(list => <button key={list.id} className={scope === `list:${list.id}` && route === 'tasks' ? 'selected' : ''} onClick={async () => { if (await navigate('tasks')) setScope(`list:${list.id}`) }}><span className="list-color-dot"/>{list.name}<small>{tasks.filter(t => t.list_id === list.id && t.status === 'open').length}</small></button>)}{lists.length === 0 && <p className="sidebar-empty">No lists yet</p>}</nav></div>
-    <button
-      type="button"
-      className={`sidebar-settings ${route === 'settings' ? 'active' : ''}`}
-      aria-current={route === 'settings' ? 'page' : undefined}
-      onClick={() => navigate('settings')}
-    >
-      <Icon name="settings" size={19} />
+    <SidebarTab page="settings" selected={route === 'settings'} onSelect={() => navigate('settings')}>
       Settings
-    </button>
+    </SidebarTab>
     <div className="account-row">
       <div className="avatar">{name.trim()[0]?.toUpperCase() ?? 'U'}</div>
       <div><strong title={name}>{name}</strong><small>Private workspace</small></div>
-      <button className="icon-button" onClick={() => void requestSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon name="log-out" size={17}/></button>
+      <button className="icon-button" onClick={() => void requestSignOut()} disabled={authBusy} title="Sign out" aria-label="Sign out"><Icon outline name="log-out" size={17}/></button>
     </div>
   </>
 
@@ -1188,15 +1387,16 @@ function Workspace({
     {mobileMenu && <div className="mobile-menu-shade" aria-hidden="true" onClick={() => setMobileMenu(false)}/>}
     <div className="app-right" inert={mobileMenu}>
       <header className="topbar">
-        <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={openMobileMenu}><Icon name="menu"/></button>
-        <div className="route-title"><Icon name={navigation.find(item => item.route === route)?.icon ?? 'settings'} size={20}/>{navigation.find(item => item.route === route)?.label ?? 'Settings'}</div>
+        <button type="button" className="icon-button mobile-menu-button" aria-label="Open navigation" aria-expanded={mobileMenu} aria-controls="workspace-sidebar" onClick={openMobileMenu}><DaywiseMark/><strong>Daywise</strong></button>
+        <div className="route-title"><Icon outline name={navigation.find(item => item.route === route)?.icon ?? 'settings'} size={20}/>{navigation.find(item => item.route === route)?.label ?? 'Settings'}</div>
         <div className="topbar-right">
           <button type="button" title="Open command palette" aria-keyshortcuts="Control+K Meta+K" className="find-button" onClick={() => setFinding(true)}><Icon name="search" size={17}/><span>Search</span><kbd>{/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
           <button type="button" className="icon-button refresh-button" aria-label={syncing ? 'Refreshing tasks' : 'Refresh tasks and preferences'} title="Refresh tasks and preferences"
             disabled={manualRefreshCooling || loading || syncing || busy || authBusy || editor !== null}
             onClick={() => { if (isProtected()) { warn('Finish your current edit before refreshing.'); return } setManualRefreshCooling(true); void refreshWorkspace() }}>
             <Icon name="refresh" className={syncing ? 'rotating' : ''}/></button>
-          <button className={`btn topbar-add ${route === 'tasks' || route === 'myday' ? 'btn-primary' : 'btn-secondary'}`} onClick={addTask}><Icon name="plus" size={17}/> Add task</button>
+          <button aria-label="Add task" className={`btn topbar-add ${route === 'tasks' || route === 'myday' ? 'btn-primary' : 'btn-secondary'}`} onClick={addTask}><Icon name="plus" size={17}/><span className="add-word">Add</span><span>task</span></button>
+          <button className="dock-profile" aria-label="Open Settings" onClick={() => navigate("settings")}>{name.trim()[0]?.toUpperCase()}</button>
         </div>
       </header>
       {finding && <QuickFind onClose={() => setFinding(false)} tasks={tasks} onOpen={openTask} onNew={addTask} pages={[
@@ -1209,14 +1409,15 @@ function Workspace({
         {route === 'tasks' && overdueReminder}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
-          <MyDayPage reminder={overdueReminder} tasks={tasks} lists={lists} timezone={timezone} userName={name} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
+          <MyDayPage onTool={navigate} userId={userId} reminder={overdueReminder} tasks={tasks} lists={lists} timezone={timezone} userName={name} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage reviewOverdue={reviewOverdue} onReviewApplied={finishReview} tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
-          <PlannerPage tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
+          <PlannerPage userId={userId} tasks={tasks} lists={lists} timezone={timezone} weekStartsOn={weekStartsOn} busy={busy} onNewForDate={openNewForDate} onOpen={openTask} onPlan={planTaskForDate} onTasks={() => navigate('tasks')} /> :
           route === 'vault' ? <VaultPage key={userId} timezone={timezone} /> :
           route === 'habits' ? <HabitsPage key={userId} /> :
           route === 'focus' ? <FocusPage timezone={timezone} /> :
           route === 'insights' ? <InsightsPage timezone={timezone} /> :
           <SettingsPage
+            userId={userId}
             key={userId}
             name={name}
             onPreferences={applyPreferences}
@@ -1227,43 +1428,25 @@ function Workspace({
       </main>
     </div>
     <nav className="bottom-nav" inert={mobileMenu} aria-label="Mobile navigation">
-      {navigation.slice(0, 3).map(item => (
-        <button
-          type="button"
-          key={item.route}
-          className={route === item.route ? 'active' : ''}
+      {navigation.map(item => {
+        const DockIcon = dockIcons[item.route]
+        const selected = route === item.route
+        return (
+        <button key={item.route} type="button" data-page={item.route}
+          aria-label={item.route === 'tasks' ? `Tasks, ${activeCount} open` : item.label}
           aria-current={route === item.route ? 'page' : undefined}
-          onClick={() => navigate(item.route)}
-        >
-          <Icon name={item.icon} size={21} />
+          className={route === item.route ? 'active' : ''}
+          onClick={() => navigate(item.route)}>
+          <DockIcon key={selected ? 'active' : 'idle'} size={22} aria-hidden="true"
+            variant={selected ? 'solid' : 'outline'}
+            animate={selected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mount' : 'none'} />
+          {item.route === 'tasks' && activeCount > 0 && <b>{activeCount > 99 ? '99+' : activeCount}</b>}
           <span>{item.label}</span>
         </button>
-      ))}
-
-      <button
-        type="button"
-        className={
-          mobileMenu ||
-          !navigation.slice(0, 3).some(item => item.route === route)
-            ? 'active'
-            : ''
-        }
-        aria-label={undefined}
-        aria-expanded={mobileMenu}
-        aria-controls="workspace-sidebar"
-        onClick={openMobileMenu}
-      >
-        <Icon name="menu" size={21} />
-        <span>More</span>
-        <span className="bottom-more-context">{mobileMenu ? 'Close' : route === 'settings' ? 'Settings' : navigation.slice(3).find(item => item.route === route)?.label ?? 'Pages'}</span>
-      </button>
-
-      <button type="button" aria-label="Add task" onClick={addTask}>
-        <span className="bottom-add"><Icon name="plus" size={21} /></span>
-        <span>Add</span>
-      </button>
+      )
+      })}
     </nav>
-    {editor !== null && <TaskEditor initialListId={editor === 'new' && route === 'tasks' && scope.startsWith('list:') ? lists.find(list => list.id === scope.slice(5))?.id : undefined} key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
+    {editor !== null && <TaskEditor today={today} initialListId={editor === 'new' && route === 'tasks' && scope.startsWith('list:') ? lists.find(list => list.id === scope.slice(5))?.id : undefined} key={editor === 'new' ? `new:${newPlannedDate}` : `${editor.id}:${editor.version}`} initialPlannedDate={editor === 'new' ? newPlannedDate : undefined} task={editor === 'new' ? null : editor} lists={lists} onClose={() => setEditor(null)} onSave={saveEditor} onDelete={deleteEditorTask} onReload={reloadEditorTask} />}
     <ToastViewport hidden={editor !== null || mobileMenu} actionsDisabled={busy || authBusy || !workspaceReady}/>
   </div>
     </CompletingTask.Provider>

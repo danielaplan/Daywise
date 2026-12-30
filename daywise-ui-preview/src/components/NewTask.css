@@ -1,0 +1,130 @@
+/* Stitch V3: a drawer, centered dialog or bottom sheet around the same form. */
+dialog.editor-overlay.new-task[open] {
+  --inset:24px;
+  --gap:16px;
+  display:flex;
+  align-items:stretch;
+  justify-content:flex-end;
+  font-family:var(--dw-font);
+}
+.new-task .editor-backdrop { backdrop-filter:blur(4px); }
+dialog.new-task .task-editor {
+  position:relative;
+  inset:auto;
+  display:flex;
+  flex-direction:column;
+  width:460px;
+  max-width:100%;
+  height:100%;
+  overflow:hidden;
+  border:1px solid var(--dw-border);
+  border-radius:24px 0 0 24px;
+  background:var(--dw-surface);
+}
+dialog.new-task .task-editor .editor-header {
+  position:relative;
+  flex:none;
+  padding:16px var(--inset);
+  min-height:0;
+  background:var(--dw-surface);
+}
+dialog.new-task .editor-header h2 { margin:0; font:600 22px/28px var(--dw-font); letter-spacing:-.3px; }
+dialog.new-task .editor-header p { margin:0; font:400 12px/16px var(--dw-font); color:var(--dw-text-muted); }
+dialog.new-task .editor-header .icon-button {
+  margin:0; width:36px; height:36px; border-radius:50%; background:var(--dw-surface-soft);
+}
+dialog.new-task .editor-header .icon-button svg { width:16px; height:16px; }
+dialog.new-task .task-editor .editor-form {
+  display:flex; flex-direction:column; flex:1 1 auto; min-height:0; height:auto; padding:0; gap:0; overflow:hidden;
+}
+dialog.new-task .editor-form .editor-fields {
+  display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow-y:auto;
+  overscroll-behavior:contain; padding:var(--gap) var(--inset); gap:var(--gap);
+}
+.new-task .editor-fields > * { flex:none; }
+dialog.new-task .editor-form .field,
+dialog.new-task .priority-picker legend {
+  font:600 12px/16px var(--dw-font); gap:6px; min-width:0; margin:0;
+}
+dialog.new-task .priority-picker legend { padding:0 0 6px; }
+dialog.new-task .editor-form .editor-fields .field :is(input,textarea,select) {
+  width:100%; min-width:0; min-height:42px; height:42px; padding:8px 12px;
+  border:1px solid var(--dw-border); border-radius:20px; box-shadow:none;
+  font:400 14px/20px var(--dw-font); color:var(--dw-text); background:var(--dw-surface);
+}
+dialog.new-task .editor-form .editor-fields .field textarea {
+  background:color-mix(in srgb,var(--dw-surface-soft) 55%,var(--dw-surface));
+  padding:12px; min-height:82px; height:126px;
+}
+dialog.new-task .editor-form .editor-fields .field :focus {
+  outline:2px solid var(--dw-primary); outline-offset:1px;
+}
+dialog.new-task .editor-two-cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+dialog.new-task .priority-choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+dialog.new-task .priority-choices .priority-choice {
+  --dot:var(--dw-text-muted);
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:40px; padding:6px;
+  border:1px solid var(--dw-border); border-radius:999px; background:var(--dw-surface);
+  color:var(--dw-text); font:600 12px/16px var(--dw-font); cursor:pointer;
+}
+.new-task .priority-choices .priority-choice:has([value=high]) { --dot:var(--dw-danger); }
+.new-task .priority-choices .priority-choice:has([value=medium]) { --dot:var(--dw-warning); }
+dialog.new-task .priority-choices .priority-choice.selected {
+  background:color-mix(in srgb,var(--dot) 8%,var(--dw-surface));
+  border-color:var(--dot); box-shadow:inset 0 0 0 1px var(--dot);
+}
+dialog.new-task .priority-choice input[type=radio] {
+  appearance:none; position:static; margin:0; padding:0; border:none; opacity:1;
+  width:9px; height:9px; min-height:0; border-radius:50%; background:var(--dot);
+}
+.new-task .planned-choices { display:flex; flex-wrap:wrap; gap:5px; margin-top:calc(6px - var(--gap)); }
+.new-task .planned-choices button {
+  border:1px solid var(--dw-border); border-radius:999px; color:var(--dw-text-muted);
+  background:var(--dw-surface-soft); padding:4px 10px; font:600 12px/16px var(--dw-font);
+}
+.new-task .planned-choices button:is(:hover,[aria-pressed=true]) {
+  color:var(--dw-nav-active-text); background:var(--dw-primary-soft); border-color:transparent;
+}
+.new-task .task-list-field { position:relative; --dot:#7c8594; }
+.new-task [data-list=work] { --dot:#d97736; }
+.new-task [data-list=personal] { --dot:#4f8a7b; }
+.new-task [data-list=learning] { --dot:#8878c3; }
+.new-task .task-list-field::after {
+  content:''; position:absolute; left:14px; bottom:16px; width:10px; height:10px;
+  border-radius:50%; background:var(--dot); pointer-events:none;
+}
+dialog.new-task .editor-form .editor-fields .task-list-field select { padding-left:34px; }
+dialog.new-task .task-editor .editor-footer {
+  position:static; flex:none; margin:0; min-height:0; padding:16px var(--inset);
+  background:color-mix(in srgb,var(--dw-surface-soft) 60%,var(--dw-surface));
+  border-top:1px solid var(--dw-border); display:flex; justify-content:flex-end;
+}
+dialog.new-task .editor-footer .footer-right { display:flex; width:auto; flex:none; gap:8px; }
+dialog.new-task .editor-footer .btn {
+  flex:none; width:auto; min-height:38px; padding:8px 16px; border-radius:999px; font:600 12px/16px var(--dw-font);
+}
+@media (min-width:1536px) { dialog.new-task .task-editor { width:520px; } }
+@media (min-width:960px) and (max-width:1199px) { dialog.new-task .task-editor { width:440px; } }
+@media (min-width:768px) and (max-width:959px) {
+  dialog.editor-overlay.new-task[open] { align-items:center; justify-content:center; }
+  dialog.new-task .task-editor { width:512px; height:auto; max-height:88dvh; border-radius:24px; }
+}
+@media (max-width:767px) {
+  dialog.editor-overlay.new-task[open] { --inset:16px; --gap:12px; align-items:flex-end; justify-content:center; }
+  dialog.new-task .task-editor { width:100%; height:auto; max-height:96dvh; border-radius:24px 24px 0 0; }
+  dialog.new-task .task-editor .editor-header { padding-block:20px 12px; }
+  .new-task .editor-header::before {
+    content:''; position:absolute; width:40px; height:4px; top:8px; left:calc(50% - 20px);
+    background:var(--dw-border); border-radius:999px;
+  }
+  dialog.new-task .editor-form .editor-fields .field textarea { height:82px; }
+  dialog.new-task .editor-form .editor-fields .field input[type=date] { font-size:12px; padding-inline:8px; }
+  dialog.new-task .editor-two-cols { gap:8px; }
+  dialog.new-task .priority-choices { gap:4px; }
+  dialog.new-task .task-editor .editor-footer { padding-block:12px calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (max-width:360px) {
+  dialog.editor-overlay.new-task[open] { --inset:12px; --gap:10px; }
+  dialog.new-task .editor-form .editor-fields .field textarea { min-height:64px; height:64px; }
+  dialog.new-task .editor-header h2 { font-size:20px; }
+}

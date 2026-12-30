@@ -1,5 +1,5 @@
 import { reserveOpenMeteo, type WeatherQuota } from './quota.ts'
-import { fetchWeather, fetchNorway } from './providers.ts'
+import { fetchWeather, fetchNorway, lookup } from './providers.ts'
 
 interface KV {
   get(key: string): Promise<string | null>
@@ -65,9 +65,9 @@ async function refresh(store:Store, key:string, url:string, lat:number, lon:numb
       const until = Number(await store.kv?.get(pause))
       if (until>Date.now()) { cooldown.set(pause,until); continue }
     } catch { log('kv-read-error') }
-    if (!permit('upstream',24) || !permit('hour:'+source,300,3600000)) { log('upstream-throttled',source); continue }
+    if (!permit('upstream:'+source,24) || !permit('hour:'+source,300,3600000)) { log('upstream-throttled',source); continue }
     if (source === 'Open-Meteo') {
-      const reservation = await reserveOpenMeteo(store.quota)
+      const reservation = await reserveOpenMeteo(store.quota,3)
       if (reservation !== 'reserved') {
         log(reservation,source)
         // Avoid hammering D1 when full. The provider fallback remains available.
@@ -106,6 +106,43 @@ async function refresh(store:Store, key:string, url:string, lat:number, lon:numb
   return null
 }
 
+const extraPending = new Map<string,Promise<object | null>>()
+const extraCache = new Map<string,{until:number; data:object}>()
+async function extras(store:Store, query:string | [number,number]) {
+  const city = typeof query === 'string'
+  const key = city ? 'city-v1:'+query.toLowerCase() : 'air-v1:'+query.join(':')
+  const ttl = city ? 86400 : 7200
+  const hit = extraCache.get(key)
+  if (hit && hit.until > Date.now()) return reply(200,hit.data,'memory')
+  try {
+    const shared = await store.kv?.get(key)
+    if (shared) return reply(200,JSON.parse(shared),'kv')
+  } catch { log('kv-read-error') }
+  async function load() {
+    if (!permit('extra:'+store.client,6) || !permit('extra-hour:'+store.client,30,3600000)) return null
+    const pause = 'pause:Open-Meteo'
+    if ((cooldown.get(pause)||0)>Date.now()) return null
+    try { if (Number(await store.kv?.get(pause))>Date.now()) return null } catch { log('kv-read-error') }
+    if (await reserveOpenMeteo(store.quota) !== 'reserved') return null
+    try {
+      const data = await lookup(query,AbortSignal.timeout(4500))
+      bounded(extraCache,key,{data,until:Date.now()+ttl*1000})
+      try { await store.kv?.put(key,JSON.stringify(data),{expirationTtl:ttl}) } catch { log('kv-write-error') }
+      return data
+    } catch (error) {
+      if (error instanceof Error && error.message === '429') {
+        const until = Date.now()+1800000
+        cooldown.set(pause,until)
+        try { await store.kv?.put(pause,String(until),{expirationTtl:1800}) } catch { log('kv-write-error') }
+      }
+      return null
+    }
+  }
+  if (!extraPending.has(key)) extraPending.set(key,load().finally(()=>extraPending.delete(key)))
+  const result = await extraPending.get(key)
+  return result ? reply(200,result,'extra') : reply(503,{},'unavailable')
+}
+
 export async function weather(request:Request,store:Store) {
   if (request.method!=='POST') return reply(405,{},'method')
   if (!permit('client:'+store.client,12)) return reply(429,{},'rate-limited')
@@ -132,10 +169,15 @@ export async function weather(request:Request,store:Store) {
     }
     body=JSON.parse(new TextDecoder().decode(bytes.subarray(0,size)))
   } catch { return reply(400,{},'invalid') }
+  if (typeof body === 'string' && /^[\p{L}\p{M} .’'-]{2,48}$/u.test(body) && body.trim().length >= 2)
+    return extras(store,body.trim())
+  const air = Array.isArray(body) && body.length===3 && body[2]==='air'
+  if (air && Array.isArray(body)) body = body.slice(0,2)
   if (!Array.isArray(body) || body.length!==2 || !body.every(Number.isFinite) ||
       Math.abs(body[0])>90 || Math.abs(body[1])>180) return reply(400,{},'invalid')
   const [lat,lon] = body.map(v=>Math.round(v*10)/10)
-  const key='weather-v1:'+lat+':'+lon
+  if (air) return extras(store,[lat,lon])
+  const key='weather-v4:'+lat+':'+lon
   const url=store.origin+'/_weather-cache/'+key
   const send=(data:Reading,state:string)=>reply(200,{...data,stale:state==='stale'},state)
   let data=memory.get(key)
@@ -144,7 +186,10 @@ export async function weather(request:Request,store:Store) {
     const hit=await store.edge?.match(url)
     if (hit) {
       const record=await hit.json() as Reading
-      if (age(record)<fresh) return send(record,'edge')
+      if (age(record)<fresh) {
+        bounded(memory,key,record)
+        return send(record,'edge')
+      }
     }
   } catch { log('edge-read-error') }
   try {

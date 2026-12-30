@@ -1,4 +1,6 @@
-import AnimatedClock from "./AnimatedClock";
+import Icon from './Icons'
+import { useCompactPortrait } from '../usePhone'
+import FocusClock from "./FocusClock";
 import { useActionDialog } from './ActionDialog'
 import {
   useCallback,
@@ -104,8 +106,7 @@ const css = `
 .df-primary { border:0; background:var(--dw-primary); color:var(--dw-on-primary); }
 .df-primary:not(:disabled):hover { background:var(--dw-primary-hover); }
 .df-danger { border:1px solid var(--dw-danger-border); background:var(--dw-danger-bg); color:var(--dw-danger); }
-.df-progress,.df-leaf { transition:stroke-dashoffset .25s linear, transform .25s linear; }
-@media (prefers-reduced-motion:reduce) { .df-progress,.df-leaf { transition:none; } }
+
 .df-session-info {
   font-size: 12px;
   color: var(--dw-text-muted);
@@ -211,6 +212,7 @@ export default function FocusPage({
   const [active, setActive] =
     useState<FocusSession | null>(null);
 
+  const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] =
     useState<FocusSession[]>([]);
 
@@ -269,11 +271,6 @@ export default function FocusPage({
       )
     : targetSeconds;
 
-  const remainingRatio = targetSeconds > 0
-    ? remainingSeconds / targetSeconds
-    : 0;
-
-  const circumference = 2 * Math.PI * 90;
   const touchY = useRef<number | null>(null);
   const secondTouchY = useRef<number | null>(null);
   const minuteInput = useRef<HTMLInputElement>(null);
@@ -616,6 +613,14 @@ export default function FocusPage({
   const todayCompleted = history.filter(session => session.status === "completed" && dayFormatter.format(new Date(session.target_ends_at)) === todayKey);
   const todaySeconds = todayCompleted.reduce((sum, session) => sum + sessionDuration(session), 0);
 
+  const portrait = useCompactPortrait()
+  const viewControls = (
+        <div className="focus-switch" role="group" aria-label="Focus view">
+          <button aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>Timer</button>
+          <button aria-pressed={showHistory} onClick={() => setShowHistory(true)}>History · {history.length}</button>
+        </div>
+  )
+
   return (
     <section className="dw-focus">
       <style>{css}</style>
@@ -623,14 +628,15 @@ export default function FocusPage({
       <header className="df-header">
         <h1>Focus</h1>
 
-        <button
+        <button aria-label="Refresh sessions" title="Refresh sessions"
           type="button"
           className="btn btn-secondary"
           disabled={busy || loading}
           onClick={() => void refreshSessions()}
         >
-          Refresh sessions
+          {portrait ? <Icon name="refresh" size={16} /> : "Refresh sessions"}
         </button>
+        {portrait && !loading && viewControls}
       </header>
 
       {notice && (
@@ -650,7 +656,9 @@ export default function FocusPage({
           Loading your focus sessions...
         </div>
       ) : (
-        <div className="df-layout">
+        <>
+        {!portrait && viewControls}
+        <div className="df-layout" data-history={showHistory}>
           <section className="df-card df-timer-card">
             <h2 className="df-section-title">
               {active
@@ -658,43 +666,8 @@ export default function FocusPage({
                 : "Start a focus session"}
             </h2>
 
-            <div className="df-ring">
-              <svg viewBox="0 0 210 210" aria-hidden="true" focusable="false">
-                <circle
-                  cx="105"
-                  cy="105"
-                  r="90"
-                  fill="none"
-                  stroke="var(--dw-primary-soft)"
-                  strokeWidth="7"
-                />
-
-                <circle
-                  cx="105"
-                  cy="105"
-                  r="90"
-                  fill="none"
-                  stroke="var(--dw-primary)"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={
-                    circumference *
-                    (1 - remainingRatio)
-                  }
-                  transform="rotate(-90 105 105)"
-                  className="df-progress"
-                />
-                <g className="df-leaf" transform={`rotate(${remainingRatio * 360} 105 105)`}>
-                  <path d="M105 16 Q91 2 117 3 Q120 16 105 16" fill="var(--dw-primary)" />
-                  <path d="M101 20 L114 6" stroke="var(--dw-on-primary)" strokeWidth="1" fill="none" />
-                </g>
-              </svg>
-
-              <div className="df-clock-content">
-                {active ? (
-                  <div className="df-clock" role="timer" aria-label="Time remaining"><AnimatedClock value={formatCountdown(remainingSeconds)} /></div>
-                ) : (
+            <FocusClock expanded remaining={remainingSeconds} total={targetSeconds}>
+              {active ? null : (
                   <div className="df-edit-clock">
                     <div className="df-minute"
                       onTouchStart={(event) => { touchY.current = event.touches[0]?.clientY ?? null; }}
@@ -736,7 +709,8 @@ export default function FocusPage({
                       <button type="button" className="df-arrow" aria-label="Decrease seconds" disabled={!precisionEnabled || busy || seconds <= 0} onClick={() => adjustSeconds(-1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg></button>
                     </div>
                   </div>
-                )}
+              )}
+            </FocusClock>
             <div className="df-actions">
               {!active ? (
                 <button
@@ -786,8 +760,6 @@ export default function FocusPage({
               )}
             </div>
 
-              </div>
-            </div>
             <div className="df-presets" role="group" aria-label="Focus duration presets">
               {PRESETS.map((preset) => (
                 <button
@@ -895,6 +867,10 @@ export default function FocusPage({
             )}
           </section>
         </div>
+        {!showHistory && history.length > 0 && <button className="focus-last" onClick={() => setShowHistory(true)}>
+          Last: {formatCountdown(sessionDuration(history[0]))} focus · {formatSessionDate(history[0].started_at, timezone)}
+        </button>}
+        </>
       )}
     </section>
   );

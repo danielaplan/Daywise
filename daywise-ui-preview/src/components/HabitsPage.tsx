@@ -1,3 +1,4 @@
+
 import Icon from './Icons'
 import Modal from './Modal'
 import { useActionDialog } from './ActionDialog'
@@ -546,46 +547,20 @@ export default function HabitsPage() {
     <section className="dw-habits">
       <style>{css}</style>
 
-      <div className="dh-header">
-        <h1>Habits</h1>
-
-        <button
-          className="dh-primary"
-          disabled={busy || loading || recoveryRequired}
-          onClick={createNew}
-        >
-          <Icon name="plus" size={16} /> New habit
-        </button>
-      </div>
-
-      {!loading && !canCheckIn && (
-        <p role="status">Set your timezone in Settings to enable daily check-ins.</p>
-      )}
-      {habits.length > 0 && (
-        <section className="dh-summary" aria-label="Today’s progress">
-          <div className="dh-row">
-            <div>
-              <strong>{completedToday} of {habits.length} done today</strong>
-              <div className="dh-muted">{today} · {timezone}</div>
-            </div>
-            <div className="dh-meter" aria-hidden="true">
-              <span style={{ width: `${completedToday / habits.length * 100}%` }} />
-            </div>
-          </div>
-        </section>
-      )}
-
-      {message && (
-        <div
-          className={
-            "dh-message" + (errorMessage ? " error" : "")
-          }
-          role="status"
-        >
-          {message}
+      <header className="habit-overview">
+        <div className="habit-gauge" aria-hidden="true">
+          <svg viewBox="0 0 92 92">
+            <circle cx="46" cy="46" r="40"/>
+            <circle cx="46" cy="46" r="40" opacity={completedToday ? 1 : 0} pathLength="100"
+              strokeDasharray={`${100 * completedToday / Math.max(habits.length,1)} 100`}/>
+          </svg>
+          <span>{Math.round(100 * completedToday / Math.max(habits.length,1))}%<small>Today</small></span>
         </div>
-      )}
-
+        <div className="habit-title">
+          <small>{new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})} · {timezone}</small>
+          <h1>Habits</h1>
+          <strong>{completedToday} of {habits.length} done today</strong>
+        </div>
       <div className="dh-row dh-toolbar">
         <div className="dh-toolbar-controls">
           <input
@@ -600,10 +575,33 @@ export default function HabitsPage() {
             disabled={busy || loading}
             onClick={() => void refresh()}
           >
-            Refresh habits
+            Refresh
           </button>
         </div>
       </div>
+
+        <button
+          className="dh-primary"
+          disabled={busy || loading || recoveryRequired}
+          onClick={createNew}
+        >
+          <Icon name="plus" size={16} /> New habit
+        </button>
+      </header>
+
+      {!loading && !canCheckIn && (
+        <p role="status">Set your timezone in Settings to enable daily check-ins.</p>
+      )}
+      {message && (
+        <div
+          className={
+            "dh-message" + (errorMessage ? " error" : "")
+          }
+          role="status"
+        >
+          {message}
+        </div>
+      )}
 
       {loading ? (
         <div className="dh-empty">Loading habits...</div>
@@ -626,7 +624,7 @@ export default function HabitsPage() {
               <article className="dh-card" key={habit.id}>
                 <div className="dh-row">
                   <div>
-                    <h2>{habit.name}</h2>
+                    <h2>{habit.name}<span className="dh-phone-streak" aria-label={`${streak} day streak`}><Icon name="flame" size={12} />{streak}d</span></h2>
                     {habit.description && <div className="dh-description">{habit.description}</div>}
                   </div>
 
@@ -641,7 +639,8 @@ export default function HabitsPage() {
                   </button>
                 </div>
 
-                <div className="dh-week">
+
+<div className="dh-week">
                   {week.map((date) => {
                     const checked = dates.has(date);
 
@@ -654,7 +653,7 @@ export default function HabitsPage() {
 
                     return (
                       <div key={date} className="dh-day" role="img" aria-label={label} title={label}>
-                        <div>{historyWeekday.format(day)}</div>
+                        <div className="dh-weekday">{historyWeekday.format(day)}</div><div className="dh-letter">{historyWeekday.format(day)[0]}</div>
                         <div
                           className={
                             "dh-date" +
@@ -663,14 +662,15 @@ export default function HabitsPage() {
                           }
                         >
                           {Number(date.slice(-2))}
-                          {checked && <Icon name="check" size={13} />}
+
                         </div>
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="dh-row">
+
+<div className="dh-row">
                   <div>
                     <span className="dh-pill">
                       <Icon name="flame" size={15} /> {streak} day streak

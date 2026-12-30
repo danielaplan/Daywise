@@ -1,8 +1,11 @@
+import Icon from './Icons'
+import { useCompactPortrait } from '../usePhone'
 import { SlidingGroup } from './TaskControls'
 
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -54,6 +57,7 @@ type DailyActivity = {
 };
 
 type HabitPerformance = {
+  recent: boolean[];
   id: string;
   name: string;
   completed: number;
@@ -425,6 +429,7 @@ function calculateInsights(
     totalEligible += eligible;
 
     habitPerformance.push({
+      recent: Array.from({length:14}, (_, i) => dates.has(addDays(today, i - 13))),
       id: habit.id,
       name: habit.name,
       completed,
@@ -523,6 +528,30 @@ function ActivityChart({
     0
   );
 
+  const activeDays = days.filter(day => day.focusSeconds > 0);
+  const focusColors = ['#579c93', '#d99754', '#8878c3', 'var(--dw-primary)'];
+  const dayColor = (index: number) => focusColors[index % focusColors.length];
+  const plot = useRef<SVGSVGElement>(null);
+  const [{width, height}, setPlotSize] = useState({width: 300, height: 176});
+  const hasPlot = metric === "tasks" && total > 0;
+  useEffect(() => {
+    if (!hasPlot || !plot.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const {width, height} = entry.contentRect;
+      if (width && height) setPlotSize({width, height});
+    });
+    observer.observe(plot.current);
+    return () => observer.disconnect();
+  }, [hasPlot]);
+  const x = (i: number) => 14 + i * (width - 28) / (days.length - 1);
+  const baseline = height - 26;
+  const y = (value: number) => baseline - value * (baseline - 8) / max;
+  const curve = days.map((day, i) => {
+    if (!i) return `M${x(i)} ${y(day[metric])}`;
+    const mid = (x(i - 1) + x(i)) / 2;
+    return `C${mid} ${y(days[i - 1][metric])} ${mid} ${y(day[metric])} ${x(i)} ${y(day[metric])}`;
+  }).join(" ");
+
   return (
     <section className="di-card">
       <h2 className="di-section-title">
@@ -539,85 +568,67 @@ function ActivityChart({
         </div>
       ) : (
         <>
-          <div
-            className={weeklyTicks ? "di-chart di-weekly" : "di-chart"}
-            role="img"
-            aria-label={
-              `${title}: ${formatUnit(total)} ` +
-              `across ${days.length} days`
-            }
-          >
-            {days.map((day, index) => {
-              const value = day[metric];
+          {metric === "tasks" ? (
+            <svg ref={plot} className="velocity" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title}: ${formatUnit(total)}`}>
+              <defs><linearGradient id="velocity-fill" x2="0" y2="1">
+                <stop stopColor="currentColor" stopOpacity=".24"/>
+                <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
+              </linearGradient></defs>
+              {[8, (baseline + 8) / 2, baseline].map(y => <line key={y} x1="14" x2={width-14} y1={y} y2={y} stroke="var(--dw-divider)" strokeDasharray="3 4"/>)}
+              <path d={`${curve} V${baseline} H${x(0)} Z`} fill="url(#velocity-fill)"/>
+              <path d={curve} fill="none" stroke="currentColor" strokeWidth="2"/>
+              {days.map((day,i) => <g key={day.date}>
+                <circle cx={x(i)} cy={y(day.tasks)} r={day === peak ? 5 : weeklyTicks ? 2 : 3} strokeWidth="2" stroke="currentColor" fill={day === peak ? "var(--dw-accent)" : "var(--dw-surface)"}>
+                  <title>{shortDate(day.date)} · {formatUnit(day.tasks)}</title>
+                </circle>
+                {(!weeklyTicks || i % 7 === 2) && <text x={x(i)} y={height - 5} textAnchor="middle" fontSize="12" fill="var(--dw-text-muted)">{Number(day.date.slice(-2))}</text>}
+              </g>)}
+            </svg>
+          ) : <div className="focus-balance">
+            <svg viewBox="0 0 100 100" role="img" aria-label={`Total focus time ${formatUnit(total)}`}>
+              {activeDays.map((day,i) => <circle key={day.date} cx="50" cy="50" r="40"
+                fill="none" stroke={dayColor(i)}
+                strokeWidth="12" pathLength="100" transform="rotate(-90 50 50)"
+                strokeDasharray={`${100 * day.focusSeconds / total} 100`}
+                strokeDashoffset={-100 * activeDays.slice(0,i).reduce((n,d) => n + d.focusSeconds,0) / total}>
+                <title>{shortDate(day.date)} · {formatUnit(day.focusSeconds)}</title>
+              </circle>)}
+            </svg>
+            <ul className="focus-days" aria-label="Focus time by active day">
+              {activeDays.map((day, i) => (
+                <li key={day.date}>
+                  <span aria-hidden="true" style={{ backgroundColor: dayColor(i) }} />
+                  <time dateTime={day.date}>{shortDate(day.date)}</time>
+                  <strong>{formatUnit(day.focusSeconds)}</strong>
+                </li>
+              ))}
+            </ul>
+          </div>}
 
-              const showLabel = !weeklyTicks || index % 7 === 0;
-              const tick = weeklyTicks ? shortDate(day.date).replace(" ", "\n") : Number(day.date.slice(-2));
-
-              return (
-                <div
-                  className="di-chart-column"
-                  key={day.date}
-                  title={
-                    `${shortDate(day.date)}: ` +
-                    `${formatUnit(value)}`
-                  }
-                >
-                  <div className="di-bar-track">
-                    <div
-                      className="di-bar" hidden={value === 0}
-                      style={{
-                        height:
-                          `${value / max * 100}%`,
-                      }}
-                    />
-                  </div>
-
-                  <div className="di-chart-label">
-                    {showLabel && tick}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="di-muted">
-            Highest day: {peak && shortDate(peak.date)} · {formatUnit(max)}
-          </div>
-
-          <details className="di-details">
-            <summary>
-              View daily values
-            </summary>
-
-            <div className="di-table-wrap">
-              <table className="di-table">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>{unit}</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {days.map((day) => (
-                    <tr key={day.date}>
-                      <th scope="row">
-                        <time dateTime={day.date}>{shortDate(day.date)}, {day.date.slice(0, 4)}</time>
-                      </th>
-                      <td>{metric === "focusSeconds" ? formatUnit(day[metric]) : day[metric]}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {metric === "focusSeconds" ? (
+            <div className="focus-summary">
+              <div><strong>{formatUnit(total)}</strong>Total focus</div>
+              <div><strong>{activeDays.length}</strong>Active days</div>
+              <div><strong>{formatUnit(max)}</strong>Peak &middot; {peak && shortDate(peak.date)}</div>
             </div>
-          </details>
+          ) : <div className="di-muted">
+            Highest day: {peak && shortDate(peak.date)} · {formatUnit(max)}
+          </div>}
+
         </>
       )}
+      <ol className="di-days" aria-label={title + " daily values"}>
+        {days.map(day => (
+          <li key={day.date}>
+            <time dateTime={day.date} aria-label={shortDate(day.date)}>{Number(day.date.slice(-2))}</time>
+            <strong>{metric === "tasks" ? day.tasks : formatUnit(day.focusSeconds)}</strong>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
 
-// ==========================================
 // STYLES
 // ==========================================
 
@@ -752,45 +763,6 @@ const css = `
   margin-bottom: 20px;
 }
 
-.di-chart {
-  display: flex;
-  align-items: stretch;
-  gap: 4px;
-  height: 160px;
-  margin: 22px 0 12px;
-}
-
-.di-chart-column {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.di-bar-track {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  background: transparent;
-  border-radius: 5px;
-  overflow: hidden;
-}
-
-.di-bar {
-  background: var(--dw-primary);
-  border-radius: 5px 5px 0 0;
-  width: 100%;
-  min-height: 3px;
-}
-
-.di-chart-label {
-  color: var(--dw-text-muted);
-  font-size: 12px;
-  margin-top: 7px;
-  text-align: center;
-}
-
 .di-empty {
   padding: 42px 12px;
   text-align: center;
@@ -814,36 +786,6 @@ const css = `
   overflow-wrap: anywhere;
 }
 
-.di-progress {
-  height: 8px;
-  background: var(--dw-insights-bg);
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 9px 0;
-}
-
-.di-progress span {
-  display: block;
-  height: 100%;
-  background: var(--dw-primary);
-  border-radius: 10px;
-}
-
-.di-habit-streaks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.di-pill {
-  background: var(--dw-primary-soft);
-  color: var(--dw-primary);
-  padding: 5px 9px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 700;
-}
-
 .di-details {
   margin-top: 16px;
 }
@@ -852,30 +794,6 @@ const css = `
   cursor: pointer;
   color: var(--dw-primary);
   font-size: 13px;
-}
-
-.di-table-wrap {
-  max-height: 260px;
-  overflow: auto;
-  margin-top: 10px;
-}
-
-.di-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.di-table th,
-.di-table td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--dw-divider);
-}
-
-.di-table th:last-child,
-.di-table td:last-child {
-  text-align: right;
 }
 
 .di-error {
@@ -895,16 +813,6 @@ const css = `
 
  .di-details summary { min-height:44px; padding:12px 0; }
 /* Reserve equal tick space for every bar, including unlabeled days. */
-.di-weekly .di-chart-label {
-  flex: 0 0 2.6em;
-  line-height: 1.3;
-  width: 3em;
-  align-self: center;
-  white-space: pre;
-}
-.di-weekly .di-chart-column:first-child .di-chart-label { align-self: flex-start; text-align: left; }
-.di-weekly .di-chart-column:nth-last-child(2) .di-chart-label { align-self: flex-end; text-align: right; }
-.di-table tbody th { font-weight: 500; }
 .di-metric { min-height:0; }
 @media (max-width: 950px) {
   .di-metrics {
@@ -1054,36 +962,8 @@ export default function InsightsPage({
     }
   });
 
-  return (
-    <section className="dw-insights">
-      <style>{css}</style>
-
-      <header className="di-header">
-        <h1>Insights</h1>
-
-        <button
-          type="button"
-          className="di-button"
-          disabled={loading}
-          onClick={refresh}
-        >
-          Refresh insights
-        </button>
-      </header>
-
-      <div className="di-row di-toolbar">
-        <div>
-          <div className="di-muted">
-            {shortDate(
-              addDays(today, -(period - 1))
-            )}
-            {" – "}
-            {shortDate(today)}
-            {" · "}
-            {timezone}
-          </div>
-        </div>
-
+  const portrait = useCompactPortrait()
+  const viewControls = (
         <SlidingGroup className="di-periods" label="Reporting period">
           {([7, 30] as const).map((days) => (
             <button
@@ -1100,10 +980,44 @@ export default function InsightsPage({
               aria-pressed={period === days}
               onClick={() => setPeriod(days)}
             >
-              Last {days} days
+              <span className="period-long">Last {days} days</span><span className="period-short">{days}d</span>
             </button>
           ))}
         </SlidingGroup>
+  )
+
+  return (
+    <section className="dw-insights">
+      <style>{css}</style>
+
+      <header className="di-header">
+        <h1>Insights</h1>
+
+        <button aria-label="Refresh insights" title="Refresh insights"
+          type="button"
+          className="di-button"
+          disabled={loading}
+          onClick={refresh}
+        >
+          {portrait ? <Icon name="refresh" size={16} /> : "Refresh insights"}
+        </button>
+        {portrait && viewControls}
+      </header>
+
+      <div className="di-row di-toolbar">
+        <div>
+          <div className="di-muted">
+            {shortDate(
+              addDays(today, -(period - 1))
+            )}
+            {" – "}
+            {shortDate(today)}
+            {" · "}
+            {timezone}
+          </div>
+        </div>
+
+        {!portrait && viewControls}
       </div>
 
       {loading && (
@@ -1127,6 +1041,10 @@ export default function InsightsPage({
 
       {!loading && !error && stats && (
         <>
+          <p className="insight-summary">
+            {stats.completedTasks > 0 && <>Busiest day: {shortDate(stats.daily.reduce((best, day) => day.tasks > best.tasks ? day : best).date)} · </>}
+            {stats.completedTasks} {stats.completedTasks === 1 ? "task" : "tasks"} completed this period · {formatAggregateDuration(stats.focusSeconds)} focused
+          </p>
           <div className="di-metrics">
             <article className="di-card di-metric">
               <div className="di-metric-icon">
@@ -1134,7 +1052,7 @@ export default function InsightsPage({
               </div>
 
               <div className="di-muted">
-                Tasks completed
+                Tasks done
               </div>
 
               <div className="di-value">
@@ -1163,7 +1081,7 @@ export default function InsightsPage({
 
               <div className="di-muted">
                 {stats.completedSessions}
-                {" completed sessions"}
+                {stats.completedSessions === 1 ? " completed session" : " completed sessions"}
               </div>
             </article>
 
@@ -1173,7 +1091,7 @@ export default function InsightsPage({
               </div>
 
               <div className="di-muted">
-                Habit consistency
+                Consistency
               </div>
 
               <div className="di-value">
@@ -1186,7 +1104,7 @@ export default function InsightsPage({
                 {stats.totalCheckins}
                 {" / "}
                 {stats.totalEligible}
-                {" habit-days"}
+                {stats.totalEligible === 1 ? " habit-day" : " habit-days"}
               </div>
             </article>
 
@@ -1196,7 +1114,7 @@ export default function InsightsPage({
               </div>
 
               <div className="di-muted">
-                Best habit streak
+                Best streak
               </div>
 
               <div className="di-value">
@@ -1217,7 +1135,7 @@ export default function InsightsPage({
 
           <div className="di-charts">
             <ActivityChart
-              title="Daily task completion"
+              title="Task velocity"
               description={
                 "Completed tasks by local date."
               }
@@ -1227,7 +1145,7 @@ export default function InsightsPage({
             />
 
             <ActivityChart
-              title="Daily focus time"
+              title="Focus balance by day"
               description={
                 "Planned duration of completed sessions."
               }
@@ -1243,8 +1161,7 @@ export default function InsightsPage({
             </h2>
 
             <p className="di-muted">
-              Consistency in the selected period
-              and streaks across recorded history.
+              {stats.totalCheckins} / {stats.totalEligible} check-ins
             </p>
 
             {stats.habitPerformance.length === 0 ? (
@@ -1253,59 +1170,36 @@ export default function InsightsPage({
                 habit to start tracking consistency.
               </div>
             ) : (
-              stats.habitPerformance.map((habit) => (
-                <article
-                  className="di-habit"
-                  key={habit.id}
-                >
-                  <div className="di-row">
-                    <div className="di-habit-name">
-                      {habit.name}
+              <>
+                <div className="rhythm-label">Last 14 days <span>Less <i /><i /><i /> More</span></div>
+                <div className="rhythm">
+                  {Array.from({length:14}, (_, i) => {
+                    const count = stats.habitPerformance.filter(h => h.recent[i]).length;
+                    const label = `${shortDate(addDays(stats.today,i-13))}: ${count} check-ins`;
+                    return <span key={i} role="img" aria-label={label} title={label}
+                      style={{background:count ? `color-mix(in srgb,var(--dw-primary) ${100 * count / stats.habitPerformance.length}%,var(--dw-primary-soft))` : 'var(--dw-surface-sunken)'}}/>;
+                  })}
+                </div>
+                {stats.habitPerformance.map(habit => (
+                  <article className="di-habit rhythm-row" key={habit.id}>
+                    <div className="habit-gauge">
+                      <svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="40"/><circle cx="46" cy="46" r="40" pathLength="100" strokeDasharray={`${habit.consistency ?? 0} 100`}/></svg>
+                      {habit.consistency === null ? "—" : `${habit.consistency}%`}
                     </div>
-
-                    <div className="di-muted">
-                      {habit.completed}
-                      {" / "}
-                      {habit.eligible}
-                      {" days"}
-                      {" · "}
-                      {habit.consistency === null
-                        ? "—"
-                        : `${habit.consistency}%`}
+                    <div><strong>{habit.name}</strong>
+                      <div className="di-muted">{habit.completed} / {habit.eligible} {habit.eligible === 1 ? "day" : "days"} · Best streak {habit.longestStreak}d</div>
                     </div>
-                  </div>
-
-                  <div
-                    className="di-progress"
-                    role="progressbar"
-                    aria-label={
-                      `${habit.name} consistency`
-                    }
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={
-                      habit.consistency ?? undefined
-                    }
-                  >
-                    <span
-                      style={{
-                        width:
-                          `${habit.consistency ?? 0}%`,
-                      }}
-                    />
-                  </div>
-
-                  <div className="di-habit-streaks">
-                    <span className="di-pill">
-                      Current: {habit.currentStreak}d
-                    </span>
-
-                    <span className="di-pill">
-                      Best: {habit.longestStreak}d
-                    </span>
-                  </div>
-                </article>
-              ))
+                    <div className="rhythm-week">
+                      {habit.recent.slice(-7).map((done,i) => {
+                        const date = addDays(stats.today,i-6);
+                        return <span key={date} role="img" aria-label={`${shortDate(date)}: ${done ? 'checked in' : 'no check-in'}`}>
+                          {Number(date.slice(-2))}<b data-done={done}>{done ? '✓' : ''}</b>
+                        </span>
+                      })}
+                    </div>
+                  </article>
+                ))}
+              </>
             )}
           </section>
 

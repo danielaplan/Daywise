@@ -1,4 +1,4 @@
-import AnimatedClock from "./AnimatedClock";
+import FocusClock from "./FocusClock";
 import {
   useCallback,
   useEffect,
@@ -6,7 +6,7 @@ import {
 } from "react";
 
 import Icon from "./Icons";
-import { sessionDuration, formatAggregateDuration, formatCountdown } from "../lib/focusDuration";
+import { sessionDuration, formatAggregateDuration } from "../lib/focusDuration";
 import { neon } from "../lib/neon";
 import { dateInTimeZone } from "../types/daywise";
 import "./MyDayOverview.css";
@@ -447,20 +447,6 @@ export default function MyDayOverview({
     activeFocus !== null &&
     remainingSeconds === 0;
 
-  const focusProgress = activeFocus
-    ? Math.min(
-        100,
-        Math.max(
-          0,
-          100 -
-            (
-              remainingSeconds /
-              sessionDuration(activeFocus)
-            ) * 100
-        )
-      )
-    : 0;
-
   const habitData =
     habits.status === "success"
       ? habits.data
@@ -481,7 +467,7 @@ export default function MyDayOverview({
       >
         <div className="focus-top">
           <span>
-            <Icon name="timer" size={16} />
+            <Icon outline name="timer" size={17} />
             Focus timer
           </span>
 
@@ -536,21 +522,10 @@ export default function MyDayOverview({
                   : "Give one task your full attention."}
             </p>
 
-            <div
-              className="focus-clock"
-              role="timer"
-              aria-label="Focus time remaining"
-            >
-              <svg viewBox="0 0 160 160" aria-hidden="true">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <circle key={i} cx="80" cy="80" r="68" fill="none" strokeWidth="9"
-                    strokeLinecap="round" strokeDasharray="23 410"
-                    transform={`rotate(${i * 30 - 85} 80 80)`}
-                    className={i < Math.ceil((100 - focusProgress) * .12) ? "lit" : ""} />
-                ))}
-              </svg>
-              <AnimatedClock value={formatCountdown(remainingSeconds)} />
-            </div>
+            <FocusClock
+              remaining={remainingSeconds}
+              total={activeFocus ? sessionDuration(activeFocus) : minutes * 60}
+            />
             <div className="md-presets" role="group" aria-label="Focus duration">
               {[25, 45, 15].map(value => (
                 <button key={value} type="button" disabled={starting || !!activeFocus}
@@ -571,7 +546,7 @@ export default function MyDayOverview({
                 ? "Finish session"
                 : activeFocus
                   ? "Open Focus"
-                  : starting ? "Starting…" : "Start focus timer"}
+                  : starting ? "Starting…" : <><span className="md-start-full">Start focus timer</span><span className="md-start-short">Start {minutes}m</span></>}
 
               <Icon
                 name="arrow-right"
@@ -595,7 +570,7 @@ export default function MyDayOverview({
       >
         <div className="section-heading">
           <h3>
-            <Icon name="flame" size={18} />
+            <Icon outline name="flame" size={18} />
             Daily habits
           </h3>
 
@@ -665,7 +640,7 @@ export default function MyDayOverview({
               </strong>
               <div>
                 <strong>{habits.data.completed}/{habits.data.total}</strong>
-                <div className="md-summary-caption">completed today</div>
+                <div className="md-summary-caption"> completed today</div>
                 <div className="md-week">
                   {habits.data.week.map(({ day, active }, i) => (
                     <span key={day} className={active ? "checked" : ""}
@@ -736,9 +711,10 @@ export default function MyDayOverview({
             <button
               type="button"
               className="btn btn-secondary md-wide"
+              aria-label="Open Habits"
               onClick={onHabits}
             >
-              Open Habits
+              <span>Open Habits</span>
 
               <Icon
                 name="arrow-right"

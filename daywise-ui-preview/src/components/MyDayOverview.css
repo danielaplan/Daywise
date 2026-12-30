@@ -269,6 +269,33 @@
     align-items: stretch;
     gap: 16px 20px;
   }
+  /* Share the cards' bottom edge, keeping Refresh overview in its own row. */
+  .main-view .day-page .dashboard-grid:has(.agenda > .empty-state) {
+    grid-template-rows: auto auto;
+    row-gap: 16px;
+    align-items: stretch;
+  }
+  .day-page .dashboard-grid:has(.agenda > .empty-state) .dashboard-aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-rows: subgrid;
+  }
+  /* Reserve the first row for the full-width outlook when it is visible. */
+  .main-view .day-page .dashboard-grid:has(.agenda > .empty-state):has(> .wx-strip) {
+    grid-template-rows: auto auto auto;
+  }
+  .day-page .dashboard-grid:has(.agenda > .empty-state) > .wx-strip ~ .dashboard-aside {
+    grid-row: 2 / span 2;
+  }
+  .day-page .agenda:has(> .empty-state) {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main-view .day-page .agenda > .empty-state {
+    align-self: center;
+    padding-block: 24px;
+  }
   .day-page .dashboard-aside .md-refresh { grid-column: 1 / -1; }
   .day-page .agenda .task-card { padding-inline: 14px; gap: 10px; }
   .day-page .agenda .task-card-name { font-size: 14px; }
@@ -298,10 +325,6 @@
   inset: 0;
   width: 100%;
   stroke: rgb(255 255 255 / 12%);
-}
-.md-focus-card .focus-clock .lit {
-  stroke: var(--dw-accent);
-  filter: drop-shadow(0 0 6px rgb(255 196 118 / 48%));
 }
 .md-presets {
   display: flex;

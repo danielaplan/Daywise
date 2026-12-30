@@ -19,10 +19,13 @@ FROM (
   ) AS candidate
 )
 WHERE candidate <= 9000
+  -- Count reservations inside the same atomic statement, with dispatch slack.
+  AND (SELECT count(*) FROM open_meteo_slots WHERE reserved_at > unixepoch() - 65) < 500
+  AND (SELECT count(*) FROM open_meteo_slots WHERE reserved_at > unixepoch() - 3605) < 4500
 ON CONFLICT(slot) DO UPDATE SET reserved_at = excluded.reserved_at
 WHERE open_meteo_slots.reserved_at <= excluded.reserved_at - 86460`
 
-export async function reserveOpenMeteo(db: WeatherQuota | undefined) {
+async function reserveUnit(db: WeatherQuota | undefined) {
   if (!db) return 'quota-unbound'
   try {
     const result = await db.prepare(reserve).run()
@@ -32,4 +35,14 @@ export async function reserveOpenMeteo(db: WeatherQuota | undefined) {
   } catch {
     return 'quota-unavailable'
   }
+}
+
+// Acquire the entire cost before dispatch. Each slot is atomic across isolates.
+// A partial reservation is deliberately retained on failure.
+export async function reserveOpenMeteo(db: WeatherQuota | undefined, units: 1 | 3 = 1) {
+  for (let i=0; i<units; i++) {
+    const result = await reserveUnit(db)
+    if (result !== 'reserved') return result
+  }
+  return 'reserved'
 }

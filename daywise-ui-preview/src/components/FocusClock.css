@@ -1,0 +1,27 @@
+svg.focus-dial circle {
+  stroke: rgb(255 255 255 / 12%);
+}
+svg.focus-dial circle.lit {
+  stroke: var(--dw-accent);
+  filter: drop-shadow(0 0 6px rgb(255 196 118 / 48%));
+}
+@media (prefers-reduced-motion: no-preference) {
+  svg.focus-dial circle { transition: stroke .3s ease, filter .3s ease; }
+}
+.df-ring > svg.focus-dial {
+  border-radius: 50%;
+  background: radial-gradient(circle at 70% 10%, var(--dw-focus-panel-light), var(--dw-focus-panel) 75%);
+}
+.main-view .dw-focus .df-ring :is(.df-clock,.df-unit,.df-arrow,.df-minute input,.df-seconds input) {
+  color: var(--dw-focus-panel-text);
+}
+.main-view .dw-focus .df-ring .df-arrow:hover:not(:disabled) {
+  background: rgb(255 255 255 / 15%);
+}
+.main-view .dw-focus .df-ring :is(input,button):focus-visible {
+  outline-color: var(--dw-accent);
+}
+@media (forced-colors: active) {
+  svg.focus-dial circle { stroke: GrayText; }
+  svg.focus-dial circle.lit { stroke: Highlight; filter: none; }
+}

@@ -1,3 +1,4 @@
+import { useCompactPortrait } from '../usePhone'
 import Icon from './Icons'
 import Modal from './Modal'
 import { useActionDialog } from './ActionDialog'
@@ -69,6 +70,7 @@ export default function VaultPage({
   const { confirm } = useActionDialog()
   const [notes, setNotes] = useState<VaultNote[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const portrait = useCompactPortrait()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
@@ -466,6 +468,24 @@ export default function VaultPage({
             <div className="dw-vault__editorhint">
               <Icon name="sparkle" size={20} /> A little space to think clearly
             </div>
+            {portrait ? (
+              <textarea
+                className="dw-vault__titleinput"
+                aria-label="Note title"
+                required placeholder="Note title *"
+                value={draft.title}
+                rows={1}
+                maxLength={200}
+                disabled={busy}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+                }}
+                onChange={event => {
+                  const title = event.target.value.replace(/[\r\n]+/g, ' ')
+                  setDraft(current => ({ ...current, title }))
+                }}
+              />
+            ) : (
             <input
               className="dw-vault__titleinput"
               aria-label="Note title"
@@ -475,6 +495,7 @@ export default function VaultPage({
               disabled={busy}
               onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft((current) => ({ ...current, title: event.target.value }))}
             />
+            )}
             <textarea
               aria-label="Note content"
               className="dw-vault__contentinput"

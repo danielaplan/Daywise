@@ -1,10 +1,15 @@
+import { PhoneDetails } from './PhoneDetails'
+import WeatherIcon from './WeatherIcon'
+import { useWeather } from './LocalWeather'
 import { priorityLabels } from '../types/daywise'
+import { usePhone } from '../usePhone'
 import { useEffect, useMemo, useState } from 'react'
 import Icon from './Icons'
 import type { DaywiseList, DaywiseTask } from '../types/daywise'
 import { dateInTimeZone, formatDate, sortTasks } from '../types/daywise'
 
 type Props = {
+  userId: string
   tasks: DaywiseTask[]
   lists: DaywiseList[]
   timezone: string
@@ -79,9 +84,11 @@ function DayTask({ task, listName, onOpen }: {
 }
 
 export default function PlannerPage({
+  userId,
   tasks, lists, timezone, weekStartsOn, busy,
   onNewForDate, onOpen, onPlan, onTasks,
 }: Props) {
+  const weather = useWeather(userId,true)
   const today = dateInTimeZone(timezone)
   const [selectedDate, setSelectedDate] = useState(today)
   const [month, setMonth] = useState(today.slice(0, 7))
@@ -92,7 +99,18 @@ export default function PlannerPage({
     setMonth(dateInTimeZone(timezone).slice(0, 7))
   }, [timezone])
 
+  const phone = usePhone()
+  const [wholeMonth, setWholeMonth] = useState(false)
+  const week = phone && !wholeMonth
+  function step(delta: number) {
+    if (!week) return changeMonth(delta)
+    const date = new Date(selectedDate + 'T00:00:00Z')
+    date.setUTCDate(date.getUTCDate() + 7 * delta)
+    chooseDate(date.toISOString().slice(0, 10))
+  }
   const days = useMemo(() => gridDates(month, weekStartsOn), [month, weekStartsOn])
+  const forecast = weather.reading?.days.find(day => day.date === selectedDate)
+  const start = Math.floor(days.indexOf(selectedDate) / 7) * 7
   const names = useMemo(() => Object.fromEntries(lists.map(l => [l.id, l.name])), [lists])
   const planCounts = useMemo(() => {
     const counts = new Map<string, { open: number; done: number; due: number }>()
@@ -147,23 +165,24 @@ export default function PlannerPage({
       </div>
 
       <div className="planner-layout">
-        <section className="planner-calendar" aria-label="Monthly task calendar">
+        <section className="planner-calendar" aria-label={week ? 'Weekly task calendar' : 'Monthly task calendar'}>
           <div className="planner-calendar-head">
             <div>
               <h2>{monthHeading(month)}</h2>
               <p>{timezone}</p>
+              {phone && <button className="phone-week" type="button" aria-expanded={wholeMonth} onClick={() => setWholeMonth(!wholeMonth)}>{week ? 'Month' : 'Week'}</button>}
             </div>
             <div className="planner-calendar-actions">
               <button type="button" className="btn btn-secondary btn-small" onClick={goToday}>Today</button>
-              <button type="button" className="planner-arrow" onClick={() => changeMonth(-1)} aria-label="Previous month">
+              <button type="button" className="planner-arrow" onClick={() => step(-1)} aria-label={week ? 'Previous week' : 'Previous month'}>
                 <Icon name="chevron-right" size={18} className="planner-left-chevron" />
               </button>
-              <button type="button" className="planner-arrow" onClick={() => changeMonth(1)} aria-label="Next month">
+              <button type="button" className="planner-arrow" onClick={() => step(1)} aria-label={week ? 'Next week' : 'Next month'}>
                 <Icon name="chevron-right" size={18} />
               </button>
             </div>
           </div>
-          <div className="planner-month-summary" role="group" aria-label="Open tasks this month">
+          <div hidden={week} className="planner-month-summary" role="group" aria-label="Open tasks this month">
             <span><strong>{monthOpen}</strong> planned</span>
             <span><strong>{monthDue}</strong> due</span>
             <span><strong>{unplanned.length}</strong> unscheduled overall</span>
@@ -174,7 +193,8 @@ export default function PlannerPage({
             ))}
           </div>
           <div className="planner-calendar-grid">
-            {days.map(date => {
+            {(week ? days.slice(start, start + 7) : days).map(date => {
+              const outlook = weather.reading?.days.find(day=>day.date===date)
               const counts = planCounts.get(date)
               const isSelected = date === selectedDate
               return (
@@ -184,10 +204,11 @@ export default function PlannerPage({
                   onClick={() => chooseDate(date)}
                   aria-pressed={isSelected}
                   aria-current={date === today ? 'date' : undefined}
-                  aria-label={`${formatDate(date)}${counts?.open ? `, ${counts.open} open planned` : ''}${counts?.done ? `, ${counts.done} completed planned` : ''}${counts?.due ? `, ${counts.due} due` : ''}`}
+                  aria-label={`${formatDate(date)}${outlook ? ', '+outlook.sky+' '+outlook.high+' degrees Celsius' : ''}${counts?.open ? `, ${counts.open} open planned` : ''}${counts?.done ? `, ${counts.done} completed planned` : ''}${counts?.due ? `, ${counts.due} due` : ''}`}
                   className={`planner-day${date.slice(0, 7) !== month ? ' outside' : ''}${date === today ? ' today' : ''}${isSelected ? ' selected' : ''}`}
                 >
                   <span className="planner-day-number">{Number(date.slice(8, 10))}</span>
+                  {!phone && outlook && <span className="wx-planner" title={outlook.sky}><WeatherIcon name={outlook.sky} size={12}/> {outlook.high}°</span>}
                   <span className="planner-day-labels">
                     {Boolean(counts?.open) && <PlannerCount kind="planned" count={counts?.open ?? 0} />}
                     {Boolean(counts?.due) && <PlannerCount kind="due" count={counts?.due ?? 0} />}
@@ -197,8 +218,11 @@ export default function PlannerPage({
               )
             })}
           </div>
-          <div className="planner-legend"><span className="planner-legend-item"><PlannerIndicatorIcon kind="planned" /> Planned</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="due" /> Due</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="done" /> Completed</span></div>
-        </section>
+          {weather.reading && <small>{phone && forecast ? <><WeatherIcon name={forecast.sky} size={16}/> {forecast.high}° high</> : 'Forecast'} · {weather.city?.name ?? 'Local'} · {weather.reading.source}</small>}
+          <PhoneDetails label="Calendar key">
+{phone && <p>Planning a task leaves its due date unchanged.</p>}<div className="planner-legend"><span className="planner-legend-item"><PlannerIndicatorIcon kind="planned" /> Planned</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="due" /> Due</span><span className="planner-legend-item"><PlannerIndicatorIcon kind="done" /> Completed</span></div>
+        </PhoneDetails>
+</section>
 
         <div className="planner-right">
           <section className="planner-agenda" aria-labelledby="agenda-date">

@@ -68,6 +68,18 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    // The release policy permits only same-origin fonts, including small subsets.
+    build: {
+      assetsInlineLimit: file => /\.woff2?$/i.test(file) ? false : undefined,
+      // Allow repeat visits to reuse React when only application code changes.
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [{ name: 'react-runtime', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ }],
+          },
+        },
+      },
+    },
     preview: { headers },
     plugins: [
       react(),

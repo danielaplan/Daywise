@@ -23,13 +23,8 @@ import type { ReactNode } from 'react'
 import Icon from './components/Icons'
 import type { IconName } from './components/Icons'
 import TaskEditor from './components/TaskEditor'
-import PlannerPage from './components/PlannerPage'
-import VaultPage from './components/VaultPage'
-import FocusPage from './components/FocusPage'
-import InsightsPage from './components/InsightsPage'
-import HabitsPage from "./components/HabitsPage";
+import { lazy, Suspense } from 'react'
 import MyDayOverview from './components/MyDayOverview'
-import SettingsPage from './components/SettingsPage'
 
 import {
   changeCompletion, createList, createTask, deleteList, deleteTask, loadWorkspace,
@@ -272,6 +267,17 @@ function TodayStack({ children }: { children: ReactNode }) {
     </button>}
   </>
 }
+
+function PageUnavailable() {
+  return <p role="alert">This page couldn’t load. Check your connection and refresh Daywise.</p>
+}
+const unavailable = () => ({ default: PageUnavailable })
+const PlannerPage = lazy(() => import('./components/PlannerPage').catch(unavailable))
+const VaultPage = lazy(() => import('./components/VaultPage').catch(unavailable))
+const FocusPage = lazy(() => import('./components/FocusPage').catch(unavailable))
+const InsightsPage = lazy(() => import('./components/InsightsPage').catch(unavailable))
+const HabitsPage = lazy(() => import('./components/HabitsPage').catch(unavailable))
+const SettingsPage = lazy(() => import('./components/SettingsPage').catch(unavailable))
 
 function MyDayPage({
   userId,
@@ -1430,6 +1436,7 @@ function Workspace({
         {syncError && <div className="notice-banner notice-warning" role="alert"><Icon name="alert" size={17}/><span>{syncError}</span>{(route === 'myday' || route === 'tasks' || route === 'planner') && <button type="button" className="btn btn-small btn-secondary" disabled={syncing || busy} onClick={() => void refreshWorkspace()}>Retry</button>}</div>}
         {route === 'tasks' && overdueReminder}
         {authError && route !== 'settings' && <div className="notice-banner notice-error" role="alert"><span>{authError}</span></div>}
+        <Suspense fallback={<div className="loading-state" role="status">Loading page…</div>}>
         {loading ? <div className="loading-state"><div className="loading-spinner"/> Loading your private workspace...</div> : route === 'myday' ?
           <MyDayPage onTool={navigate} userId={userId} reminder={overdueReminder} tasks={tasks} lists={lists} timezone={timezone} userName={name} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onTasks={async () => { if (await navigate('tasks')) { setScope('all'); setSearch('') } }} onHabits={() => navigate('habits')} onFocus={() => navigate('focus')}/> : route === 'tasks' ?
           <TasksPage reviewOverdue={reviewOverdue} onReviewApplied={finishReview} tasks={tasks} lists={lists} timezone={timezone} scope={scope} onScope={setScope} search={search} onSearch={setSearch} onOpen={openTask} onComplete={completeTask} onMove={moveTask} onCreateList={newList} onRenameList={editList} onDeleteList={removeList}/> : route === 'planner' ?
@@ -1447,6 +1454,7 @@ function Workspace({
             authBusy={authBusy}
             authError={authError}
           />}
+        </Suspense>
       </main>
     </div>
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>

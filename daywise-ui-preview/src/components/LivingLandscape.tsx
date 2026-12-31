@@ -188,9 +188,7 @@ export default function LivingLandscape({ timezone, weather, wind, cover, atmosp
     let clock: number | undefined
     let next: HTMLDivElement | undefined
     async function load() {
-      const response = await fetch(src, { signal: controller.signal })
-      if (!response.ok) throw new Error('Landscape unavailable')
-      const text = await response.text()
+      const text = await sceneSource(src, controller.signal)
       if (controller.signal.aborted) return
       const host = document.createElement('div')
       next = host
@@ -293,6 +291,21 @@ function frameBanner(root: Element, host: Element) {
   svg.style.overflow = view === 'desktop' ? 'visible' : 'hidden'
   const wash = svg.querySelector<SVGRectElement>('rect[fill="url(#fade)"]')
   if (wash) wash.style.display = view === 'desktop' ? '' : 'none'
+}
+
+// Reuse the last two SVG sources across page visits, never their live DOM or timers.
+const sceneSources = new Map<string, string>()
+async function sceneSource(src: string, signal: AbortSignal) {
+  const cached = sceneSources.get(src)
+  if (cached) return cached
+  const response = await fetch(src, { signal })
+  if (!response.ok) throw new Error('Landscape unavailable')
+  const text = await response.text()
+  if (!signal.aborted && /<svg\b/i.test(text)) {
+    if (sceneSources.size >= 2) sceneSources.delete(sceneSources.keys().next().value!)
+    sceneSources.set(src, text)
+  }
+  return text
 }
 
 function mountScene(host: HTMLElement, text: string) {

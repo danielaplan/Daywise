@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/check-release.mjs && node scripts/test-release.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verify:release": "npm run build && node scripts/check-release.mjs && node scripts/test-release.mjs",
+    "verify:release": "npm run build",
     "test:visual": "playwright test",
     "test:visual:report": "playwright show-report"
   },

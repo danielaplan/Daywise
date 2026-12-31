@@ -110,7 +110,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .md-focus-card .focus-top span:last-child{font-size:12px;color:var(--dw-focus-panel-muted)}
 .main-view .md-focus-card h3{text-align:center;font:500 23px var(--display);color:var(--dw-focus-panel-text)}
 .main-view .md-focus-card p{text-align:center;font-size:13px;color:var(--dw-focus-panel-muted);opacity:1}
-.main-view .md-focus-card .focus-clock{font:550 clamp(40px,4vw,56px)/1.2 var(--dw-font);font-variant-numeric:tabular-nums;color:var(--dw-focus-panel-text);letter-spacing:-.05em}
 .main-view .md-focus-card .md-focus-button{background:var(--dw-accent);color:var(--dw-on-accent);border:0;border-radius:10px;font:700 14px var(--dw-font);min-height:44px;width:100%}
 .main-view .md-focus-card .md-focus-button:hover{background:var(--dw-accent-hover)}
 .main-view .md-focus-button:focus-visible{outline-color:var(--dw-focus-panel-text)}
@@ -428,7 +427,6 @@ dialog.workspace-modal {
 .workspace-modal::backdrop { background: transparent; }
 .list-actions strong { margin-right: auto; overflow-wrap: anywhere; font-size: 14px; color: var(--dw-text); }
 .dh-empty .btn { margin-top: 12px; }
-.df-seconds[data-fixed="true"] .df-arrow { visibility: hidden; }
 
 /* Task controls */
 .editor-overlay label.priority-choice {
@@ -999,7 +997,7 @@ dialog.workspace-modal {
 .wx-curve b { margin:30px 0 0; }
 .wx-curve svg { position:absolute; top:18px; left:0; width:100%; height:22px; }
 .wx-planner { font-size:11px; font-weight:600; white-space:nowrap; }
-@container daily (max-width: 925px) {
+@container daily (width < 864px) {
   .wx-strip { flex-direction:column; padding:0; }
   .wx-strip section { padding:16px; }
   .wx-strip section+section { border:0; border-top:1px solid var(--border); }
@@ -1054,31 +1052,37 @@ dialog.workspace-modal {
   .app-shell .sidebar { overflow-y:auto; padding-block:8px; }
   .app-shell .sidebar-scroll { flex:none; overflow:visible; }
   .app-right .main-view:has(.dw-focus) { padding-top:4px; }
-  .main-view .dw-focus .df-header { margin:0 0 4px; }
-  .main-view .dw-focus .df-header h1 { font-size:24px; margin:0; }
+  #workspace-main .dw-focus .df-header { margin:0 0 6px; justify-content:start; }
+  #workspace-main .dw-focus .df-header h1 { font-size:24px; margin:0; }
+  #workspace-main .dw-focus .focus-switch { margin:0 0 0 auto; }
+  #workspace-main .dw-focus .focus-switch button { flex:auto; padding:6px 12px; font-size:13px; }
   .main-view .dw-focus .df-layout { grid-template-columns:minmax(0,1fr); }
-  .main-view .dw-focus .df-timer-card {
-    display:grid; grid-template-columns:clamp(178px,49dvh,238px) minmax(0,1fr);
-    align-items:center; align-content:center; padding:8px 14px; gap:4px 16px;
+  #workspace-main .dw-focus .df-timer-card {
+    display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    align-items:center; align-content:center; padding:6px 14px; gap:4px 16px;
   }
-  .dw-focus .df-timer-card .df-ring,
-  .dw-focus .df-ring .df-clock-content { display:contents; }
-  .dw-focus .df-timer-card .df-ring > svg,
-  .dw-focus .df-clock-content > :is(.df-edit-clock,.df-clock) {
-    grid-area:1 / 1 / span 6;
-    justify-self:center;
-    width:78%;
-    z-index:1;
-  }
-  .dw-focus .df-timer-card .df-ring > svg { width:100%; height:auto; aspect-ratio:1; z-index:0; }
+  .dw-focus .df-timer-card > .df-digital { grid-area:1 / 1 / span 6; margin:0; }
   .dw-focus .df-timer-card > .df-actions { grid-column:2; order:1; flex-wrap:wrap; }
-  .dw-focus .df-timer-card > :not(.df-ring) { grid-column:2; margin-block:0; }
+  .dw-focus .df-timer-card > :not(.df-digital) { grid-column:2; margin-block:0; }
   .dw-focus .df-timer-card .df-presets { width:100%; }
-  .dw-focus .df-ring .df-clock,.dw-focus .df-ring :is(.df-minute,.df-seconds) input { font-size:26px; }
 
 }
-@media (max-height:500px) and (max-width:580px) and (orientation:landscape) {
-  .dw-focus .df-timer-card .df-presets { grid-template-columns:1fr 1fr; }
+@media (max-height:500px) and (max-width:932px) and (orientation:landscape) {
+  #workspace-main .dw-focus .df-header > button { width:36px; height:36px; min-height:36px; padding:0; }
+  #workspace-main .dw-focus .df-timer-card > .df-digital { grid-row:1 / span 3; }
+  #workspace-main .dw-focus .df-timer-card > h2 { display:none; }
+  #workspace-main .dw-focus .df-timer-card > .df-presets { margin:0; }
+  #workspace-main .dw-focus .df-timer-card:has(.df-countdown) .df-presets { display:none; }
+  #workspace-main .dw-focus .df-timer-card:has(.df-countdown) .df-digital { grid-row:1 / span 2; }
+  #workspace-main .dw-focus .df-timer-card:has(.df-countdown) .df-actions { order:0; align-self:end; }
+  #workspace-main .dw-focus .df-timer-card .df-session-info { align-self:start; }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  #workspace-main .dw-focus .df-timer-card { row-gap:0; padding-block:3px; }
+  #workspace-main .dw-focus .df-timer-card .df-presets { gap:0; }
+  #workspace-main .dw-focus .df-presets .df-preset { font-size:11px; padding-inline:1px; }
+  #workspace-main .dw-focus .df-timer-card .df-muted { font-size:11px; line-height:1.3; }
+  #workspace-main .dw-focus .df-timer-card .df-digital { --arrow-height:28px; }
 }
 
 .weather-actions button.wx-glass-toggle { display:none; }

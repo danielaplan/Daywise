@@ -7,6 +7,7 @@ import DockFolder from 'jiggicons-react/icons/folder'
 import DockCampfire from 'jiggicons-react/icons/campfire'
 import DockClock from 'jiggicons-react/icons/clock'
 import DockLightbulb from 'jiggicons-react/icons/lightbulb'
+import dockLens from './assets/dock-lens.svg?inline'
 import { WeatherStrip, WeatherCard, useWeather } from './components/LocalWeather'
 import { createContext, useContext } from 'react'
 import { SlidingGroup, TaskAction } from './components/TaskControls'
@@ -110,7 +111,7 @@ const CompletingTask = createContext<string | null>(null)
 
 import type { TouchEvent } from 'react'
 import { useAppearance } from './lib/appearance'
-import { usePhone } from './usePhone'
+import { useCompactPortrait, usePhone } from './usePhone'
 
 function useSwipeComplete() {
   const phone = usePhone()
@@ -458,6 +459,11 @@ function MyDayPage({
   </div>
 }
 
+// Reserve the last visible spot for the current choice when the row is collapsed.
+function compactChoices<T>(choices: T[], active: number) {
+  return active < 3 ? choices.slice(0, 3) : [...choices.slice(0, 2), choices[active]]
+}
+
 function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, onOpen, onComplete, onMove, onCreateList, onRenameList, onDeleteList, reviewOverdue, onReviewApplied }: {
   reviewOverdue: boolean; onReviewApplied: () => void
   tasks: DaywiseTask[]; lists: DaywiseList[]; timezone: string; scope: TaskScope; onScope: (s: TaskScope) => void
@@ -525,6 +531,9 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
   }
   const swipe = useSwipeComplete()
   const phone = usePhone()
+  const compact = useCompactPortrait() && phone
+  const [moreViews, setMoreViews] = useState(false)
+  const [moreLists, setMoreLists] = useState(false)
   const [actionsFor, setActionsFor] = useState<string | null>(null)
   const selectedList = scope.startsWith('list:') ? lists.find(l => l.id === scope.slice(5)) : null
 
@@ -534,6 +543,11 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
 
     ...lists.map(list => ({ value: `list:${list.id}` as const, name: list.name })),
   ]
+  const visibleViews = compact && !moreViews
+    ? compactChoices(views, views.findIndex(v => v.key === view)) : views
+  const collapsibleLists = compact && scopes.length > 3
+  const visibleLists = collapsibleLists && !moreLists
+    ? compactChoices(scopes, scopes.findIndex(s => s.value === scope)) : scopes
 
   return <div className="page-stack tasks-page">
     <header className="task-overview">
@@ -554,9 +568,13 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
     </header>
     <div className={phone ? "task-controls task-controls-phone" : "task-controls"}>
       <div className="task-views" role="group" aria-label="Task view">
-        {views.map(v => <button key={v.key} aria-pressed={view === v.key} onClick={() => setView(v.key)}>
+        {visibleViews.map(v => <button key={v.key} aria-pressed={view === v.key} onClick={() => setView(v.key)}>
           {v.name} <span>{v.count}</span>
         </button>)}
+        {compact && <button type="button" className="task-more" aria-expanded={moreViews}
+          aria-label={moreViews ? 'Show fewer task views' : 'More task views'} onClick={() => setMoreViews(!moreViews)}>
+          {moreViews ? 'Less' : 'More'} <Icon name="chevron-down" size={14}/>
+        </button>}
       </div>
       <div className="toolbar-search">
         <Icon name="search" size={18}/>
@@ -573,11 +591,15 @@ function TasksPage({ tasks, lists, timezone, scope, onScope, search, onSearch, o
       </button>
     </div>
     <div className="task-collections" role="group" aria-label="Task lists">
-      {scopes.map(({value,name}) => <button key={value} aria-pressed={scope === value} onClick={() => onScope(value)}>
+      {visibleLists.map(({value,name}) => <button key={value} aria-pressed={scope === value} onClick={() => onScope(value)}>
         {value !== 'all' && <i style={{backgroundColor:colors[value.slice(5)] ?? '#71839a'}}/>}
         {name}
       </button>)}
-      <button onClick={onCreateList}><Icon name="plus" size={15}/>New list</button>
+      {(!collapsibleLists || moreLists) && <button onClick={onCreateList}><Icon name="plus" size={15}/>New list</button>}
+      {collapsibleLists && <button type="button" className="task-more" aria-expanded={moreLists}
+        aria-label={moreLists ? 'Show fewer lists' : 'More lists'} onClick={() => setMoreLists(!moreLists)}>
+        {moreLists ? 'Less' : 'More'} <Icon name="chevron-down" size={14}/>
+      </button>}
     </div>
     {activeFilters.length > 0 && !filtersOpen && (
       <div className="task-filter-summary">
@@ -1427,6 +1449,14 @@ function Workspace({
           />}
       </main>
     </div>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
+      <defs>
+        <filter id="daywise-dock-lens" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feImage href={dockLens} width="100%" height="100%" preserveAspectRatio="none" result="lens" />
+          <feDisplacementMap in="SourceGraphic" in2="lens" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
     <nav className="bottom-nav" inert={mobileMenu} aria-label="Mobile navigation">
       {navigation.map(item => {
         const DockIcon = dockIcons[item.route]
@@ -1434,14 +1464,15 @@ function Workspace({
         return (
         <button key={item.route} type="button" data-page={item.route}
           aria-label={item.route === 'tasks' ? `Tasks, ${activeCount} open` : item.label}
-          aria-current={route === item.route ? 'page' : undefined}
-          className={route === item.route ? 'active' : ''}
+          aria-current={selected ? 'page' : undefined}
+          className={selected ? 'active' : ''}
           onClick={() => navigate(item.route)}>
-          <DockIcon key={selected ? 'active' : 'idle'} size={22} aria-hidden="true"
-            variant={selected ? 'solid' : 'outline'}
-            animate={selected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mount' : 'none'} />
-          {item.route === 'tasks' && activeCount > 0 && <b>{activeCount > 99 ? '99+' : activeCount}</b>}
-          <span>{item.label}</span>
+          <span className="dock-icon" aria-hidden="true">
+            <DockIcon key={selected ? 'active' : 'idle'} size={22}
+              variant={selected ? 'solid' : 'outline'}
+              animate={selected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'mount' : 'none'} />
+            {item.route === 'tasks' && activeCount > 0 && <b>{activeCount > 99 ? '99+' : activeCount}</b>}
+          </span>
         </button>
       )
       })}

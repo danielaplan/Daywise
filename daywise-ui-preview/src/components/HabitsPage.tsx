@@ -557,7 +557,10 @@ export default function HabitsPage() {
           <span>{Math.round(100 * completedToday / Math.max(habits.length,1))}%<small>Today</small></span>
         </div>
         <div className="habit-title">
-          <small>{new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})} · {timezone}</small>
+          <small>
+            {new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
+            <span className="habit-timezone">{timezone}</span>
+          </small>
           <h1>Habits</h1>
           <strong>{completedToday} of {habits.length} done today</strong>
         </div>

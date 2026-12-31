@@ -524,7 +524,7 @@ export default function MyDayOverview({
 
             <FocusClock
               remaining={remainingSeconds}
-              total={activeFocus ? sessionDuration(activeFocus) : minutes * 60}
+              total={activeFocus ? sessionDuration(activeFocus) : undefined}
             />
             <div className="md-presets" role="group" aria-label="Focus duration">
               {[25, 45, 15].map(value => (

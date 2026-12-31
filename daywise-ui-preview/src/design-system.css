@@ -250,8 +250,6 @@ summary:focus-visible {
 .main-view :is(
   .progress-big,
   .dh-number,
-  .df-clock,
-  .focus-clock,
   .di-value,
   .md-habit-count,
   .planner-stats strong
@@ -1238,7 +1236,7 @@ summary:focus-visible {
   button, input, select, textarea,
   .sidebar, .completed-toggle svg, .day-meter div,
   .progress-track > div, .md-focus-progress > span,
-  .df-ring circle, .main-view .task-card {
+  .main-view .task-card {
     transition: none !important;
   }
 

@@ -201,7 +201,7 @@ export default function SettingsPage({
 }: SettingsPageProps) {
 
   const { confirm } = useActionDialog()
-  const { appearance, setAppearance, persistent } = useAppearance();
+  const { appearance, setAppearance, material, setMaterial, persistent } = useAppearance();
   const [record, setRecord] =
     useState<SettingsRecord | null>(null);
 
@@ -632,7 +632,7 @@ export default function SettingsPage({
         <section className="ds-card ds-personal">
           <h2>Appearance</h2>
           <p className="ds-muted" role="status">{persistent
-            ? "Theme changes apply immediately in this browser."
+            ? "Changes apply immediately in this browser."
             : "Browser storage is unavailable. Changes may reset on refresh."}</p>
           <fieldset className="ds-themes">
             <legend>Theme</legend>
@@ -657,12 +657,31 @@ export default function SettingsPage({
               ))}
             </div>
           </fieldset>
+          <fieldset className="ds-themes ds-materials">
+            <legend>Interface style</legend>
+            <div className="ds-choices">
+              {(["standard", "glass"] as const).map(style => (
+                <label key={style} className="ds-choice">
+                  <input type="radio" name="ds-material" value={style}
+                    checked={material === style} onChange={() => setMaterial(style)} />
+                  <span className={`ds-material-preview ds-material-${style}`} aria-hidden="true">
+                    <span />
+                  </span>
+                  <span className="ds-choice-label">
+                    {style === "glass" ? "Liquid glass" : "Standard"}
+                    {material === style && <Icon name="check" size={16} />}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="ds-muted ds-transparency-note">Your display settings limit transparency.</p>
+          </fieldset>
           <h3>My Day banner</h3>
           <div className="ds-field ds-options">
             <div className="ds-option">
               <img alt="" src={`${import.meta.env.BASE_URL}landscape/evening-light-static.svg`} />
               <LandscapeMotionToggle />
-              <p className="ds-muted">Pause scenery motion while the scene follows local time.</p>
+              <p className="ds-muted">Pause motion and keep local time.</p>
             </div>
 
 <div className="ds-option">

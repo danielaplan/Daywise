@@ -2,7 +2,7 @@ import { PhoneDetails } from './PhoneDetails'
 import WeatherIcon from './WeatherIcon'
 import { useWeather } from './LocalWeather'
 import { priorityLabels } from '../types/daywise'
-import { usePhone } from '../usePhone'
+import { useCompactPortrait, usePhone } from '../usePhone'
 import { useEffect, useMemo, useState } from 'react'
 import Icon from './Icons'
 import type { DaywiseList, DaywiseTask } from '../types/daywise'
@@ -66,9 +66,10 @@ function PlannerCount({ kind, count }: { kind: 'planned' | 'due' | 'done'; count
   return <span className={`planner-count ${kind}`}><PlannerIndicatorIcon kind={kind} /><span className="planner-count-full">{count > 99 ? '99+' : count}</span><span className="planner-count-compact">{count > 9 ? '9+' : count}</span></span>
 }
 
-function DayTask({ task, listName, onOpen }: {
+function DayTask({ task, listName, dateContext, onOpen }: {
   task: DaywiseTask
   listName: string
+  dateContext?: string
   onOpen: (task: DaywiseTask) => void
 }) {
   return (
@@ -76,7 +77,10 @@ function DayTask({ task, listName, onOpen }: {
       <span className={`planner-priority-dot planner-priority-${task.priority}`} />
       <span className="planner-task-text">
         <strong className={task.status === 'completed' ? 'done-text' : ''}>{task.title}</strong>
-        <small>{listName || 'Inbox'} · {priorityLabels[task.priority]} priority{task.due_date ? ` · Due ${formatDate(task.due_date)}` : ''}</small>
+        <small>
+          {listName || 'Inbox'} · {priorityLabels[task.priority]} priority
+          {task.due_date && <> · <time dateTime={task.due_date}>Due {formatDate(task.due_date, dateContext)}</time></>}
+        </small>
       </span>
       <Icon name="chevron-right" size={17} />
     </button>
@@ -100,6 +104,9 @@ export default function PlannerPage({
   }, [timezone])
 
   const phone = usePhone()
+  // Shorten dates only when the agenda heading already shows the current year.
+  const compactPortrait = useCompactPortrait()
+  const dateContext = compactPortrait && selectedDate.slice(0, 4) === today.slice(0, 4) ? today : undefined
   const [wholeMonth, setWholeMonth] = useState(false)
   const week = phone && !wholeMonth
   function step(delta: number) {
@@ -231,15 +238,15 @@ export default function PlannerPage({
               <button type="button" className="btn btn-primary" onClick={() => onNewForDate(selectedDate)}><Icon name="plus" size={16} /> Plan a task</button>
             </div>
             {selectedPlanned.length > 0 && <h3 className="planner-subheading">Planned · {selectedPlanned.length}</h3>}
-            {selectedPlanned.length ? <div className="planner-list">{selectedPlanned.map(t => <DayTask key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div> :
+            {selectedPlanned.length ? <div className="planner-list">{selectedPlanned.map(t => <DayTask key={t.id} task={t} dateContext={dateContext} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div> :
               <p className="planner-empty">Nothing planned for this date yet.</p>}
             {dueElsewhere.length > 0 && <>
               <h3 className="planner-subheading">Due but not planned for this day · {dueElsewhere.length}</h3>
-              <div className="planner-list">{dueElsewhere.map(t => <DayTask key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div>
+              <div className="planner-list">{dueElsewhere.map(t => <DayTask key={t.id} task={t} dateContext={dateContext} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div>
             </>}
             {selectedDone.length > 0 && <>
               <h3 className="planner-subheading">Completed · {selectedDone.length}</h3>
-              <div className="planner-list">{selectedDone.map(t => <DayTask key={t.id} task={t} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div>
+              <div className="planner-list">{selectedDone.map(t => <DayTask key={t.id} task={t} dateContext={dateContext} listName={names[t.list_id ?? ''] ?? ''} onOpen={onOpen} />)}</div>
             </>}
           </section>
 

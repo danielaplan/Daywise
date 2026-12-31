@@ -1,10 +1,19 @@
-/* V3 portrait layouts. The scrolling workspace ends above the fixed dock. */
+/* Let the workspace scroll behind the floating dock, clear of the home indicator. */
+@media (max-width:1199px) {
+  .app-shell {
+    --dock-height:64px;
+    --dock-offset:calc(clamp(12px,1.6dvh,20px) + env(safe-area-inset-bottom));
+    --dock-overlap:54px;
+    --dock-fade:clamp(88px,11.5dvh,112px);
+    --dock-space:calc(var(--dock-offset) + var(--dock-height) - var(--dock-overlap));
+    padding-bottom:calc(var(--dock-space) + var(--dock-fade));
+  }
+}
 @media (orientation: portrait) and (max-width: 1024px) {
   .app-shell {
     --portrait-inset:clamp(14px, 2.35vw, 20px);
     --portrait-gap:clamp(12px, 2vw, 16px);
     --control-gap:clamp(8px, 1.3vw, 10px);
-    --dock-space:calc(76px + env(safe-area-inset-bottom));
     height:100dvh;
     min-height:0;
     box-sizing:border-box;
@@ -14,30 +23,66 @@
     height:100%;
     min-height:0;
     overflow:auto;
-    scroll-padding-block:12px;
+    scroll-padding-block:12px var(--dock-fade);
     overscroll-behavior-y:contain;
   }
-  .app-shell .app-right #workspace-main { flex:none; min-height:0; padding-inline:clamp(14px, 4vw, 16px); padding-bottom:16px; }
-  .app-shell:has(.bottom-nav)::after {
-    bottom:var(--dock-space);
-    height:12px;
-    animation:none;
-    opacity:1;
+  .app-shell .app-right #workspace-main {
+    flex:none; min-height:0; padding-inline:clamp(14px,4vw,16px);
+    padding-bottom:var(--dock-fade);
   }
-  .app-shell .bottom-nav { bottom:calc(10px + env(safe-area-inset-bottom)); }
+}
+@media (max-width:1199px) {
+  .app-shell .bottom-nav {
+    bottom:var(--dock-offset);
+    width:min(410px,calc(100% - 32px));
+    height:var(--dock-height);
+    padding:6px 8px;
+    border-radius:999px;
+    background:var(--dw-surface);
+    backdrop-filter:none;
+    box-shadow:0 8px 24px rgb(10 31 25 / 13%),0 2px 5px rgb(10 31 25 / 8%);
+  }
+  .app-shell .bottom-nav .dock-icon { width:44px; height:44px; }
+  .app-shell .bottom-nav button svg {
+    width:clamp(26px,6.4vw,28px);
+    height:clamp(26px,6.4vw,28px);
+    flex:none;
+  }
+  .app-shell .bottom-nav .dock-icon b {
+    top:-6px; right:-4px; min-width:18px; height:18px; font-size:11px;
+  }
+}
+@media (max-width:1199px) and (max-height:500px) {
+  .app-shell {
+    --dock-height:56px;
+    --dock-offset:calc(8px + env(safe-area-inset-bottom));
+    --dock-overlap:48px;
+    --dock-fade:62px;
+  }
+  .app-shell .bottom-nav { padding-block:5px; }
+  .app-shell .bottom-nav button svg { width:25px; height:25px; }
+  .app-shell .bottom-nav .dock-icon b { top:-3px; }
+}
+@media (orientation: portrait) and (max-width: 1024px) {
   #workspace-main .day-page :is(button,a) { scroll-margin-bottom:8px; }
-  #workspace-main .planner-calendar > small { display:block; padding:8px 12px 0; }
   #workspace-main .dw-focus .df-presets { gap:var(--control-gap); flex-wrap:wrap; }
   #workspace-main .dw-focus .df-history-item { gap:8px; }
   #workspace-main .dw-insights .di-habit.rhythm-row { gap:8px; padding-block:10px; }
-  #workspace-main .dw-settings .ds-option .ds-muted { grid-column:1/-1; }
+  #workspace-main .dw-settings .ds-option .ds-muted { grid-column:1/-1; max-width:72ch; }
+  #workspace-main .dw-insights .di-all-time { display:block; }
+  #workspace-main .dw-insights .di-all-time::before { content:none; }
+  #workspace-main .di-metrics .di-metric:first-child .di-muted:last-child { display:block; }
   dialog.editor-overlay.new-task[open] .editor-footer .btn { min-height:44px; }
   dialog.editor-overlay.new-task[open] .editor-fields input[type=date] { min-width:0; max-width:100%; }
+  dialog.new-task .task-editor :is(.priority-choices,.planned-choices) { gap:8px; }
+  dialog.new-task .planned-choices button { min-height:36px; }
   #workspace-main .day-page { gap:var(--portrait-gap); }
   #workspace-main .day-page .daily-banner .daily-plan .task-card { min-height:48px; padding-block:5px; }
   #workspace-main .day-page .daily-banner .daily-plan-items { max-height:var(--today-stack-height,none); }
   #workspace-main .day-page .dashboard-aside, #workspace-main .day-page .dashboard-grid { gap:var(--portrait-gap); }
   #workspace-main .day-page .md-habits-card .md-habit-row { min-height:32px; }
+  /* Keep the same card width when switching between tasks and empty states. */
+  #workspace-main .day-page .dashboard-grid > .agenda { width:100%; align-self:stretch; }
   #workspace-main .day-page .agenda .task-card { padding-block:6px; }
   #workspace-main :is(.tasks-page,.planner-page) { gap:var(--portrait-gap); }
   #workspace-main .tasks-page :is(.task-views,.task-collections) button {
@@ -54,7 +99,15 @@
   #workspace-main .planner-page .planner-task { padding:12px; min-height:48px; }
   #workspace-main .dw-vault .dw-vault__listhead { padding:10px 12px 4px; }
   #workspace-main .dw-vault .dw-vault__editorhead { padding:8px 12px; min-height:0; }
+  #workspace-main .dw-vault .dw-vault__actions { margin-inline-start:auto; justify-content:flex-end; }
   #workspace-main .dw-vault .dw-vault__editorfoot { padding:10px 12px; }
+  #workspace-main .dw-vault .dw-vault__noteitemtop {
+    display:flex; flex-direction:column; gap:2px; align-items:start;
+  }
+  #workspace-main .dw-vault .dw-vault__noteitemtop strong {
+    max-width:100%; white-space:normal; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
   #workspace-main .dw-vault .dw-vault__editorbody { padding:var(--portrait-inset); }
   #workspace-main .dw-vault .dw-vault__editorbody .dw-vault__titleinput { font-size:20px; line-height:26px; text-overflow:ellipsis; }
   #workspace-main .dw-habits .dh-grid { gap:var(--portrait-gap); }
@@ -62,7 +115,6 @@
   #workspace-main .dh-grid .dh-description { font-size:12px; line-height:16px; margin:2px 0; }
   #workspace-main .dh-card .dh-week { margin:8px 0; }
   #workspace-main .dw-focus .df-timer-card { min-height:0; padding:16px; gap:10px; }
-  #workspace-main .dw-focus .df-timer-card .df-ring { width:min(100%,236px); margin:4px auto; }
   #workspace-main .dw-focus .df-actions { margin:4px auto; }
   #workspace-main .dw-focus .focus-switch { margin:0 0 10px auto; width:fit-content; }
   #workspace-main .dw-focus .focus-switch button { flex:none; min-height:32px; padding:5px 14px; font-size:12px; }
@@ -87,7 +139,7 @@
   #workspace-main .dw-settings .ds-secondary { display:contents; }
   #workspace-main .dw-settings .ds-secondary > .ds-card:first-child { order:-1; }
   #workspace-main .dw-settings .ds-card { padding:16px; }
-  #workspace-main .dw-settings .ds-card .ds-option { padding:10px 0; }
+  #workspace-main .dw-settings .ds-card .ds-option { padding:12px 0; row-gap:4px; }
   #workspace-main .dw-settings .ds-card .dw-landscape-toggle {
     display:flex; align-items:center; justify-content:space-between; width:100%; min-height:34px; gap:8px;
   }
@@ -106,12 +158,54 @@
   #workspace-main .dw-settings .ds-columns .ds-card .ds-choices { grid-template-columns:repeat(3,minmax(0,1fr)); }
   #workspace-main .planner-page .planner-section-head { margin-bottom:8px; }
   #workspace-main .planner-page .planner-layout { gap:var(--portrait-gap); }
-  #workspace-main .dw-settings .ds-choices { gap:6px; }
+  #workspace-main .dw-settings .ds-choices { gap:8px; }
   #workspace-main .dw-settings .ds-choice-label { padding-inline:4px; font-size:12px; gap:3px; flex-wrap:wrap; }
   dialog.new-task .editor-form .editor-fields { scroll-padding-block:12px; }
 }
 
 .dh-phone-streak { display:none; }
+/* Deflect only the backdrop. The tint and rim still work without SVG filters. */
+@media (max-width:1199px) and (forced-colors:none) {
+  @supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
+    .app-shell .bottom-nav {
+      background:transparent;
+      border-color:color-mix(in srgb,var(--dw-text) 14%,transparent);
+    }
+    .app-shell .bottom-nav::before,
+    .app-shell .bottom-nav::after {
+      content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    }
+    .app-shell .bottom-nav::before {
+      z-index:-2;
+      -webkit-backdrop-filter:saturate(150%) blur(4px);
+      backdrop-filter:saturate(150%) blur(4px);
+    }
+    .app-shell .bottom-nav::after {
+      z-index:-1;
+      backdrop-filter:url("#daywise-dock-lens");
+      background:
+        linear-gradient(155deg, rgb(255 255 255 / 18%), transparent 34% 72%, rgb(255 255 255 / 9%)),
+        color-mix(in srgb,var(--dw-surface) 50%,transparent);
+      box-shadow:inset 0 1px 1px rgb(255 255 255 / 65%),
+                 inset 0 -1px 1px rgb(255 255 255 / 25%),
+                 inset 0 -4px 10px rgb(12 44 33 / 6%);
+    }
+    .app-shell .bottom-nav button.active .dock-icon {
+      background:color-mix(in srgb,var(--dw-nav-active-bg) 88%,transparent);
+      box-shadow:inset 0 1px 1px rgb(255 255 255 / 35%),0 1px 3px rgb(10 31 25 / 9%);
+    }
+  }
+}
+
+@media (max-width:1199px) and (prefers-reduced-transparency:reduce) {
+  .app-shell .bottom-nav { background:var(--dw-surface); }
+  .app-shell .bottom-nav::before,.app-shell .bottom-nav::after { content:none; }
+}
+
+@media (max-width:1199px) and (forced-colors:active) {
+  .app-shell { --dock-overlap:0px; --dock-fade:16px; }
+}
+
 @media (orientation:portrait) and (max-width:767px) {
   .app-shell .topbar { height:50px; min-height:50px; padding-block:4px; }
   #workspace-main :is(.task-overview,.di-header,.ds-header,.df-header,.dw-vault__intro,.page-title-row,.dh-header) {
@@ -126,29 +220,88 @@
   #workspace-main .day-page .day-hero.daily-banner { padding-block:0 12px; gap:8px; }
 
   #workspace-main .day-page .day-tools button { padding:10px; gap:4px; }
+  #workspace-main .md-focus-card > h3 + p {
+    text-align:start; margin-inline:0; padding-inline:0; justify-self:stretch;
+  }
+  #workspace-main .day-page .agenda .agenda-tabs { gap:2px; }
+  #workspace-main .day-page .agenda .agenda-tabs button {
+    flex:1 1 auto; justify-content:center; align-items:center;
+    flex-wrap:wrap; min-height:36px; gap:2px 4px;
+    line-height:16px; padding:4px;
+  }
+  #workspace-main .day-page .agenda-tabs button span {
+    min-width:16px; padding:0 3px; line-height:16px;
+    text-align:center; font-variant-numeric:tabular-nums;
+  }
+  #workspace-main .day-page .agenda > .empty-state {
+    min-height:156px; padding:22px 8px; gap:6px;
+  }
+  #workspace-main .day-page .agenda > .empty-state :is(.empty-symbol,h2,p) {
+    margin:0; text-wrap:balance;
+  }
+  #workspace-main .day-page .agenda > .empty-state p { line-height:1.45; }
+  #workspace-main .day-page .agenda h3 { margin:12px 0 4px; font-size:13px; }
+  #workspace-main .day-page .agenda .task-card { padding-block:10px; margin:0; }
+  #workspace-main .day-page .agenda .task-checkbox { margin-top:0; }
+  #workspace-main .day-page .agenda .task-card-name { text-wrap:pretty; }
+  #workspace-main .day-page .agenda .task-card-meta { gap:4px 10px; margin-top:4px; }
+  #workspace-main .day-page .agenda .task-card-meta > span { max-width:100%; overflow-wrap:anywhere; }
+  #workspace-main .day-page .agenda .task-card-meta svg { display:block; flex:none; width:12px; height:12px; }
+  @container daily (max-width:320px) {
+    #workspace-main .day-page .agenda .agenda-tabs button {
+      flex:1; flex-direction:column; padding:5px 1px;
+    }
+  }
   #workspace-main .tasks-page .task-controls-phone :is(input,button) { min-height:36px; height:36px; }
   #workspace-main .tasks-page .task-controls-phone .task-views button { height:auto; }
-  #workspace-main .tasks-page :is(.task-controls-phone,.task-views,.task-collections) { gap:6px; }
+  #workspace-main .tasks-page .task-controls-phone .task-views,
+  #workspace-main .tasks-page .task-collections {
+    flex-wrap:wrap; gap:6px; overflow:visible; padding:0; border-radius:0;
+    animation:none; mask-image:none;
+  }
   #workspace-main .tasks-page .task-controls-phone .task-views button,
-  #workspace-main .tasks-page .task-collections button { min-height:36px; padding:6px 10px; }
+  #workspace-main .tasks-page .task-collections button {
+    min-height:36px; padding:6px clamp(6px,2.2vw,10px); gap:4px;
+    max-width:100%; white-space:normal; overflow-wrap:anywhere;
+  }
+  #workspace-main .tasks-page .task-more { color:var(--dw-primary); background:var(--dw-primary-soft); }
+  #workspace-main .tasks-page .task-more[aria-expanded=true] svg { transform:rotate(180deg); }
   #workspace-main .task-table .task-table-row { padding:var(--portrait-inset); gap:8px; }
   #workspace-main .task-table .task-name-button { font-size:14px; line-height:18px; }
   #workspace-main .task-table .task-table-row .row-summary { padding-top:8px; gap:6px 8px; }
   #workspace-main .planner-page .planner-calendar-head > div:first-child { flex:1 1 auto; min-width:0; width:auto; }
   #workspace-main .planner-page .planner-calendar-head h2 { font-size:15px; }
   #workspace-main .planner-page .planner-calendar-actions { flex:0 0 auto; width:auto; }
-  #workspace-main .planner-calendar .planner-calendar-grid .planner-day { min-height:48px; padding:3px 1px; }
+  #workspace-main .planner-calendar .planner-calendar-grid .planner-day { min-height:48px; padding:4px 1px 7px; }
+  #workspace-main .planner-calendar > :is(small,.phone-disclosure) { padding-inline:8px; }
+  #workspace-main .planner-calendar .phone-disclosure .planner-legend { padding-inline:0; }
   #workspace-main .dw-vault .dw-vault__listhead h2 { display:none; }
-  #workspace-main .dw-vault .dw-vault__listitems { padding:6px 10px; }
-  #workspace-main .dw-vault .dw-vault__noteitem { flex:0 0 62%; min-width:0; padding:10px 12px; min-height:0; }
-  #workspace-main .dw-vault .dw-vault__noteitemtop { display:flex; flex-direction:column-reverse; gap:2px; align-items:start; }
-  #workspace-main .dw-vault .dw-vault__noteitemtop strong { max-width:100%; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #workspace-main .dw-vault .dw-vault__search { margin:0 14px 8px; }
+  #workspace-main .dw-vault .dw-vault__listitems {
+    padding:6px 14px; scroll-padding-inline:14px; scroll-snap-type:x mandatory;
+    gap:10px; max-height:none;
+  }
+  #workspace-main .dw-vault .dw-vault__noteitem {
+    flex:0 0 calc(100% - 10px); min-width:0; padding:10px 14px; min-height:0;
+  }
+  #workspace-main .dw-vault .dw-vault__noteitem:only-child { flex-basis:100%; }
+  #workspace-main .dw-vault .dw-vault__noteitemtop { flex-direction:column-reverse; }
   #workspace-main .dw-vault .dw-vault__noteitem p { -webkit-line-clamp:1; margin:0; }
   #workspace-main .dw-habits .dh-grid { gap:0; }
   #workspace-main .dw-habits .dh-grid .dh-card { padding:var(--portrait-inset); }
-  #workspace-main .dh-card .dh-description { display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
-  #workspace-main .dh-card .dh-row:first-child { padding-right:48px; }
+  #workspace-main .dh-card .dh-row:first-child {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    padding-right:0; gap:2px 8px;
+  }
+  #workspace-main .dh-card .dh-row:first-child > div { display:contents; }
+  #workspace-main .dh-card .dh-row:first-child .icon-button { grid-area:1/2; margin-right:44px; }
+  #workspace-main .dh-card .dh-description {
+    grid-column:1/-1; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;
+  }
   #workspace-main .dh-grid .dh-card .dh-check { right:12px; }
+  #workspace-main .dh-card .dh-check:not(.checked) { background:transparent; border:2px solid var(--dw-text-muted); }
+  #workspace-main .dh-card .dh-check:not(.checked)::before { content:none; }
   #workspace-main .task-table .task-table-row .task-name-button small {
     display:-webkit-box; white-space:normal; -webkit-box-orient:vertical;
     -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.4;
@@ -159,7 +312,6 @@
     color:var(--dw-text-muted); font-size:12px; letter-spacing:0; white-space:nowrap;
   }
   #workspace-main .dh-card .dh-week { margin:6px 0 0; }
-  #workspace-main .dw-focus .df-timer-card .df-ring { width:clamp(174px,50vw,210px); }
   #workspace-main .dw-focus .df-timer-card { padding:var(--portrait-inset); gap:8px; }
   #workspace-main .dw-focus .df-presets button { padding:5px 4px; min-height:38px; }
   #workspace-main .dw-insights .di-toolbar .di-periods button { padding:5px 12px; min-height:32px; }
@@ -221,15 +373,55 @@
   }
 }
 
-@media (orientation:portrait) and (max-width:767px) {
+@media (max-width:767px), (max-width:932px) and (max-height:500px) {
+  /* Keep six 44px tap areas plus the dock's padding on small phones. */
+  .app-shell .bottom-nav { width:min(calc(100% - 24px),clamp(282px,86%,336px)); }
   .app-shell .bottom-nav button[data-page="vault"] { display:flex; }
 }
 
 @media (orientation:portrait) and (min-width:768px) and (max-width:1024px) {
   .app-shell .app-right #workspace-main { padding-inline:24px; }
+  #workspace-main .day-page .dashboard-grid { grid-template-columns:minmax(0,1fr); }
+  #workspace-main .day-page .dashboard-aside {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch;
+  }
+  #workspace-main .day-page .dashboard-aside .md-refresh { grid-column:1/-1; }
+  #workspace-main .dw-vault .dw-vault__noteitem { padding:12px 16px; }
+  #workspace-main .dw-vault .dw-vault__noteitem p { margin:4px 0 0; }
+  #workspace-main .dw-vault :is(.dw-vault__privacy,.dw-vault__editorfoot) {
+    flex:none; min-height:48px; padding-block:10px; align-items:center;
+  }
+  #workspace-main .dw-habits .dh-grid .dh-card { display:flex; flex-direction:column; }
+  #workspace-main .dh-card .dh-row:first-child { flex:1; align-items:flex-start; }
+  #workspace-main .dw-focus .df-timer-card .df-actions { margin:12px auto; }
+  #workspace-main .dw-focus .df-timer-card .df-presets { margin-top:0; }
+  #workspace-main .dw-settings .ds-options { max-width:44rem; }
+  #workspace-main .dw-settings .ds-options .wx-options .dw-landscape-toggle {
+    padding-block:8px; border-bottom:1px solid var(--dw-divider);
+  }
+  @container planner (max-width:949px) {
+    #workspace-main .planner-page .planner-right { grid-template-columns:minmax(0,1fr); }
+  }
   #workspace-main .dw-insights .di-metrics .di-card.di-metric { padding:16px; }
   #workspace-main .dw-settings .ds-columns .ds-card { padding:var(--portrait-inset); }
   dialog.editor-overlay.new-task[open] .editor-fields { gap:16px; }
+}
+
+/* Keep both hourly and seven-day forecasts wide enough for their labels. */
+@media (orientation:portrait) and (min-width:768px) and (max-width:959px) {
+  #workspace-main .day-page .wx-strip {
+    display:flex; flex-flow:row wrap; padding:8px 12px;
+  }
+  #workspace-main .day-page .wx-strip > section {
+    align-content:start; padding:8px 12px; border:0;
+  }
+  #workspace-main .day-page .wx-strip > section > h3 { display:flex; align-items:center; min-height:30px; }
+  #workspace-main .day-page .wx-strip > section:has(.wx-tabs) {
+    flex:0 0 100%; order:-1;
+  }
+  #workspace-main .day-page .wx-strip:has(.wx-tabs) > section:not(:has(.wx-tabs)) {
+    border-top:1px solid var(--dw-divider);
+  }
 }
 
 /* Keep the primary view controls in the title row. */
@@ -270,14 +462,11 @@
   #workspace-main .planner-page .planner-calendar-actions :is(button,.planner-arrow) {
     min-width:34px; height:36px; min-height:36px; padding:3px 6px;
   }
-  #workspace-main .dw-vault .dw-vault__listhead { padding:6px 10px 0; }
-  #workspace-main .dw-vault .dw-vault__noteitem { padding:7px 10px; flex-basis:56%; }
-  #workspace-main .dw-vault .dw-vault__noteitemtop strong { -webkit-line-clamp:1; }
+  #workspace-main .dw-vault .dw-vault__listhead { padding:8px 14px 4px; }
   #workspace-main .dw-vault .dw-vault__editorbody { padding:8px 12px; }
   #workspace-main .dw-insights .di-metrics .di-card.di-metric { padding:10px 12px; gap:2px 5px; }
   #workspace-main .dw-insights .di-charts svg.velocity { margin:6px 0; height:124px; }
   #workspace-main .dw-focus .df-header .focus-switch button { padding-inline:8px; }
-  #workspace-main .dw-focus .df-timer-card .df-ring { margin:0 auto; }
 }
 
 @media (orientation:portrait) and (max-width:767px) {
@@ -287,7 +476,23 @@
     row-gap:5px;
     padding-bottom:8px;
   }
-  #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape { margin-top:calc(-34.239% - 20px); }
+  #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape {
+    /* Match the negative margins to the banner gutters on both sides. */
+    width:calc(100% + 32px);
+  }
+  @media (max-width:360px) {
+    #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape { width:calc(100% + 24px); }
+  }
+  @media (width < 540px) {
+    #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape { margin-top:calc(-34.239% - 20px); }
+  }
+  /* The tablet SVG has a shorter sky and its shoreline sits lower in its viewBox. */
+  @media (min-width:540px) {
+    #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape {
+      margin-top:calc(-31.062% - 14.7px);
+      --scene-edges:linear-gradient(transparent 24%,black 34%,black 56%,rgb(0 0 0 / 85%) 62%,transparent 74%);
+    }
+  }
   #workspace-main .day-page .day-hero.daily-banner .daily-banner-top { margin-top:10px; }
   #workspace-main .day-page .day-hero.daily-banner .day-date {
     font-size:12px;
@@ -343,4 +548,30 @@
   #workspace-main .daily-banner .day-start .day-start-icon { width:32px; height:32px; }
   #workspace-main .daily-banner .daily-plan .day-start h2 { font-size:15px; }
   #workspace-main .day-page .daily-banner .daily-plan .catch-up { margin:0; min-height:40px; }
+}
+
+@media (orientation:portrait) and (max-width:419px) {
+  .habit-title .habit-timezone { display:block; }
+  .habit-title .habit-timezone::before { content:none; }
+}
+
+/* Prioritize the start action above the dock on shorter phones. */
+@media (orientation:portrait) and (max-width:767px) and (max-height:900px) {
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) {
+    gap:6px 12px; padding:10px 14px;
+  }
+  #workspace-main .md-focus-card:has(.focus-clock) > :is(h3,p:not([role])) { display:none; }
+  #workspace-main .md-focus-card:has(.focus-clock) .focus-top { grid-area:1/1/2/-1; flex-wrap:wrap; gap:4px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock {
+    grid-area:2/2/4/3;
+  }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) .md-focus-button {
+    grid-area:2/1; min-height:38px; width:100%; margin:0; padding:6px 12px;
+  }
+  #workspace-main .md-focus-card .md-presets { grid-area:3/1; }
+  @media (max-width:360px) {
+    #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { grid-row:2; }
+  }
+  #workspace-main .day-page .md-start-short { display:inline; }
+  #workspace-main .day-page .md-start-full { display:none; }
 }

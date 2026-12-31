@@ -1,27 +1,116 @@
-svg.focus-dial circle {
-  stroke: rgb(255 255 255 / 12%);
+/* Both timer views use the same tabular digits and ticking animation. */
+@font-face {
+  font-family: "Daywise Timer";
+  src: url("../assets/daywise-timer.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0030-003A;
 }
-svg.focus-dial circle.lit {
-  stroke: var(--dw-accent);
-  filter: drop-shadow(0 0 6px rgb(255 196 118 / 48%));
+.df-digital {
+  container: digits / inline-size;
+  --arrow-height: 44px;
+  width: 100%;
+  min-width: 0;
+  margin: 8px auto;
+}
+.df-digital > :is(.df-edit-clock, .df-countdown) {
+  font: 400 min(42cqi, 208px)/1 "Daywise Timer", monospace;
+  letter-spacing: normal;
+  color: var(--dw-primary);
+  width: fit-content;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.df-digital > [data-long="true"] {
+  font-size: min(36cqi, 174px);
+}
+.df-edit-clock :is(.df-minute, .df-seconds) {
+  display: grid;
+  grid-template-rows: var(--arrow-height) 1em 18px var(--arrow-height);
+  justify-items: center;
+  align-items: center;
+  width: 2ch;
+  min-width: 0;
+  touch-action: pan-x;
+}
+.df-edit-clock[data-long="true"] .df-minute { width: 3ch; }
+.dw-focus .df-edit-clock input {
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  color: inherit;
+  background: transparent;
+  min-width: 0;
+  width: 100%;
+  height: 1em;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+}
+.dw-focus .df-edit-clock input:disabled {
+  opacity: 1;
+  color: inherit;
+  background: transparent;
+  -webkit-text-fill-color: currentColor;
+}
+.df-edit-clock .df-separator {
+  margin-bottom: 18px;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.df-edit-clock .df-unit {
+  font: 600 11px/18px var(--dw-font);
+  letter-spacing: .12em;
+  color: var(--dw-text-muted);
+}
+.dw-focus .df-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: var(--arrow-height);
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dw-primary);
+}
+.dw-focus .df-arrow:hover:not(:disabled) { background: var(--dw-surface-soft); }
+.df-seconds[data-fixed="true"] .df-arrow { visibility: hidden; }
+.df-countdown {
+  flex-direction: column;
+  padding-block: var(--arrow-height) calc(var(--arrow-height) - 4px);
+}
+.df-countdown .t-digit-group {
+  --digit-distance: .31em;
+  --digit-exit-distance: .31em;
+  --digit-blur: min(.08em, 8px);
+}
+.df-time-track {
+  margin-top: 18px;
+  width: 96%;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--dw-border);
+}
+.df-time-track span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
 }
 @media (prefers-reduced-motion: no-preference) {
-  svg.focus-dial circle { transition: stroke .3s ease, filter .3s ease; }
+  .df-time-track span { transition: transform .5s ease; }
 }
-.df-ring > svg.focus-dial {
-  border-radius: 50%;
-  background: radial-gradient(circle at 70% 10%, var(--dw-focus-panel-light), var(--dw-focus-panel) 75%);
-}
-.main-view .dw-focus .df-ring :is(.df-clock,.df-unit,.df-arrow,.df-minute input,.df-seconds input) {
-  color: var(--dw-focus-panel-text);
-}
-.main-view .dw-focus .df-ring .df-arrow:hover:not(:disabled) {
-  background: rgb(255 255 255 / 15%);
-}
-.main-view .dw-focus .df-ring :is(input,button):focus-visible {
-  outline-color: var(--dw-accent);
+@media (orientation: landscape) and (max-height: 500px) {
+  .dw-focus .df-digital { --arrow-height: 32px; }
+  .dw-focus .df-digital > :is(.df-edit-clock, .df-countdown) {
+    font-size: min(40cqi, clamp(54px, 100dvh - 280px, 156px));
+  }
+  .dw-focus .df-digital > .df-countdown {
+    font-size: min(38cqi, clamp(68px, 100dvh - 232px, 160px));
+    padding-block: 12px 8px;
+  }
 }
 @media (forced-colors: active) {
-  svg.focus-dial circle { stroke: GrayText; }
-  svg.focus-dial circle.lit { stroke: Highlight; filter: none; }
+  .df-time-track { forced-color-adjust:none; background:GrayText; color:Highlight; }
 }

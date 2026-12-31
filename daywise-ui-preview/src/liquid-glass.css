@@ -1,0 +1,213 @@
+/* The swatches stay visible in either style and follow the active theme. */
+#workspace-main .dw-settings .ds-card .ds-materials .ds-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-material-preview {
+  display: grid;
+  place-items: center;
+  height: clamp(60px, 9vw, 92px);
+  border-radius: 9px;
+  background: var(--dw-sidebar-bg);
+}
+.ds-material-preview > span {
+  width: 75%;
+  height: 66%;
+  border-radius: 10px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding-inline: 10%;
+  color: var(--dw-primary);
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-border);
+  box-shadow: 0 3px 8px #123a3020;
+}
+.ds-material-preview > span::before, .ds-material-preview > span::after {
+  content: "";
+  height: 5px;
+  width: 50%;
+  border-radius: 9px;
+  background: currentColor;
+}
+.ds-material-preview > span::after { width: 85%; opacity: .38; }
+.ds-material-glass {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--dw-primary) 12%, var(--dw-sidebar-bg));
+}
+.ds-material-glass::before {
+  content: "";
+  position: absolute;
+  inset: 25% -5% -45% 52%;
+  border-radius: 50%;
+  background: var(--dw-primary);
+  opacity: .42;
+}
+.ds-material-glass > span {
+  position: relative;
+  background: color-mix(in srgb, var(--dw-surface) 55%, transparent);
+  border-color: #ffffff52;
+  box-shadow: inset 0 1px 1px #ffffff66, 0 3px 8px #1333281c;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+.ds-transparency-note { display: none; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .ds-material-glass > span { background: var(--dw-surface); }
+  .ds-materials:has([value="glass"]:checked) .ds-transparency-note { display: block; }
+}
+
+/* Keep the standard surfaces for users who turn transparency off at OS level. */
+@media not (prefers-reduced-transparency: reduce) {
+  @media (forced-colors: none) {
+    :root[data-material="glass"] {
+      --dw-canvas: #f3f3ed;
+      --glass-tint: #dce6df;
+      --glass-pane: rgb(255 255 253 / 60%);
+      --glass-overlay: rgb(253 253 250 / 90%);
+      --glass-well: rgb(45 71 60 / 6%);
+      --glass-rim: rgb(65 86 74 / 12%);
+      --glass-light: rgb(255 255 255 / 88%);
+      --glass-shadow: rgb(33 48 40 / 5%);
+      --dw-border: rgb(38 83 66 / 18%);
+      --dw-divider: rgb(38 83 66 / 13%);
+      --glass-frost: blur(16px);
+      --glass-edge: inset 0 1px var(--glass-light), 0 1px 2px var(--glass-shadow), 0 5px 16px var(--glass-shadow);
+    }
+    :root[data-material="glass"][data-theme="dark"] {
+      --dw-canvas: #131715;
+      --glass-tint: #20312b;
+      --glass-pane: rgb(231 247 238 / 5%);
+      --glass-overlay: rgb(29 35 32 / 92%);
+      --glass-well: rgb(6 12 9 / 22%);
+      --glass-rim: rgb(230 244 236 / 11%);
+      --glass-light: rgb(255 255 255 / 7%);
+      --glass-shadow: rgb(4 9 6 / 11%);
+      --dw-border: rgb(220 251 241 / 21%);
+      --dw-divider: rgb(220 251 241 / 13%);
+      --dw-text: #edf6f1;
+      --dw-heading-text: #f2faf6;
+      --dw-text-muted: #cadad5;
+    }
+
+    /* One soft cast of daylight. Let the landscape carry the color. */
+    :root[data-material="glass"] :is(.app-shell, .welcome) {
+      isolation: isolate;
+      background: var(--dw-canvas);
+    }
+    :root[data-material="glass"] :is(.app-shell, .welcome)::before {
+      content: "";
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(160deg, var(--glass-tint), transparent 75%);
+    }
+    :root[data-material="glass"] .app-shell :is(.sidebar, .topbar),
+    :root[data-material="glass"] .welcome .welcome-copy {
+      background: var(--glass-pane);
+      border-color: var(--glass-rim);
+      -webkit-backdrop-filter: var(--glass-frost);
+      backdrop-filter: var(--glass-frost);
+      box-shadow: inset 0 1px var(--glass-light), 0 2px 14px var(--glass-shadow);
+    }
+    :root[data-material="glass"] .app-shell .sidebar.mobile-open {
+      background: var(--glass-overlay);
+    }
+    :root[data-material="glass"] .app-shell .topbar .find-button {
+      background: var(--glass-pane);
+      box-shadow: inset 0 1px var(--glass-light);
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: url("#daywise-dock-lens") blur(6px);
+    }
+
+    /* Frost the outer panels once. Nested rows and controls share their backdrop. */
+    :root[data-material="glass"] #workspace-main :is(
+      .day-page .agenda, .day-page .md-habits-card, .day-page .wx-strip,
+      .day-page .day-tools button, .day-page .day-hero.daily-banner,
+      .tasks-page .task-controls, .tasks-page .task-deck, .task-table, .list-actions, .tasks-toolbar,
+      .planner-calendar, .planner-agenda, .planner-backlog, .dw-vault__workspace,
+      .dh-card, .df-layout .df-card, .di-metrics, .di-card:not(.di-metric), .ds-columns .ds-card
+    ) {
+      background: var(--glass-pane);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-edge);
+      -webkit-backdrop-filter: var(--glass-frost);
+      backdrop-filter: var(--glass-frost);
+    }
+    :root[data-material="glass"] #workspace-main .day-page .day-hero.daily-banner {
+      --banner-paper: color-mix(in srgb, var(--dw-surface) 25%, transparent);
+    }
+    :root[data-material="glass"] #workspace-main .day-page .md-habits-card .md-donut span {
+      background: color-mix(in srgb, var(--dw-canvas) 55%, var(--dw-surface));
+    }
+    :root[data-material="glass"] #workspace-main .day-page .md-focus-card {
+      background: rgb(10 66 52 / 94%);
+      box-shadow: var(--glass-edge);
+      border-color: var(--glass-rim);
+    }
+    :root[data-material="glass"] #workspace-main :is(
+      .di-metrics .di-metric, .dw-vault__editorpane, .planner-day:not(.outside,.selected,.today):not(:hover),
+      .task-table-row:not(:hover, [data-ready])
+    ) { background: transparent; }
+    :root[data-material="glass"] #workspace-main :is(
+      .planner-weekdays, .planner-day.outside:not(.selected,:hover), .dw-vault__listpane,
+      .agenda-tabs, .di-periods, .wx-tabs, .df-presets, .df-daily-summary, .task-table-header
+    ) { background: var(--glass-well); }
+    :root[data-material="glass"] #workspace-main :is(
+      .toolbar-search, .dw-vault__search, .dh-input, .ds-choice:not(:has(:checked)), .btn-secondary:not(:hover),
+      .task-collections button[aria-pressed=false]:not(:hover), .dh-secondary:not(:hover), .di-button:not(:hover)
+    ) { background: var(--glass-pane); }
+    :root[data-material="glass"] .app-shell .sidebar-nav button.active,
+    :root[data-material="glass"] .app-shell .sidebar-list-nav button.selected,
+    :root[data-material="glass"] .app-shell .sidebar-settings.active {
+      background: color-mix(in srgb, var(--dw-primary) 16%, var(--glass-pane));
+      box-shadow: inset 0 1px 1px var(--glass-light), 0 2px 5px var(--glass-shadow);
+    }
+
+    /* Phones group habits into a single list and split the task table into cards. */
+    @media (max-width: 767px), (max-width: 932px) and (max-height: 500px) {
+      :root[data-material="glass"] #workspace-main .dw-habits .dh-grid {
+        background: var(--glass-pane);
+        box-shadow: var(--glass-edge);
+        border-color: var(--glass-rim);
+      }
+      :root[data-material="glass"] #workspace-main .dw-habits .dh-grid .dh-card {
+        background: transparent;
+        box-shadow: none;
+        border-color: var(--dw-divider);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+    @media (max-width: 767px) {
+      :root[data-material="glass"] #workspace-main .tasks-page .task-table {
+        background: transparent;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+      :root[data-material="glass"] #workspace-main .tasks-page .task-table .task-table-row:not([data-ready]) {
+        background: var(--glass-pane);
+        box-shadow: var(--glass-edge);
+        border-color: var(--glass-rim);
+      }
+    }
+
+    /* A denser tint keeps text and input labels legible above other content. */
+    :root[data-material="glass"] :is(
+      dialog.quick-find, dialog.action-dialog, dialog.wx-dialog, .editor-overlay .task-editor,
+      .workspace-modal .dh-dialog, .dw-vault__dialog, .confirm-dialog, .dw-toast
+    ) {
+      background: var(--glass-overlay);
+      border-color: var(--glass-rim);
+      box-shadow: var(--glass-edge);
+      -webkit-backdrop-filter: blur(24px);
+      backdrop-filter: blur(24px);
+    }
+    :root[data-material="glass"] dialog.editor-overlay .task-editor :is(.editor-header, .editor-form, .editor-footer) {
+      background: transparent;
+    }
+  }
+}

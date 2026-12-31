@@ -38,8 +38,6 @@
 #workspace-main .day-page .md-habits-card .md-habit-list { margin:4px 0; padding:4px 0; gap:0; }
 #workspace-main .day-page .md-habit-list .md-habit-row { min-height:34px; padding:4px 0; }
 #workspace-main .day-page .md-habits-card .md-wide { margin-top:8px; min-height:36px; padding-block:6px; }
-#workspace-main .day-page .md-habits-card .md-donut { width:76px; height:76px; flex-shrink:0; }
-#workspace-main .day-page .md-focus-card .focus-clock { width:112px; height:112px; margin:8px auto; font-size:24px; }
 #workspace-main .day-page .md-focus-card h3 { margin:8px 0 4px; }
 #workspace-main .day-page .md-focus-card .md-focus-button { min-height:40px; margin-top:8px; }
 #workspace-main .day-page .md-focus-card .md-totals { margin:4px 0 0; }
@@ -53,7 +51,7 @@
   }
   #workspace-main .daily-banner .wx-glass .weather-now strong { font-size:20px; }
   #workspace-main .daily-banner .wx-glass .weather-now .wx-icon { width:22px; height:22px; }
-  #workspace-main .day-page .daily-banner .weather-actions { min-height:24px; padding:0; }
+  #workspace-main .day-page .daily-banner .weather-actions { min-height:24px; padding:0; gap:4px 12px; }
   #workspace-main .day-page .dashboard-grid { gap:16px; }
   #workspace-main .day-page .dashboard-grid > .wx-strip { grid-column:1/-1; }
   #workspace-main .day-page .dashboard-aside { gap:12px; align-content:start; }
@@ -69,17 +67,31 @@
   #workspace-main .day-page .daily-banner { padding:16px; }
   #workspace-main .day-page .daily-banner h1 { font-size:clamp(26px,3.3vw,34px); }
   #workspace-main .day-page .dashboard-aside > section { padding:14px; min-height:0; }
+  #workspace-main .day-page .dashboard-aside { align-items:stretch; }
+  #workspace-main .day-page .md-week-summary { flex-grow:1; }
   #workspace-main .day-page .md-habits-card:has(.md-week-summary) :is(.md-habit-list,.md-streak),
   #workspace-main .day-page .md-habits-card > .md-summary-caption { display:none; }
-  #workspace-main .day-page .md-focus-card .focus-clock { width:88px; height:88px; font-size:18px; }
-  #workspace-main .day-page .md-habits-card .md-donut { width:60px; height:60px; }
   #workspace-main .day-page .wx-strip > section { padding-inline:10px; }
   #workspace-main .day-page .wx-strip { padding:8px; }
   #workspace-main .day-page .agenda-tabs button { padding-inline:6px; }
 }
+/* A laptop with a sidebar can have less room than a tablet with a dock. */
+@container daily (864px <= width < 1000px) {
+  #workspace-main .day-page .wx-strip { padding:10px 8px; }
+  #workspace-main .day-page .wx-strip > section { padding-inline:10px; }
+  #workspace-main .day-page .wx-strip > section:has(.wx-tabs) { flex-grow:1.5; }
+  #workspace-main .day-page .dashboard-aside > section { padding:14px; }
+  #workspace-main .day-page .md-focus-card .md-presets > * { padding-inline:5px; }
+  #workspace-main .day-page .md-week-summary { gap:8px; }
+  #workspace-main .day-page .agenda-tabs button { padding-inline:6px; }
+}
 @media (min-width:960px) and (max-width:1199px) {
-  #workspace-main .day-page .dashboard-aside .md-week-summary { display:flex; flex-direction:column; text-align:center; gap:4px; }
-  #workspace-main .day-page .md-week-summary > div { width:100%; }
+  .day-page .md-habits-card { container: habit-overview / inline-size; }
+  @container habit-overview (width < 280px) {
+    #workspace-main .day-page .dashboard-aside .md-week-summary { display:flex; flex-direction:column; text-align:center; gap:4px; }
+    #workspace-main .day-page .md-habits-card .md-donut { width:max(82px, 38%); }
+    #workspace-main .day-page .md-week-summary > div { width:100%; }
+  }
   #workspace-main .day-page .md-focus-card:has(.focus-clock) { display:flex; flex-direction:column; }
   #workspace-main .day-page .md-focus-card .focus-clock { order:-1; margin:6px auto; }
   #workspace-main .day-page .md-focus-card .focus-top { order:-2; }
@@ -89,7 +101,8 @@
 @media (max-width:767px) {
   #workspace-main .day-page .day-hero.daily-banner { padding:12px 16px; gap:4px; background-image:none; }
   #workspace-main .day-page .daily-banner .dw-living-landscape {
-    margin-inline:-16px; --scene-edges:linear-gradient(transparent 22%,black 29%,black 47%,#0009 53%,transparent 60%);
+    margin-inline:-16px;
+    --scene-edges:linear-gradient(transparent 22%,black 29%,black 47%,#0009 53%,transparent 60%);
   }
   #workspace-main .day-page .daily-banner h1 { font-size:clamp(22px,6.5vw,28px); line-height:1.16; }
   #workspace-main .day-page .daily-banner .day-conditions { grid-area:4/1; z-index:1; font-size:12px; color:var(--dw-text-muted); }
@@ -103,11 +116,10 @@
   #workspace-main .day-page .day-tools button::after { content:'↗'; position:absolute; right:10px; top:10px; color:var(--dw-text-muted); }
   #workspace-main .day-tools strong { font-size:14px; }
   #workspace-main .day-tools small { overflow-wrap:anywhere; line-height:14px; }
-  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { margin:0; width:88px; height:88px; font-size:18px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { margin:0; }
   #workspace-main .day-page .dashboard-aside .md-focus-card h3 { margin:0; }
   #workspace-main .day-page .md-habits-card .md-streak { margin-top:4px; }
   #workspace-main .day-page .md-week-summary .md-summary-caption { margin-left:4px; }
-  #workspace-main .day-page .md-habits-card .md-donut { width:62px; height:62px; }
   #workspace-main .day-page .md-habits-card .md-week-summary { padding-block:4px; }
   #workspace-main .day-page .dashboard-grid .wx-strip { gap:0; padding:6px 14px; }
   #workspace-main .day-page .dashboard-grid .wx-strip > section { padding:6px 0; gap:4px; }
@@ -133,7 +145,6 @@
   #workspace-main .day-page .md-start-short { display:inline; }
   #workspace-main .day-page .md-start-full { display:none; }
   #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:12px; gap:4px; }
-  #workspace-main .day-page .dashboard-aside .md-focus-card .focus-clock { width:76px; height:76px; }
   #workspace-main .day-page .dashboard-aside .md-focus-card .md-focus-button { margin:0; width:fit-content; padding:6px 14px; min-height:36px; }
   #workspace-main .day-page .md-habits-card:has(.md-week-summary) {
     display:grid; grid-template-columns:48px 1fr 40px; gap:2px 12px; align-items:center; padding:12px;
@@ -170,7 +181,7 @@
   #workspace-main .day-page .day-hero.daily-banner .daily-plan { margin:0; }
   #workspace-main .day-page .daily-plan .daily-plan-heading { padding:2px 0; min-height:0; }
   #workspace-main .day-page .daily-banner .daily-plan .catch-up { min-height:32px; }
-  #workspace-main .day-page .md-habits-card .md-donut { width:60px; height:60px; }
+  #workspace-main .day-page .md-habits-card .md-donut { width:clamp(60px, 16%, 90px); }
   #workspace-main .day-page .md-habits-card .md-summary-caption { line-height:14px; }
   #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { padding:12px 16px; gap:2px; }
   #workspace-main .day-page .dashboard-aside .md-focus-card .md-focus-button { margin-top:4px; }
@@ -241,7 +252,7 @@
   }
   #workspace-main .day-page .daily-banner .wx-glass .weather-actions {
     justify-content:flex-end;
-    gap:2px 8px;
+    gap:4px 12px;
     font-size:11px;
   }
   #workspace-main .daily-banner .weather-actions .wx-glass-toggle {

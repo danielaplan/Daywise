@@ -105,7 +105,8 @@ dialog.new-task .editor-footer .btn {
 }
 @media (min-width:1536px) { dialog.new-task .task-editor { width:520px; } }
 @media (min-width:960px) and (max-width:1199px) { dialog.new-task .task-editor { width:440px; } }
-@media (min-width:768px) and (max-width:959px) {
+@media (min-width:768px) and (max-width:959px),
+       (min-width:960px) and (max-width:1024px) and (orientation:portrait) {
   dialog.editor-overlay.new-task[open] { align-items:center; justify-content:center; }
   dialog.new-task .task-editor { width:512px; height:auto; max-height:88dvh; border-radius:24px; }
 }
@@ -124,7 +125,7 @@ dialog.new-task .editor-footer .btn {
   dialog.new-task .task-editor .editor-footer { padding-block:12px calc(12px + env(safe-area-inset-bottom)); }
 }
 @media (max-width:360px) {
-  dialog.editor-overlay.new-task[open] { --inset:12px; --gap:10px; }
+  dialog.editor-overlay.new-task[open] { --gap:10px; }
   dialog.new-task .editor-form .editor-fields .field textarea { min-height:64px; height:64px; }
   dialog.new-task .editor-header h2 { font-size:20px; }
 }

@@ -1,5 +1,5 @@
 import Icon from './Icons'
-import { useCompactPortrait } from '../usePhone'
+import { useCompactPortrait, usePhone } from '../usePhone'
 import FocusClock from "./FocusClock";
 import { useActionDialog } from './ActionDialog'
 import {
@@ -89,18 +89,6 @@ const css = `
 .df-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; background:var(--dw-surface-soft); border-radius:24px; margin:12px auto; max-width:340px; }
 .dw-focus .df-preset { border:0; border-radius:999px; background:transparent; color:var(--dw-text); min-height:44px; padding:4px; font-size:12px; white-space:nowrap; }
 .dw-focus .df-preset.selected { background:var(--dw-primary); color:var(--dw-on-primary); }
-.df-ring { width:100%; max-width:340px; aspect-ratio:1; margin:8px auto; position:relative; }
-.df-ring > svg { display:block; width:100%; height:100%; overflow:visible; }
-.df-clock-content { position:absolute; inset:12%; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:4px; }
-.df-clock { font-size:clamp(28px,12cqi,48px); font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1; }
-.df-edit-clock { display:flex; align-items:center; justify-content:center; gap:2px; width:100%; }
-.df-minute { display:flex; flex-direction:column; align-items:center; width:52%; min-width:0; }
-.dw-focus :is(.df-minute,.df-seconds) input { width:100%; min-width:0; text-align:center; border:0; background:transparent; color:var(--dw-text); font-size:clamp(28px,12cqi,48px); font-weight:700; font-variant-numeric:tabular-nums; padding:0; appearance:textfield; }
-.df-minute input::-webkit-inner-spin-button,.df-minute input::-webkit-outer-spin-button { appearance:none; margin:0; }
-.df-seconds { display:flex; flex-direction:column; align-items:center; width:38%; }
-.df-unit { font-size:10px; color:var(--dw-text-muted); }
-.dw-focus .df-arrow { width:44px; height:44px; border:0; border-radius:50%; background:transparent; color:var(--dw-primary); font-size:20px; line-height:1; }
-.df-minute,.df-seconds { touch-action:pan-x; }
 .df-actions { display:flex; justify-content:center; gap:8px; margin:4px 0; }
 .dw-focus .df-primary,.dw-focus .df-danger { min-height:44px; border-radius:999px; padding:8px 14px; font-size:13px; font-weight:700; }
 .df-primary { border:0; background:var(--dw-primary); color:var(--dw-on-primary); }
@@ -175,28 +163,12 @@ const css = `
 
 @container focus (max-width: 760px) { .df-layout { grid-template-columns:minmax(0,1fr); } }
 @container focus (max-width: 400px) { .df-card { padding:12px; } .df-header h1 { font-size:25px; } .df-history-item { flex-wrap:wrap; } }
-@container focus-timer (max-width: 270px) { .df-presets { grid-template-columns:repeat(2,minmax(0,1fr)); border-radius:18px; } .df-clock-content { inset:8%; gap:0; } }
+@container focus-timer (max-width: 270px) { .df-presets { grid-template-columns:repeat(2,minmax(0,1fr)); border-radius:18px; } }
 @media (max-width: 767px) { .dw-focus { padding:12px 8px 100px; } }
 @supports not (container-type:inline-size) { @media (max-width:1000px) { .df-layout { grid-template-columns:minmax(0,1fr); } } }
 
-/* WP-05C.2 visual refinement */
-.df-ring { max-width:400px; }
-.df-edit-clock { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:3px; align-items:center; max-width:230px; }
-.df-minute,.df-seconds { width:100%; min-width:0; }
-.df-minute { display:grid; grid-template-rows:44px auto auto 44px; justify-items:center; }
-.df-seconds { display:grid; grid-template-rows:44px auto auto 44px; justify-items:center; }
-.df-seconds .df-clock { grid-row:2; }
-.df-seconds .df-unit { grid-row:3; }
-.df-clock,.dw-focus :is(.df-minute,.df-seconds) input { font-size:clamp(24px,10cqi,48px); line-height:1.15; }
-.dw-focus :is(.df-minute,.df-seconds) input { font-family:inherit; }
-.df-edit-clock > .df-clock { transform:translateY(-8px); }
-.dw-focus .df-arrow { display:grid; place-items:center; }
-.df-arrow:not(:disabled):hover { background:var(--dw-surface-soft); }
 .dw-focus .df-primary { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:132px; max-width:100%; padding:8px 16px; }
 @container focus-timer (max-width:270px) {
- .df-clock-content { inset:8%; }
- .df-edit-clock { max-width:170px; }
- .df-clock,.dw-focus :is(.df-minute,.df-seconds) input { font-size:clamp(22px,10cqi,30px); }
  .dw-focus .df-primary,.dw-focus .df-danger { min-width:0; padding:8px 10px; font-size:12px; }
 }
 
@@ -613,13 +585,8 @@ export default function FocusPage({
   const todayCompleted = history.filter(session => session.status === "completed" && dayFormatter.format(new Date(session.target_ends_at)) === todayKey);
   const todaySeconds = todayCompleted.reduce((sum, session) => sum + sessionDuration(session), 0);
 
-  const portrait = useCompactPortrait()
-  const viewControls = (
-        <div className="focus-switch" role="group" aria-label="Focus view">
-          <button aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>Timer</button>
-          <button aria-pressed={showHistory} onClick={() => setShowHistory(true)}>History · {history.length}</button>
-        </div>
-  )
+  const phone = usePhone()
+  const compact = useCompactPortrait() || phone
 
   return (
     <section className="dw-focus">
@@ -634,9 +601,14 @@ export default function FocusPage({
           disabled={busy || loading}
           onClick={() => void refreshSessions()}
         >
-          {portrait ? <Icon name="refresh" size={16} /> : "Refresh sessions"}
+          {compact ? <Icon name="refresh" size={16} /> : "Refresh sessions"}
         </button>
-        {portrait && !loading && viewControls}
+        {!loading && (
+          <div className="focus-switch" role="group" aria-label="Focus view">
+            <button aria-pressed={!showHistory} onClick={() => setShowHistory(false)}>Timer</button>
+            <button aria-pressed={showHistory} onClick={() => setShowHistory(true)}>History · {history.length}</button>
+          </div>
+        )}
       </header>
 
       {notice && (
@@ -657,7 +629,6 @@ export default function FocusPage({
         </div>
       ) : (
         <>
-        {!portrait && viewControls}
         <div className="df-layout" data-history={showHistory}>
           <section className="df-card df-timer-card">
             <h2 className="df-section-title">
@@ -668,7 +639,7 @@ export default function FocusPage({
 
             <FocusClock expanded remaining={remainingSeconds} total={targetSeconds}>
               {active ? null : (
-                  <div className="df-edit-clock">
+                  <div className="df-edit-clock" data-long={duration.length > 2}>
                     <div className="df-minute"
                       onTouchStart={(event) => { touchY.current = event.touches[0]?.clientY ?? null; }}
                       onTouchMove={(event) => {
@@ -688,7 +659,7 @@ export default function FocusPage({
                       <span className="df-unit">MIN</span>
                       <button type="button" className="df-arrow" aria-label="Decrease minutes" disabled={busy || minutes <= 0} onClick={() => adjustMinutes(-1)}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg></button>
                     </div>
-                    <span className="df-clock" aria-hidden="true">:</span>
+                    <span className="df-separator" aria-hidden="true">:</span>
                     <div className="df-seconds" data-fixed={!precisionEnabled}
                       onTouchStart={(event) => { secondTouchY.current = event.touches[0]?.clientY ?? null; }}
                       onTouchMove={(event) => {

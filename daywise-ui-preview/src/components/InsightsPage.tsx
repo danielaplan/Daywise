@@ -543,7 +543,10 @@ function ActivityChart({
     observer.observe(plot.current);
     return () => observer.disconnect();
   }, [hasPlot]);
-  const x = (i: number) => 14 + i * (width - 28) / (days.length - 1);
+  // Center each point over its daily value. The month view has multiple rows of values.
+  const x = (i: number) => weeklyTicks
+    ? 14 + i * (width - 28) / (days.length - 1)
+    : width * (i + 0.5) / days.length;
   const baseline = height - 26;
   const y = (value: number) => baseline - value * (baseline - 8) / max;
   const curve = days.map((day, i) => {
@@ -574,7 +577,7 @@ function ActivityChart({
                 <stop stopColor="currentColor" stopOpacity=".24"/>
                 <stop offset="1" stopColor="currentColor" stopOpacity="0"/>
               </linearGradient></defs>
-              {[8, (baseline + 8) / 2, baseline].map(y => <line key={y} x1="14" x2={width-14} y1={y} y2={y} stroke="var(--dw-divider)" strokeDasharray="3 4"/>)}
+              {[8, (baseline + 8) / 2, baseline].map(y => <line key={y} x1={x(0)} x2={x(days.length-1)} y1={y} y2={y} stroke="var(--dw-divider)" strokeDasharray="3 4"/>)}
               <path d={`${curve} V${baseline} H${x(0)} Z`} fill="url(#velocity-fill)"/>
               <path d={curve} fill="none" stroke="currentColor" strokeWidth="2"/>
               {days.map((day,i) => <g key={day.date}>
@@ -1128,7 +1131,7 @@ export default function InsightsPage({
               <div className="di-muted">
                 {stats.bestHabitName ??
                   "No streak yet"}
-                {" · All time"}
+                <span className="di-all-time">All time</span>
               </div>
             </article>
           </div>

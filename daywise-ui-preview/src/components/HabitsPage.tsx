@@ -1,3 +1,6 @@
+
+import Icon from './Icons'
+import Modal from './Modal'
 import { useActionDialog } from './ActionDialog'
 
 import { useEffect, useMemo, useState } from "react";
@@ -28,6 +31,9 @@ type Editor = {
   originalName: string;
   originalDescription: string;
 };
+
+const historyDate = new Intl.DateTimeFormat(undefined, { dateStyle: "full", timeZone: "UTC" });
+const historyWeekday = new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: "UTC" });
 
 function localDate(timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -77,25 +83,26 @@ const css = `
 .dh-danger{background:var(--dw-habits-bg);color:var(--dw-habits-text-2);border:1px solid var(--dw-habits-border);border-radius:9px;padding:10px 13px}
 .dh-summary,.dh-card{background:var(--dw-white-surface);border:1px solid var(--dw-habits-border-2);border-radius:14px;padding:20px}
 .dh-summary{margin-bottom:18px}
-.dh-number{font-size:32px;font-weight:800;margin:5px 0}
 .dh-meter{height:9px;background:var(--dw-progress-track);border-radius:12px;overflow:hidden;width:220px;max-width:35vw}
 .dh-meter span{display:block;height:100%;background:var(--dw-primary)}
 .dh-toolbar{margin:20px 0 14px;flex-wrap:wrap}
-.dh-toolbar-controls{display:flex;gap:8px;min-width:0;max-width:100%}
+.dh-toolbar-controls{width:100%;display:flex;gap:8px;min-width:0;max-width:100%}
 .dh-toolbar-controls .dh-input{flex:1;min-width:0}
 .dh-toolbar-controls .dh-secondary{flex-shrink:0}
 .dh-input{font:inherit;padding:11px;border:1px solid var(--dw-border);border-radius:9px;color:var(--dw-text);background:var(--dw-white-surface)}
 .dh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.dh-card h3{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}
-.dh-description{color:var(--dw-text-muted);font-size:13px;min-height:35px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dh-card h2{font-size:17px;margin:0 0 6px;overflow-wrap:anywhere}
+.dh-description{color:var(--dw-text-muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .dh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px 0}
 .dh-day{text-align:center;font-size:11px;color:var(--dw-text-muted)}
-.dh-date{padding:8px 0;border-radius:8px;background:var(--dw-surface-soft);margin-top:5px}
+.dh-day{overflow-wrap:anywhere}
+.dh-date{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:4px 0;border-radius:8px;background:var(--dw-surface-soft);margin-top:5px}
+.dh-date.today{outline:2px solid var(--dw-focus-ring);outline-offset:2px}
 .dh-date.checked{color:var(--dw-habits-text);background:var(--dw-primary)}
-.dh-pill{background:var(--dw-primary-soft);color:var(--dw-primary);padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
-.dh-check{background:var(--dw-primary-soft);color:var(--dw-primary);border:1px solid var(--dw-border);padding:10px;border-radius:9px;font-weight:700}
+.dh-pill{display:inline-flex;align-items:center;gap:4px;background:var(--dw-primary-soft);color:var(--dw-primary);padding:5px 9px;border-radius:20px;font-size:12px;font-weight:700}
+.dh-check{min-height:44px;background:var(--dw-primary-soft);color:var(--dw-primary);border:1px solid var(--dw-border);padding:10px;border-radius:9px;font-weight:700}
 .dh-check.checked{background:var(--dw-habits-bg-2);color:var(--dw-habits-text-3);border-color:var(--dw-habits-border-3)}
-.dh-message{margin:12px 0;padding:12px;background:var(--dw-primary-soft);color:var(--dw-primary-hover);border-radius:9px;font-size:13px}
+.dh-message{margin:12px 0;padding:12px;background:var(--dw-success-bg);color:var(--dw-success);border-radius:9px;font-size:13px}
 .dh-message.error{background:var(--dw-habits-bg-3);color:var(--dw-habits-text-4)}
 .dh-empty{text-align:center;padding:60px 20px;background:var(--dw-white-surface);border:1px dashed var(--dw-border);border-radius:14px;color:var(--dw-text-muted)}
 .dh-overlay{position:fixed;inset:0;z-index:100;background:var(--dw-habits-bg-4);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -540,73 +547,24 @@ export default function HabitsPage() {
     <section className="dw-habits">
       <style>{css}</style>
 
-      <div className="dh-header">
-        <div>
-          <div className="dh-eyebrow">DAILY ROUTINES</div>
+      <header className="habit-overview">
+        <div className="habit-gauge" aria-hidden="true">
+          <svg viewBox="0 0 92 92">
+            <circle cx="46" cy="46" r="40"/>
+            <circle cx="46" cy="46" r="40" opacity={completedToday ? 1 : 0} pathLength="100"
+              strokeDasharray={`${100 * completedToday / Math.max(habits.length,1)} 100`}/>
+          </svg>
+          <span>{Math.round(100 * completedToday / Math.max(habits.length,1))}%<small>Today</small></span>
+        </div>
+        <div className="habit-title">
+          <small>
+            {new Date(today + 'T12:00:00Z').toLocaleDateString('en-US', {weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
+            <span className="habit-timezone">{timezone}</span>
+          </small>
           <h1>Habits</h1>
-          <div className="dh-muted">
-            Build consistency, one day at a time.
-          </div>
+          <strong>{completedToday} of {habits.length} done today</strong>
         </div>
-
-        <button
-          className="dh-primary"
-          disabled={busy || loading || recoveryRequired}
-          onClick={createNew}
-        >
-          + New habit
-        </button>
-      </div>
-
-      {!loading && !canCheckIn && (
-        <p role="status">Set your timezone in Settings to enable daily check-ins.</p>
-      )}
-      <section className="dh-summary">
-        <div className="dh-row">
-          <div>
-            <div className="dh-muted">TODAY'S PROGRESS</div>
-            <div className="dh-number">
-              {completedToday} / {habits.length}
-            </div>
-            <div className="dh-muted">
-              {today} · {timezone}
-            </div>
-          </div>
-          <div>
-            <strong>
-              {habits.length
-                ? Math.round(completedToday / habits.length * 100)
-                : 0}%
-            </strong>
-            <div className="dh-meter">
-              <span
-                style={{
-                  width: `${
-                    habits.length
-                      ? completedToday / habits.length * 100
-                      : 0
-                  }%`,
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {message && (
-        <div
-          className={
-            "dh-message" + (errorMessage ? " error" : "")
-          }
-          role="status"
-        >
-          {message}
-        </div>
-      )}
-
       <div className="dh-row dh-toolbar">
-        <strong>My daily habits</strong>
-
         <div className="dh-toolbar-controls">
           <input
             className="dh-input"
@@ -625,12 +583,35 @@ export default function HabitsPage() {
         </div>
       </div>
 
+        <button
+          className="dh-primary"
+          disabled={busy || loading || recoveryRequired}
+          onClick={createNew}
+        >
+          <Icon name="plus" size={16} /> New habit
+        </button>
+      </header>
+
+      {!loading && !canCheckIn && (
+        <p role="status">Set your timezone in Settings to enable daily check-ins.</p>
+      )}
+      {message && (
+        <div
+          className={
+            "dh-message" + (errorMessage ? " error" : "")
+          }
+          role="status"
+        >
+          {message}
+        </div>
+      )}
+
       {loading ? (
         <div className="dh-empty">Loading habits...</div>
       ) : visibleHabits.length === 0 ? (
         <div className="dh-empty">
           {search
-            ? "No matching habits."
+            ? <><p>No matching habits.</p><button className="btn btn-secondary" onClick={() => setSearch("")}>Clear search</button></>
             : "No habits yet. Create your first daily habit."}
         </div>
       ) : (
@@ -646,54 +627,56 @@ export default function HabitsPage() {
               <article className="dh-card" key={habit.id}>
                 <div className="dh-row">
                   <div>
-                    <h3>{habit.name}</h3>
-                    <div className="dh-description">
-                      {habit.description || "No description"}
-                    </div>
+                    <h2>{habit.name}<span className="dh-phone-streak" aria-label={`${streak} day streak`}><Icon name="flame" size={12} />{streak}d</span></h2>
+                    {habit.description && <div className="dh-description">{habit.description}</div>}
                   </div>
 
                   <button
-                    className="dh-secondary"
+                    className="icon-button"
+                    title="Edit habit"
                     disabled={busy || loading || recoveryRequired}
+                    aria-label={`Edit ${habit.name}`}
                     onClick={() => editHabit(habit)}
                   >
-                    Edit
+                    <Icon name="edit" size={17} />
                   </button>
                 </div>
 
-                <div className="dh-week">
+
+<div className="dh-week">
                   {week.map((date) => {
                     const checked = dates.has(date);
 
-                    const weekday =
-                      new Intl.DateTimeFormat("en", {
-                        weekday: "short",
-                        timeZone: "UTC",
-                      }).format(
-                        new Date(`${date}T12:00:00Z`)
-                      );
+                    const day = new Date(`${date}T12:00:00Z`);
+                    const label = [
+                      historyDate.format(day),
+                      date === today ? "today" : null,
+                      checked ? "checked in" : "no check-in",
+                    ].filter(Boolean).join(", ");
 
                     return (
-                      <div key={date} className="dh-day">
-                        <div>{weekday}</div>
+                      <div key={date} className="dh-day" role="img" aria-label={label} title={label}>
+                        <div className="dh-weekday">{historyWeekday.format(day)}</div><div className="dh-letter">{historyWeekday.format(day)[0]}</div>
                         <div
                           className={
                             "dh-date" +
+                            (date === today ? " today" : "") +
                             (checked ? " checked" : "")
                           }
-                          title={date}
                         >
-                          {checked ? "✓" : Number(date.slice(-2))}
+                          {Number(date.slice(-2))}
+
                         </div>
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="dh-row">
+
+<div className="dh-row">
                   <div>
                     <span className="dh-pill">
-                      🔥 {streak} day streak
+                      <Icon name="flame" size={15} /> {streak} day streak
                     </span>
                   </div>
 
@@ -702,9 +685,10 @@ export default function HabitsPage() {
                       "dh-check" + (done ? " checked" : "")
                     }
                     disabled={!canCheckIn || busy || recoveryRequired}
+                    aria-label={`${done ? "Done · Undo" : "Mark today done"} for ${habit.name}`}
                     onClick={() => void toggleToday(habit)}
                   >
-                    {done ? "✓ Done · Undo" : "Mark today done"}
+                    {done ? <><Icon name="check" size={14} /> Done · Undo</> : "Mark today done"}
                   </button>
                 </div>
               </article>
@@ -714,13 +698,9 @@ export default function HabitsPage() {
       )}
 
       {editor && (
-        <div className="dh-overlay">
-          <section
-            className="dh-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="habit-dialog-title"
-          >
+        <Modal titleId="habit-dialog-title" onCancel={() => { if (!busy) void closeEditor() }}>
+          <div className="dh-overlay">
+          <section className="dh-dialog">
             <h2 id="habit-dialog-title">
               {editor.id ? "Edit habit" : "New daily habit"}
             </h2>
@@ -737,9 +717,9 @@ export default function HabitsPage() {
               </div>
             )}
 
-            <label htmlFor="habit-name">Habit name</label>
+            <label htmlFor="habit-name">Habit name <span className="required">*</span></label>
             <input
-              id="habit-name"
+              id="habit-name" required
               maxLength={100}
               value={editor.name}
               disabled={busy}
@@ -815,14 +795,15 @@ export default function HabitsPage() {
 
               <button
                 className="dh-primary"
-                disabled={busy || recoveryRequired}
+                disabled={busy || recoveryRequired || !editor.name.trim()}
                 onClick={() => void saveHabit()}
               >
                 {busy ? "Saving..." : "Save habit"}
               </button>
             </div>
           </section>
-        </div>
+          </div>
+        </Modal>
       )}
     </section>
   );

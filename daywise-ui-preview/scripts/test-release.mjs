@@ -37,7 +37,7 @@ const policy = [
   '  X-Content-Type-Options: nosniff',
   '  X-Frame-Options: DENY',
   '  Referrer-Policy: no-referrer',
-  '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(self)',
 ]
 function run(reason) {
   const r = spawnSync(process.execPath, [resolve('scripts/check-release.mjs')], {
@@ -51,6 +51,13 @@ try {
   writeFileSync(join(dir, 'index.html'), '<script type="module" crossorigin src="/assets/main.js"></script>')
   writeFileSync(join(dir, 'assets/main.js'), JSON.stringify(pair))
   writeFileSync(file, policy.join('\n'))
+  run()
+  const css = join(dir, 'assets/nested/fonts.css')
+  writeFileSync(css, '@font-face{font-family:Timer;src:url("data:font/woff2;base64,AAAA")}')
+  run(/Embedded font blocked/)
+  writeFileSync(css, '@font-face{font-family:Timer;src:url("/assets/timer.woff2")}')
+  run(/Missing font file/)
+  writeFileSync(join(dir, 'assets/timer.woff2'), 'fixture')
   run()
   for (const name of ['example.p12', 'example.sql.gz', 'EXAMPLE.P12', 'dump.SQL.GZ', 'key.pem', '.env.local']) {
     const path = join(dir, 'assets/nested', name)

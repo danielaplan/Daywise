@@ -1,3 +1,4 @@
+import FocusClock from "./FocusClock";
 import {
   useCallback,
   useEffect,
@@ -5,7 +6,7 @@ import {
 } from "react";
 
 import Icon from "./Icons";
-import { sessionDuration } from "../lib/focusDuration";
+import { sessionDuration, formatAggregateDuration } from "../lib/focusDuration";
 import { neon } from "../lib/neon";
 import { dateInTimeZone } from "../types/daywise";
 import "./MyDayOverview.css";
@@ -27,6 +28,7 @@ type HabitRow = {
 
 type CheckinRow = {
   habit_id: string;
+  checkin_date: string;
 };
 
 type HabitPreview = {
@@ -40,6 +42,8 @@ type HabitSummary = {
   completed: number;
   percent: number;
   previews: HabitPreview[];
+  week: { day: string; active: boolean }[];
+  streak: number;
 };
 
 type ActiveFocus = {
@@ -125,8 +129,9 @@ async function loadHabitSummary(
       readPages<CheckinRow>((from, to) =>
         neon
           .from("habit_checkins")
-          .select("habit_id")
-          .eq("checkin_date", today)
+          .select("habit_id,checkin_date")
+          .lte("checkin_date", today)
+          .order("checkin_date", { ascending: false })
           .order("habit_id", {
             ascending: true,
           })
@@ -135,10 +140,20 @@ async function loadHabitSummary(
     ]);
 
   const completedIds = new Set(
-    checkins.map(
+    checkins.filter(row => row.checkin_date === today).map(
       (checkin) => checkin.habit_id
     )
   );
+
+  const activeDays = new Set(checkins.map(row => row.checkin_date));
+  const monday = offsetDay(today, -((new Date(today).getUTCDay() + 6) % 7));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const day = offsetDay(monday, i);
+    return { day, active: activeDays.has(day) };
+  });
+  let streak = 0;
+  const last = activeDays.has(today) ? today : offsetDay(today, -1);
+  while (activeDays.has(offsetDay(last, -streak))) streak++;
 
   const previews = habits
     .map((habit) => ({
@@ -165,6 +180,7 @@ async function loadHabitSummary(
     total,
     completed,
     percent,
+    week, streak,
     previews: previews.slice(0, 3),
   };
 }
@@ -243,17 +259,21 @@ function useOverviewQuery<T>(
 // TIMER UTILITIES
 // ==========================================
 
-function formatCountdown(seconds: number) {
-  const safe = Math.max(0, seconds);
+function offsetDay(day: string, offset: number) {
+  return new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+}
 
-  const minutes = Math.floor(safe / 60);
-  const remainder = safe % 60;
-
-  return (
-    String(minutes).padStart(2, "0") +
-    ":" +
-    String(remainder).padStart(2, "0")
+async function loadFocusTotals(today: string, timezone: string) {
+  const sessions = await readPages<ActiveFocus>((from, to) =>
+    neon.from("focus_sessions").select("id,target_minutes,started_at,target_ends_at")
+      .eq("status", "completed")
+      .gte("target_ends_at", offsetDay(today, -1) + "T00:00:00Z")
+      .lt("target_ends_at", offsetDay(today, 2) + "T00:00:00Z")
+      .order("target_ends_at", { ascending: true }).order("id", { ascending: true })
+      .range(from, to)
   );
+  const finished = sessions.filter(row => dateInTimeZone(timezone, new Date(row.target_ends_at)) === today);
+  return { count: finished.length, seconds: finished.reduce((sum, row) => sum + sessionDuration(row), 0) };
 }
 
 function getRemainingSeconds(
@@ -390,6 +410,27 @@ export default function MyDayOverview({
     setRevision((value) => value + 1);
   }
 
+  const [minutes, setMinutes] = useState(25);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState(false);
+  const totals = useOverviewQuery(useCallback(() => loadFocusTotals(today, timezone), [today, timezone]), revision);
+
+  async function startTimer() {
+    if (starting || focus.status !== "success" || focus.data) return;
+    setStarting(true);
+    setStartError(false);
+    try {
+      const { error, data } = await neon.rpc("start_focus_session", { p_target_minutes: minutes });
+      if (error || typeof data !== "string") throw new Error();
+      refresh();
+    } catch {
+      setStartError(true);
+      refresh();
+    } finally {
+      setStarting(false);
+    }
+  }
+
   const activeFocus =
     focus.status === "success"
       ? focus.data
@@ -400,25 +441,11 @@ export default function MyDayOverview({
         activeFocus,
         now
       )
-    : 25 * 60;
+    : minutes * 60;
 
   const expired =
     activeFocus !== null &&
     remainingSeconds === 0;
-
-  const focusProgress = activeFocus
-    ? Math.min(
-        100,
-        Math.max(
-          0,
-          100 -
-            (
-              remainingSeconds /
-              sessionDuration(activeFocus)
-            ) * 100
-        )
-      )
-    : 0;
 
   const habitData =
     habits.status === "success"
@@ -440,7 +467,7 @@ export default function MyDayOverview({
       >
         <div className="focus-top">
           <span>
-            <Icon name="timer" size={16} />
+            <Icon outline name="timer" size={17} />
             Focus timer
           </span>
 
@@ -495,50 +522,41 @@ export default function MyDayOverview({
                   : "Give one task your full attention."}
             </p>
 
-            <div
-              className="focus-clock"
-              role="timer"
-              aria-label="Focus time remaining"
-            >
-              {formatCountdown(
-                remainingSeconds
-              )}
+            <FocusClock
+              remaining={remainingSeconds}
+              total={activeFocus ? sessionDuration(activeFocus) : undefined}
+            />
+            <div className="md-presets" role="group" aria-label="Focus duration">
+              {[25, 45, 15].map(value => (
+                <button key={value} type="button" disabled={starting || !!activeFocus}
+                  aria-pressed={activeFocus ? sessionDuration(activeFocus) === value * 60 : minutes === value}
+                  onClick={() => setMinutes(value)}>{value}m</button>
+              ))}
+              <span>Target: 2h</span>
             </div>
-
-            {activeFocus && (
-              <div
-                className="md-focus-progress"
-                role="progressbar"
-                aria-label="Focus progress"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={
-                  Math.round(focusProgress)
-                }
-              >
-                <span
-                  style={{
-                    width: `${focusProgress}%`,
-                  }}
-                />
-              </div>
-            )}
+            {startError && !activeFocus && <p role="alert">Couldn’t start the timer. Try again.</p>}
 
             <button
               type="button"
               className="md-focus-button"
-              onClick={onFocus}
+              disabled={starting}
+              onClick={activeFocus ? onFocus : startTimer}
             >
               {expired
                 ? "Finish session"
                 : activeFocus
                   ? "Open Focus"
-                  : "Open focus timer"}
+                  : starting ? "Starting…" : <><span className="md-start-full">Start focus timer</span><span className="md-start-short">Start {minutes}m</span></>}
 
               <Icon
                 name="arrow-right"
                 size={15}
               />
+            </button>
+            <button type="button" className="md-totals" onClick={onFocus} aria-label="Open Focus history">
+              {totals.status === "success"
+                ? `Session ${totals.data.count + 1} · ${formatAggregateDuration(totals.data.seconds)} focused today`
+                : "Open Focus"}
             </button>
           </>
         )}
@@ -552,7 +570,7 @@ export default function MyDayOverview({
       >
         <div className="section-heading">
           <h3>
-            <Icon name="flame" size={18} />
+            <Icon outline name="flame" size={18} />
             Daily habits
           </h3>
 
@@ -569,7 +587,7 @@ export default function MyDayOverview({
                   )
                 }
               >
-                {habitData.percent}%
+                {habitData.completed}/{habitData.total} · {habitData.percent}%
               </span>
             )}
         </div>
@@ -616,35 +634,26 @@ export default function MyDayOverview({
           </>
         ) : (
           <>
-            <div className="md-habit-count">
-              {habits.data.completed}
-
-              <span>
-                {" / "}
-                {habits.data.total}
-              </span>
-            </div>
-
-            <div className="md-summary-caption">
-              Completed today
-            </div>
-
-            <div
-              className="progress-track md-habit-progress"
-              role="progressbar"
-              aria-label="Today's habit completion"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={
-                habits.data.percent
-              }
-            >
-              <div
-                style={{
-                  width:
-                    `${habits.data.percent}%`,
-                }}
-              />
+            <div className="md-week-summary">
+              <strong className="md-donut" style={{ background: `conic-gradient(var(--accent) ${habits.data.percent}%, var(--border) 0)` }}>
+                <span>{habits.data.percent}%</span>
+              </strong>
+              <div>
+                <strong>{habits.data.completed}/{habits.data.total}</strong>
+                <div className="md-summary-caption"> completed today</div>
+                <div className="md-week">
+                  {habits.data.week.map(({ day, active }, i) => (
+                    <span key={day} className={active ? "checked" : ""}
+                      aria-current={day === today ? "date" : undefined}
+                      title={day + (active ? " · Checked in" : "")}>
+                      {"MTWTFSS"[i]}
+                    </span>
+                  ))}
+                </div>
+                <div className="md-streak"><Icon name="flame" size={14}/>
+                  {habits.data.streak ? `${habits.data.streak}-day streak` : "Start a streak"}
+                </div>
+              </div>
             </div>
 
             <div className="md-habit-list">
@@ -687,8 +696,7 @@ export default function MyDayOverview({
 
             {habits.data.total > 3 && (
               <div className="md-summary-caption">
-                Showing 3 of{" "}
-                {habits.data.total} habits
+                {habits.data.total - 3} more {habits.data.total === 4 ? "habit" : "habits"}…
               </div>
             )}
 
@@ -703,9 +711,10 @@ export default function MyDayOverview({
             <button
               type="button"
               className="btn btn-secondary md-wide"
+              aria-label="Open Habits"
               onClick={onHabits}
             >
-              Open Habits
+              <span>Open Habits</span>
 
               <Icon
                 name="arrow-right"

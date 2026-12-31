@@ -10,9 +10,7 @@
 
 /* FOCUS CARD */
 
-.md-focus-card .focus-clock {
-  font-variant-numeric: tabular-nums;
-}
+.md-focus-card > p { text-wrap: balance; }
 
 .md-focus-button {
   display: flex;
@@ -140,23 +138,23 @@
 }
 
 .md-habit-check {
-  width: 17px;
-  height: 17px;
+  width: 22px;
+  height: 22px;
 
   display: grid;
   place-items: center;
 
   flex-shrink: 0;
 
-  border: 1.5px solid var(--dw-myday-border-2);
-  border-radius: 5px;
+  border: 2px solid var(--dw-input-border);
+  border-radius: 50%;
 
-  background: var(--dw-white-surface);
+  background: var(--dw-surface);
   color: transparent;
 }
 
 .md-habit-row.is-done .md-habit-check {
-  color: var(--dw-myday-text);
+  color: var(--dw-on-primary);
 
   background: var(--green, var(--dw-myday-bg-5));
   border-color: var(--green, var(--dw-myday-border-3));
@@ -236,10 +234,6 @@
 }
 
 @media (max-width: 767px) {
-  .md-focus-card .focus-clock {
-    font-size: 43px;
-  }
-
   .md-habits-card {
     padding: var(--dw-card-padding);
   }
@@ -256,3 +250,149 @@
     transition: none;
   }
 }
+
+/* My Day overview */
+@container daily (min-width: 1130px) {
+  .main-view .day-page .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.015fr);
+    gap: 24px;
+  }
+  .main-view .day-page .dashboard-aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px 20px;
+  }
+  /* Share the cards' bottom edge, keeping Refresh overview in its own row. */
+  .main-view .day-page .dashboard-grid:has(.agenda > .empty-state) {
+    grid-template-rows: auto auto;
+    row-gap: 16px;
+    align-items: stretch;
+  }
+  .day-page .dashboard-grid:has(.agenda > .empty-state) .dashboard-aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    grid-template-rows: subgrid;
+  }
+  /* Reserve the first row for the full-width outlook when it is visible. */
+  .main-view .day-page .dashboard-grid:has(.agenda > .empty-state):has(> .wx-strip) {
+    grid-template-rows: auto auto auto;
+  }
+  .day-page .dashboard-grid:has(.agenda > .empty-state) > .wx-strip ~ .dashboard-aside {
+    grid-row: 2 / span 2;
+  }
+  .day-page .agenda:has(> .empty-state) {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main-view .day-page .agenda > .empty-state {
+    align-self: center;
+    padding-block: 24px;
+  }
+  .day-page .dashboard-aside .md-refresh { grid-column: 1 / -1; }
+  .day-page .agenda .task-card { padding-inline: 14px; gap: 10px; }
+  .day-page .agenda .task-card-name { font-size: 14px; }
+}
+.day-page .dashboard-aside .md-focus-card,
+.day-page .dashboard-aside .md-habits-card {
+  display: flex;
+  flex-direction: column;
+}
+.day-page .md-focus-card .focus-top span:last-child,
+.md-presets > * {
+  border-radius: 99px;
+  background: rgb(255 255 255 / 10%);
+  padding: 3px 9px;
+}
+.main-view .day-page .md-focus-card .focus-clock {
+  display: grid;
+  place-items: center;
+  flex-grow: 1;
+  margin: 8px auto;
+}
+.md-focus-card .focus-clock > .df-countdown {
+  color: var(--dw-focus-panel-text);
+  font-size: min(38cqi, 108px);
+  padding: 0;
+}
+.md-focus-card .focus-clock > .df-countdown[data-long=true] {
+  font-size: min(32cqi, 90px);
+}
+.focus-clock .df-time-track {
+  background: rgb(255 255 255 / 20%);
+  color: var(--dw-accent);
+  height: 3px;
+  margin-top: 8px;
+}
+@media (max-width: 959px) {
+  .md-focus-card .focus-clock > .df-countdown { font-size: 50cqi; }
+  .md-focus-card .focus-clock > .df-countdown[data-long=true] { font-size: 41cqi; }
+  .focus-clock .df-time-track { margin-top: 4px; }
+}
+.md-presets {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: auto 0 5px;
+  font-size: 12px;
+}
+.md-presets > * {
+  color: inherit;
+  font: inherit;
+  border: 1px solid rgb(255 255 255 / 12%);
+  padding: 5px 8px;
+}
+.md-presets button[aria-pressed=true],
+.md-presets button:enabled:hover { border-color: var(--dw-accent); background: rgb(255 255 255 / 18%); }
+.md-totals {
+  color: var(--dw-focus-panel-muted);
+  background: none;
+  border: 0;
+  font-size: 13px;
+  padding: 10px 0 0;
+}
+.md-totals:hover { text-decoration: underline; }
+.md-week-summary {
+  display: grid;
+  grid-template-columns: minmax(64px, min(36%, 136px)) minmax(0, 1fr);
+  gap: 8%;
+  align-items: center;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 23px;
+}
+.md-donut, .md-donut span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  width: 100%;
+}
+.md-donut { container-type: inline-size; flex-shrink: 0; }
+.md-donut span { width: 83%; background: var(--surface); font-size: clamp(12px, 24cqi, 30px); }
+.md-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 12px 0 8px;
+}
+.md-week span::after {
+  content: "";
+  display: block;
+  width: min(80%, 14px);
+  aspect-ratio: 1;
+  margin: 6px auto 0;
+  background: var(--border);
+  border-radius: 50%;
+}
+.md-week .checked::after { background: var(--accent); }
+.md-week [aria-current] { font-weight: 750; color: var(--accent); }
+.md-streak { display: flex; gap: 4px; align-items: center; color: var(--amber); font-size: 12px; }
+.main-view .day-page .md-habit-list { gap: 11px; margin: 18px 0 10px; }
+.md-habits-card .md-habit-list + .md-summary-caption { padding: 0 0 16px 31px; }
+.day-page .md-habits-card .md-wide { margin-top: auto; min-height: 42px; }

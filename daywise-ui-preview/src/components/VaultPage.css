@@ -2,14 +2,14 @@
   --vault-indigo: var(--dw-primary);
   --vault-ink: var(--dw-text);
   --vault-muted: var(--dw-text-muted);
-  --vault-line: var(--dw-compat-color-57);
-  --vault-surface: var(--dw-compat-color-107);
+  --vault-line: var(--dw-divider);
+  --vault-surface: var(--dw-surface);
   color: var(--vault-ink);
   width: 100%;
   min-width: 0;
   padding: 32px clamp(16px, 3.4vw, 42px) 38px;
   box-sizing: border-box;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--dw-font);
 }
 .dw-vault *, .dw-vault *::before, .dw-vault *::after { box-sizing: border-box; }
 .dw-vault button, .dw-vault input, .dw-vault textarea { font: inherit; }
@@ -31,7 +31,7 @@
 .dw-vault__listhead span { font-size: 11px; color: var(--vault-muted); }
 .dw-vault__icon-btn { border: 1px solid var(--dw-border); color: var(--vault-indigo); background: var(--dw-white-surface); width: 33px; height: 33px; border-radius: 8px; font-size: 21px!important; line-height: 1; }
 .dw-vault__search { margin: 0 15px 16px; display: flex; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--dw-vault-border); border-radius: 9px; color: var(--dw-text-muted); background: var(--dw-white-surface); }
-.dw-vault__search > span { font-size: 22px; line-height: .8; }
+.dw-vault__search > svg, .dw-vault__privacy > svg { flex: none; }
 .dw-vault__search input { border: 0; background: transparent; outline: none; min-width: 0; flex: 1; color: var(--vault-ink); font-size: 12px; }
 .dw-vault__search input:focus { outline: 0; }
 .dw-vault__search:focus-within { border-color: var(--dw-focus-ring); }
@@ -42,6 +42,17 @@
 .dw-vault__noteitemtop { display: flex; gap: 10px; justify-content: space-between; align-items: start; }
 .dw-vault__noteitemtop strong { font-size: 12px; font-weight: 760; line-height: 1.45; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dw-vault__noteitemtop span { font-size: 10px; color: var(--dw-vault-text-2); white-space: nowrap; }
+/* Keep a meaningful title when the editor leaves a narrow list column. */
+.dw-vault__listpane { container: note-list / inline-size; }
+@container note-list (width < 360px) {
+  .dw-vault__noteitem { padding:12px 16px; }
+  .dw-vault__noteitemtop { flex-direction:column; gap:2px; }
+  .dw-vault__noteitemtop strong {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    max-width:100%; white-space:normal; overflow-wrap:anywhere;
+  }
+  .dw-vault__noteitemtop + p { margin:4px 0 0; }
+}
 .dw-vault__noteitem p { color: var(--dw-text-muted); font-size: 11px; margin: 8px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dw-vault__notemeta { color: var(--dw-text-muted); font-size: 10px; }
 .dw-vault__privacy { display: flex; gap: 7px; align-items: center; padding: 15px 19px; color: var(--dw-text-muted); font-size: 10px; border-top: 1px solid var(--vault-line); margin-top: auto; }
@@ -58,7 +69,7 @@
 .dw-vault__editorbody { padding: clamp(24px,4vw,52px) clamp(20px,5vw,65px) 20px; display: flex; flex: 1; flex-direction: column; }
 .dw-vault__editorhint { color: var(--dw-vault-text-5); letter-spacing: .04em; font-size: 11px; margin-bottom: 19px; }
 .dw-vault__editorhint span { color: var(--vault-indigo); margin-right: 5px; }
-.dw-vault__titleinput { border: 0; color: var(--dw-text); font-weight: 760!important; font-size: clamp(24px,2.6vw,34px)!important; letter-spacing: -.04em; width: 100%; min-width: 0; outline: 0; margin-bottom: 25px; }
+.dw-vault__titleinput { border: 0; color: var(--dw-text); background: transparent; font-weight: 760!important; font-size: clamp(24px,2.6vw,34px)!important; letter-spacing: -.04em; width: 100%; min-width: 0; outline: 0; margin-bottom: 25px; }
 .dw-vault__titleinput:focus, .dw-vault__contentinput:focus { outline: 0; }
 .dw-vault__titleinput::placeholder { color: var(--dw-vault-text-6); }
 .dw-vault__contentinput { flex: 1; min-height: 320px; border: 0; resize: vertical; width: 100%; line-height: 1.85; font-size: 13px!important; color: var(--dw-vault-text-7); background: transparent; outline: 0; }

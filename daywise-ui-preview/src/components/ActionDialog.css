@@ -1,62 +1,72 @@
 .action-dialog {
-  width: min(420px, calc(100vw - 32px));
+  width: min(396px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
   margin: auto;
-  border: 0;
-  border-radius: var(--dw-radius-dialog);
+  border: 1px solid var(--dw-border);
+  border-radius: 24px;
   color: var(--dw-text);
   background: var(--dw-surface);
-  box-shadow: 0 20px 70px var(--dw-dialog-shadow);
+  box-shadow: var(--dw-shadow-dialog);
   overscroll-behavior: contain;
+  text-align: center;
 }
 .action-dialog::backdrop {
   background: var(--dw-dialog-bg);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
 }
-.action-dialog form { padding: clamp(20px, 5vw, 28px); overflow-wrap: anywhere; }
+.action-dialog form { padding: clamp(26px, 5vw, 32px) clamp(22px, 5vw, 28px) clamp(22px, 5vw, 26px); overflow-wrap: anywhere; }
 .action-symbol {
-  width: 48px;
-  height: 48px;
+  width: auto;
+  height: auto;
   display: grid;
   place-items: center;
-  background: var(--dw-primary-soft);
+  background: transparent;
   color: var(--dw-primary);
-  border-radius: 16px;
+  margin: 0 auto 14px;
 }
-.action-dialog:has(.is-danger) .action-symbol { color: var(--dw-danger); background: var(--dw-danger-bg); }
-.action-dialog h2 { margin: 18px 0 0; font: 550 27px/1.16 var(--display); letter-spacing: -.035em; }
-.action-dialog p { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--dw-text-muted); }
-.action-field { display: grid; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 650; }
+.action-symbol svg { width: 38px; height: 38px; }
+.action-dialog:has(.is-danger) .action-symbol { color: var(--dw-danger); background: transparent; }
+.action-dialog h2 { margin: 0; font: 500 25px/1.16 var(--display); letter-spacing: -.03em; }
+.action-dialog p { margin: 8px auto 0; max-width: 32ch; font-size: 14px; line-height: 1.55; color: var(--dw-text-muted); }
+.action-field { display: grid; gap: 8px; margin-top: 20px; font-size: 13.5px; font-weight: 650; text-align: left; }
 .action-field input {
   color: inherit;
-  background: var(--dw-white-surface);
+  background: var(--dw-surface-soft);
   font: 500 16px var(--dw-font);
   border: 1px solid var(--dw-input-border);
-  border-radius: var(--dw-radius-control);
-  padding: 12px;
+  border-radius: 14px;
+  padding: 12px 14px;
   min-width: 0;
+  transition: background-color var(--dw-transition), border-color var(--dw-transition), box-shadow var(--dw-transition);
+}
+.action-field input:focus {
+  background: var(--dw-surface);
+  border-color: var(--dw-primary);
+  outline: none;
+  box-shadow: none;
 }
 .action-field small { color: var(--dw-text-muted); font-size: 13px; font-weight: 500; }
 .action-field input[aria-invalid="true"] + small { color: var(--dw-danger); }
-.action-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
 .action-buttons button {
-  flex: 1 0 max-content;
   max-width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 10px 14px;
-  font: 650 14px/1.4 var(--dw-font);
-  background: var(--dw-white-surface);
+  font: 650 13.5px/1.4 var(--dw-font);
+  background: var(--dw-surface);
   color: var(--dw-text);
-  border: 1px solid var(--dw-input-border);
+  border: 1px solid var(--dw-border);
   border-radius: var(--dw-radius-control);
+  transition: background-color var(--dw-transition), border-color var(--dw-transition), transform var(--dw-transition-fast);
 }
-.action-buttons button:hover { background: var(--dw-surface-soft); }
-.action-buttons button[type="submit"] { background: var(--dw-primary); border-color: transparent; color: var(--dw-dialog-text); }
+.action-buttons button:active:not(:disabled) { transform: scale(0.97); }
+.action-buttons button:hover { background: var(--dw-surface-soft); border-color: var(--dw-input-border); }
+.action-buttons button[type="submit"] { background: var(--dw-primary); border-color: transparent; color: var(--dw-on-primary); }
 .action-buttons button[type="submit"]:hover { background: var(--dw-primary-hover); }
-.action-buttons button.is-danger { background: var(--dw-danger); }
+.action-buttons button.is-danger { background: var(--dw-danger); color: var(--dw-on-danger); }
 .action-buttons button.is-danger:hover { background: var(--dw-danger-hover); }
-.action-dialog :is(button,input):focus-visible { outline: 3px solid var(--dw-focus-ring); outline-offset: 3px; }
+.action-dialog :is(button,input):focus-visible { outline: 2px solid var(--dw-focus-ring); outline-offset: 2px; }
 @media (max-width: 400px) {
-  .action-buttons button { flex-basis: 100%; }
+  .action-buttons { grid-template-columns: 1fr; }
 }

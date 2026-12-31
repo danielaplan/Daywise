@@ -1,0 +1,268 @@
+/* Match usePhone. Keep the wider workspace independent. */
+@media (max-width:767px), (max-width:932px) and (max-height:500px) {
+  .app-right .main-view { padding-inline:12px; padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+  .app-shell .bottom-nav { padding-bottom:env(safe-area-inset-bottom); height:calc(66px + env(safe-area-inset-bottom)); }
+
+  .app-shell .bottom-nav .bottom-more-context,.bottom-nav .bottom-add + span { display:none; }
+  .app-shell .bottom-nav .bottom-add { width:48px; height:48px; border-radius:17px; background:var(--accent); color:var(--surface); }
+  .app-shell .bottom-add svg { width:26px; height:26px; }
+  .app-shell .bottom-nav button { min-height:44px; gap:3px; }
+  /* Keep the plan above supporting information at every phone width. */
+  .main-view .day-page .day-hero.daily-banner:is(.plan-complete,:has(.daily-plan)) {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto;
+    align-content:start; padding:14px; gap:10px; min-height:0;
+  }
+  .main-view .day-page .daily-banner .daily-banner-top { grid-area:1/1; }
+  .main-view .day-page .daily-banner h1 { grid-area:2/1; max-width:100%; font-size:clamp(23px,6.7vw,32px); line-height:1.16; margin:0; }
+  .main-view .day-page .daily-banner .dw-living-landscape {
+    position:relative; inset:auto; transform:none; min-height:0; grid-area:3/1; width:calc(100% + 28px);
+    margin:-6px -14px 0; height:auto; aspect-ratio:920/394; --scene-frame:phone;
+    -webkit-mask-image:var(--scene-edges);
+    mask-image:var(--scene-edges);
+  }
+  .main-view .day-page .day-hero.daily-banner .daily-plan { grid-area:4/1; min-width:0; width:100%; }
+  .main-view .day-page .day-hero.daily-banner .daily-forecast.wx-glass {
+    position:relative; inset:auto; grid-area:5/1; margin:0; padding:0;
+    width:100%; max-width:none; min-width:0; background:none; border:0; box-shadow:none;
+    color:var(--ink); text-shadow:none; backdrop-filter:none; gap:4px;
+  }
+  .main-view .day-page .day-hero.daily-banner .wx-glass :is(small,.weather-actions,.weather-now,.weather-actions a) { color:var(--muted); text-shadow:none; }
+  .main-view .day-page .day-hero.daily-banner .wx-glass .weather-now strong { color:var(--ink); font-size:18px; }
+  .main-view .day-page .daily-banner .wx-glass .weather-now { flex-wrap:wrap; padding-right:60px; }
+  .main-view .day-page .daily-banner .wx-glass .weather-now button { background:var(--dw-surface-soft); color:var(--ink); min-height:44px; max-width:100%; margin-left:0; }
+  .phone-weather,.phone-week,.phone-details,.phone-disclosure summary,.row-menu,.row-tools button,.phone-outlook button {
+    background:none; color:var(--accent); border:none; font:inherit; font-weight:600; font-size:14px;
+    min-height:44px; padding:0; cursor:pointer;
+  }
+  .phone-weather { position:absolute; top:0; right:0; min-width:54px; }
+  .main-view .daily-banner .wx-glass .weather-actions { padding:0; border:none; flex-wrap:wrap; }
+  .main-view .day-page .daily-banner .wx-strip { display:grid; grid-template-columns:minmax(0,1fr); width:100%; padding:0; background:var(--surface); color:var(--ink); box-shadow:none; }
+  .main-view .daily-banner .wx-strip > section { min-width:0; padding:10px; border:none; }
+  .phone-outlook { display:flex; background:var(--dw-surface-soft); padding:3px; }
+  .phone-outlook button { flex:1; border-radius:10px; }
+  .phone-outlook button[aria-pressed=true] { background:var(--accent); color:var(--dw-on-primary); }
+  .day-page .wx-tabs button,.day-page .wx-strip .wx-head button { min-height:44px; min-width:44px; }
+  .day-page .wx-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+  .day-page .wx-days div { min-width:0; font-size:11px; }
+  .day-page .wx-days b { flex-direction:column; }
+  .day-page .dashboard-grid,.main-view .day-page { gap:14px; }
+  .main-view .day-page .agenda { padding:14px; }
+  .main-view .day-page .agenda .task-card,.main-view .day-page .daily-plan .task-card {
+    background:transparent; box-shadow:none; border:0; border-radius:0; padding-inline:2px;
+  }
+  .main-view .day-page .agenda .task-card + .task-card,.main-view .daily-plan .task-card + .task-card { border-top:1px solid var(--border); }
+  .day-page .section-heading:has(.badge) .badge { font-size:12px; }
+  .main-view .task-checkbox { position:relative; }
+  .main-view .task-checkbox::before { content:""; position:absolute; inset:-11px; }
+  .main-view .task-table .task-table-row {
+    display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:0 4px; padding:8px 6px 12px 12px;
+  }
+  .main-view .task-table .task-table-row .task-name-cell { grid-area:1/1; min-width:0; }
+  .task-table .task-table-row .task-name-button { min-width:0; overflow-wrap:anywhere; text-align:left; min-height:44px; }
+  .task-table .task-table-row .task-name-button small { display:none; }
+  .row-menu { grid-area:1/2; letter-spacing:1px; color:var(--muted); }
+  .main-view .task-table-row > .row-summary,.row-tools { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding-left:34px; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  .main-view .task-table .task-table-row > .row-tools { display:flex; padding-top:10px; }
+  .row-tools > span { flex-basis:100%; }
+  .row-menu[aria-expanded=true] { background:var(--dw-surface-soft); border-radius:12px; }
+  .main-view :is(.task-card,.task-table-row) { touch-action:pan-y pinch-zoom; }
+  .main-view :is(.task-card,.task-table-row)[data-ready] { background:var(--dw-primary-soft); box-shadow:inset 5px 0 var(--accent); }
+  .main-view [data-ready] .task-checkbox { background:var(--accent); }
+  .main-view [data-ready] .task-checkbox path { stroke-dashoffset:0; opacity:1; }
+  .app-shell dialog.editor-overlay[open],dialog.editor-overlay[open] { display:flex; align-items:flex-end; justify-content:center; }
+  dialog.editor-overlay .task-editor { position:relative; inset:auto; width:100%; max-width:100%; height:auto; max-height:94dvh; border-radius:22px 22px 0 0; overflow:auto; padding-bottom:env(safe-area-inset-bottom); }
+
+  dialog.editor-overlay .task-editor { display:flex; flex-direction:column; overflow:hidden; }
+  .editor-overlay .task-editor .editor-form { display:flex; flex-direction:column; min-height:0; height:auto; padding:0; gap:0; overflow:hidden; }
+  .task-editor .editor-header { flex:none; padding:14px 16px; }
+  .task-editor .editor-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:14px 16px; overflow-y:auto; scroll-padding-block:16px; }
+  dialog.editor-overlay .task-editor .editor-form .editor-fields textarea { height:76px; min-height:72px; resize:vertical; }
+  .task-editor .editor-fields :is(input,select,textarea) { font-size:16px; }
+  .editor-overlay .task-editor .editor-footer { position:static; flex:none; min-height:0; margin:0; padding:12px 16px; }
+  .phone-plan { color:var(--muted); font-size:13px; }
+  .phone-disclosure summary { display:flex; align-items:center; justify-content:space-between; }
+  .phone-disclosure summary::after { content:"+"; font-size:20px; }
+  .phone-disclosure[open] > summary::after { content:"−"; }
+  .dw-settings .phone-disclosure[open] { display:grid; gap:12px; }
+  .main-view .planner-calendar .planner-calendar-head { padding:4px; gap:4px; align-items:center; }
+  .main-view .planner-calendar-head h2 { font-size:17px; }
+  .main-view .planner-calendar-head > div:first-child { display:flex; align-items:center; justify-content:space-between; flex:1 0 100%; }
+  .main-view .planner-calendar-head .planner-calendar-actions { width:100%; justify-content:space-between; }
+  .main-view .planner-calendar .planner-day { min-height:56px; }
+  .main-view .planner-calendar > small { display:flex; align-items:center; gap:4px; margin:6px 0; font-size:12px; }
+  .main-view .planner-calendar .phone-disclosure summary { font-size:13px; }
+
+  .main-view :is(.dw-vault__intro,.dh-header,.di-header,.df-header,.ds-header) h1,.main-view .planner-page > .page-title-row h1 {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  .main-view .planner-page .page-title-row:has(h1) { display:block; margin:0; height:0; }
+  .planner-page .page-subtitle,.di-metrics .di-metric:first-child .di-muted:last-child { display:none; }
+  .main-view :is(.dh-header,.di-header,.df-header,.ds-header) { margin:0 0 8px; justify-content:flex-end; }
+  .main-view .dh-card .dh-row { flex-wrap:wrap; gap:6px; }
+  .main-view .dh-card .dh-row > div:first-child { min-width:0; flex:1; }
+  .main-view .dh-card .dh-row h2 { overflow-wrap:anywhere; }
+  .phone-details { display:flex; justify-content:space-between; align-items:center; text-align:left; }
+  .phone-details span { font-size:22px; }
+  .planner-calendar .planner-month-summary[hidden] { display:none; }
+  .main-view .planner-page .planner-calendar { margin-inline:0; width:100%; padding:6px; }
+  .planner-page .planner-calendar-head { flex-wrap:wrap; }
+  .planner-page .planner-calendar-head p { display:none; }
+  .planner-page .planner-arrow { min-height:44px; min-width:44px; }
+  .planner-calendar .planner-calendar-grid .planner-day { min-height:62px; padding-inline:1px; }
+  .main-view .dw-vault .dw-vault__intro { flex-direction:row; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+  .dw-vault .dw-vault__listpane .dw-vault__noteitem { padding:14px; }
+  .dw-vault .dw-vault__noteitem p { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .main-view .dh-card { padding:14px; box-shadow:none; }
+  .main-view .dh-card .dh-description { font-size:13px; line-height:1.45; }
+  .main-view .dh-card button { min-height:44px; }
+  .main-view .di-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .main-view .di-metrics .di-metric { min-width:0; padding:14px; gap:6px; overflow-wrap:anywhere; }
+  .di-metrics .di-metric .di-metric-icon { display:none; }
+  .di-metrics .di-metric .di-value { font-size:24px; }
+  .main-view .dw-settings .ds-card { padding:14px; box-shadow:none; }
+  .main-view .dw-settings .ds-card p { line-height:1.45; font-size:13px; }
+  .main-view .dw-settings .ds-card summary { padding-block:12px; }
+  .main-view :is(input:not([type=checkbox],[type=radio]),textarea,select):not(.df-digital *):focus { font-size:max(16px,1em); }
+  @media (prefers-reduced-motion:no-preference) {
+    .app-shell button:active { scale:.97; }
+    dialog.editor-overlay[open] .task-editor { animation:phone-rise .22s ease-out; }
+    @keyframes phone-rise { from { translate:0 32px; opacity:.5; } }
+  }
+}
+@media (max-width:767px) and (orientation:portrait) {
+  .main-view .dw-focus .df-timer-card { padding:18px 10px; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:10px; }
+  .main-view .dw-focus .df-actions button { min-height:48px; padding-inline:18px; }
+  .main-view .dw-focus .df-presets { width:100%; }
+  .main-view .dw-focus .df-presets button { min-height:44px; }
+}
+
+@media (max-width:370px) {
+  .main-view .day-page .agenda .agenda-tabs.sliding-group { width:100%; gap:0; flex-wrap:nowrap; }
+  .main-view .day-page .agenda .agenda-tabs.sliding-group button { flex:1; flex-direction:column; gap:2px; padding:6px 1px; font-size:11px; }
+  .main-view .day-page .agenda .agenda-tabs.sliding-group button span { display:inline; }
+  .daily-banner .wx-glass .weather-now button { margin-left:0; }
+}
+
+@media (max-width:767px) and (max-height:680px) and (orientation:portrait) {
+  .main-view .dw-focus .df-timer-card { gap:4px; padding:8px; }
+  .main-view .dw-focus .df-timer-card .df-actions { margin:0; }
+  .main-view .dw-focus .df-timer-card .df-presets { grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; }
+  .main-view .dw-focus .df-presets button { padding-inline:2px; font-size:12px; }
+  .main-view .dw-focus .df-actions button { min-height:44px; }
+}
+@media (min-width:700px) and (max-width:932px) and (max-height:500px) {
+  .main-view .day-page .day-hero.daily-banner:is(.plan-complete,:has(.daily-plan)) { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+  .main-view .day-page .daily-banner .dw-living-landscape { grid-area:1/2/5; margin:0; width:100%; height:auto; aspect-ratio:588/476;
+    align-self:center; --scene-frame:landscape;
+    --side-edges:linear-gradient(90deg,transparent,black 15%,black 91%,transparent);
+    -webkit-mask-image:var(--side-edges),var(--scene-edges);
+    -webkit-mask-composite:source-in;
+    mask-image:var(--side-edges),var(--scene-edges);
+    mask-composite:intersect;
+  }
+  .main-view .day-page .day-hero.daily-banner .daily-plan { grid-area:3/1; }
+  .main-view .day-page .day-hero.daily-banner .daily-forecast.wx-glass { grid-area:4/1; }
+}
+
+@media (max-width:360px) {
+  .main-view .day-page .daily-banner .dw-living-landscape { --scene-frame:compact; aspect-ratio:960/380; }
+}
+@media (min-width:540px) and (max-width:767px) and (min-height:501px),
+       (min-width:540px) and (max-width:699px) and (max-height:500px) {
+  .main-view .day-page .daily-banner .dw-living-landscape {
+    --scene-frame:tablet;
+    --scene-edges:var(--tablet-edges);
+    aspect-ratio:998/930;
+    margin-block:calc(-31.062% - 14.7px) calc(-24.048% - 6.7px);
+  }
+}
+@media (max-width:767px), (max-width:932px) and (max-height:500px) {
+  :root .main-view .day-page .day-hero.daily-banner:has(.dw-living-landscape)::before { background:none; }
+}
+
+/* Reveal extra sky and foreground behind the labels without scaling the scene. */
+@media (max-width:539px) {
+  :root .main-view .day-page .day-hero.daily-banner:has(.dw-living-landscape) {
+    background-image:linear-gradient(to bottom,
+      color-mix(in srgb, var(--phone-sky, transparent) 12%, transparent),
+      color-mix(in srgb, var(--phone-sky, transparent) 22%, transparent) 26%,
+      transparent 44%,
+      color-mix(in srgb, var(--phone-forest, transparent) 11%, transparent) 66%,
+      color-mix(in srgb, var(--phone-forest, transparent) 4%, transparent));
+  }
+  .main-view .day-page .daily-banner .dw-living-landscape {
+    /* Offset the added sky and foreground so the center stays at its original scale. */
+    aspect-ratio:920/1180;
+    margin-block:calc(-34.239% - 17.59px) calc(-51.196% - 22.34px);
+    --scene-edges:linear-gradient(to bottom,
+      transparent, rgba(0,0,0,.06) 12%, rgba(0,0,0,.14) 23%,
+      rgba(0,0,0,.34) 28%, rgba(0,0,0,.86) 33%, black 37%, black 53%,
+      rgba(0,0,0,.88) 56%, rgba(0,0,0,.32) 61%, rgba(0,0,0,.14) 68%,
+      rgba(0,0,0,.07) 82%, transparent 100%);
+  }
+  .main-view .day-page .daily-banner :is(.daily-banner-top,.day-date,h1,.daily-plan-heading) {
+    background:transparent;
+  }
+}
+@media (max-width:360px) {
+  .main-view .day-page .daily-banner .dw-living-landscape {
+    aspect-ratio:960/1250;
+    margin-block:calc(-36.458% - 18.21px) calc(-54.167% - 23.17px);
+  }
+}
+
+/* The phone toolbar stays compact without losing list or status filters. */
+.tasks-page .task-controls-phone {
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+}
+.tasks-page .task-controls-phone .task-pills {
+  display:grid;
+  grid-column:1/-1;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.22fr) 44px;
+  gap:6px;
+}
+.task-controls-phone .task-pills :is(.task-scope-picker,.task-view-picker) {
+  display:block;
+  min-width:0;
+}
+.tasks-page .task-controls-phone .task-pills select {
+  display:block;
+  width:100%;
+  height:44px;
+  padding-inline:8px 3px;
+  text-overflow:ellipsis;
+  border-radius:12px;
+  background:var(--surface);
+  border-color:var(--dw-input-border);
+  font-size:14px;
+  font-weight:600;
+}
+.tasks-page .task-controls-phone .toolbar-search { grid-area:2/1; }
+.tasks-page .task-controls-phone .task-filter-toggle { grid-area:2/2; }
+.tasks-page .task-controls-phone .pill-add { width:44px; height:44px; padding:0; }
+@container tasks (max-width:335px) {
+  .tasks-page .task-controls-phone .task-pills select { font-size:13px; padding-inline:4px 0; }
+}
+@container tasks (min-width:620px) {
+  .tasks-page .task-controls-phone { grid-template-columns:minmax(305px,1.4fr) minmax(140px,1fr) auto; }
+  .tasks-page .task-controls-phone .task-pills { grid-column:1; }
+  .tasks-page .task-controls-phone .toolbar-search { grid-area:1/2; }
+  .tasks-page .task-controls-phone .task-filter-toggle { grid-area:1/3; }
+}
+@media (max-width:767px), (max-width:932px) and (max-height:500px) {
+  .main-view .tasks-page { gap:10px; }
+  .main-view .tasks-page .task-table-row .task-name-cell { align-items:center; gap:12px; }
+  .main-view .tasks-page .task-table-row .task-checkbox { flex:none; }
+  .main-view .tasks-page .task-table-row .task-name-button {
+    white-space:normal; overflow-wrap:anywhere; font-size:15px; line-height:1.4;
+  }
+  .main-view .tasks-page .task-table-row :is(.row-summary,.row-tools) {
+    min-width:0; padding-left:36px; gap:4px 10px;
+  }
+  .tasks-page .row-summary > span,.tasks-page .row-tools > span { min-width:0; overflow-wrap:anywhere; }
+  .tasks-page .row-tools button { padding-inline:4px; }
+  .tasks-page .tasks-toolbar .toolbar-select { max-width:none; }
+  .tasks-page .task-filter-summary { justify-content:space-between; }
+  .tasks-page .table-footer { overflow-wrap:anywhere; }
+}

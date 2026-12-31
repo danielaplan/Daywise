@@ -70,7 +70,14 @@ export async function createTask(draft: TaskDraft): Promise<string> {
   return data
 }
 
-export async function saveTaskChanges(original: DaywiseTask, draft: TaskDraft): Promise<void> {
+/** The new row version, or null if the response did not contain a usable one. */
+function newVersion(data: unknown): number | null {
+  const version = Number(data)
+  return Number.isSafeInteger(version) && version > 0 ? version : null
+}
+
+/** `sent` is false when nothing changed, so no request reached the server. */
+export async function saveTaskChanges(original: DaywiseTask, draft: TaskDraft): Promise<{ sent: boolean; version: number | null }> {
   const trimmedTitle = draft.title.trim()
   const changed =
     trimmedTitle !== original.title ||
@@ -80,11 +87,11 @@ export async function saveTaskChanges(original: DaywiseTask, draft: TaskDraft): 
     draft.due_date !== (original.due_date ?? '') ||
     draft.list_id !== (original.list_id ?? '')
 
-  if (!changed) return
+  if (!changed) return { sent: false, version: null }
 
   // One version-protected RPC: title and all details save together, or
   // the database rejects the entire operation. Migration 0010 required.
-  const { error } = await neon.rpc('save_task_atomic', {
+  const { error, data } = await neon.rpc('save_task_atomic', {
     p_task_id: original.id,
     p_expected_version: original.version,
     p_title: trimmedTitle,
@@ -95,23 +102,26 @@ export async function saveTaskChanges(original: DaywiseTask, draft: TaskDraft): 
     p_list_id: draft.list_id || null,
   })
   throwIfError(error)
+  return { sent: true, version: newVersion(data) }
 }
 
-export async function changeCompletion(task: DaywiseTask): Promise<void> {
+export async function changeCompletion(task: DaywiseTask): Promise<number | null> {
   const functionName = task.status === 'open' ? 'complete_task' : 'reopen_task'
-  const { error } = await neon.rpc(functionName, {
+  const { error, data } = await neon.rpc(functionName, {
     p_task_id: task.id,
     p_expected_version: task.version,
   })
   throwIfError(error)
+  return newVersion(data)
 }
 
-export async function moveToToday(task: DaywiseTask): Promise<void> {
-  const { error } = await neon.rpc('move_task_to_today', {
+export async function moveToToday(task: DaywiseTask): Promise<number | null> {
+  const { error, data } = await neon.rpc('move_task_to_today', {
     p_task_id: task.id,
     p_expected_version: task.version,
   })
   throwIfError(error)
+  return newVersion(data)
 }
 
 export async function deleteTask(task: DaywiseTask): Promise<void> {

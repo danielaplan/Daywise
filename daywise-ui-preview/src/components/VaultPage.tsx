@@ -1,3 +1,6 @@
+import { useCompactPortrait } from '../usePhone'
+import Icon from './Icons'
+import Modal from './Modal'
 import { useActionDialog } from './ActionDialog'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { neon } from '../lib/neon'
@@ -67,6 +70,7 @@ export default function VaultPage({
   const { confirm } = useActionDialog()
   const [notes, setNotes] = useState<VaultNote[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const portrait = useCompactPortrait()
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
@@ -365,11 +369,7 @@ export default function VaultPage({
   return (
     <section ref={vaultRef} className={`dw-vault dw-vault--${mobileView}`} aria-label="Vault notes">
       <div className="dw-vault__intro">
-        <div>
-          <div className="dw-vault__eyebrow">YOUR PRIVATE SPACE</div>
-          <h1>Vault</h1>
-          <p>Keep your ideas, reflections, and notes in one calm place.</p>
-        </div>
+        <h1>Vault</h1>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -382,11 +382,11 @@ export default function VaultPage({
 
           <button
             type="button"
-            className="dw-vault__primary dw-vault__new-desktop"
+            className="dw-vault__primary"
             disabled={busy || loading}
             onClick={startNew}
           >
-            <span aria-hidden="true">＋</span>
+            <Icon name="plus" size={18} />
             {' New note'}
           </button>
         </div>
@@ -395,21 +395,20 @@ export default function VaultPage({
       {notice && (
         <div className={`dw-vault__notice dw-vault__notice--${notice.kind}`} role="status">
           <span>{notice.text}</span>
-          <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>×</button>
+          <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}><Icon name="x" size={16} /></button>
         </div>
       )}
 
       <div className="dw-vault__workspace">
-        <aside className="dw-vault__listpane" aria-label="Saved notes">
+        <section className="dw-vault__listpane" aria-label="Saved notes">
           <div className="dw-vault__listhead">
             <div>
               <h2>Your notes</h2>
               <span>{notes.length} {notes.length === 1 ? 'note' : 'notes'}</span>
             </div>
-            <button type="button" className="dw-vault__icon-btn" onClick={startNew} disabled={busy} aria-label="Create new note" title="New note">＋</button>
           </div>
           <label className="dw-vault__search">
-            <span aria-hidden="true">⌕</span>
+            <Icon name="search" size={18} />
             <input
               aria-label="Search notes"
               value={search}
@@ -440,18 +439,18 @@ export default function VaultPage({
             </div>
           ) : (
             <div className="dw-vault__placeholder">
-              <div className="dw-vault__placeholdericon" aria-hidden="true">✦</div>
-              <strong>{search ? 'No matching notes' : 'A fresh page awaits'}</strong>
-              <p>{search ? 'Try another search term.' : 'Create your first note and collect what matters.'}</p>
-              {!search && <button className="dw-vault__secondary" onClick={startNew}>Create a note</button>}
+              <div className="dw-vault__placeholdericon" aria-hidden="true"><Icon name="sparkle" size={24} /></div>
+              <strong>{search ? 'No matching notes' : 'No notes yet'}</strong>
+              <p>{search ? 'Try another search term.' : 'Choose New note to start writing.'}</p>
+              {search && <button className="dw-vault__secondary" onClick={() => setSearch('')}>Clear search</button>}
             </div>
           )}
-          <div className="dw-vault__privacy"><span aria-hidden="true">♙</span> Private to your account</div>
-        </aside>
+          <div className="dw-vault__privacy"><Icon name="shield" size={16} /> Private to your account</div>
+        </section>
 
         <div className="dw-vault__editorpane">
           <div className="dw-vault__editorhead">
-            <button type="button" className="dw-vault__back" onClick={backToList} aria-label="Back to notes">‹ <span>All notes</span></button>
+            <button type="button" className="dw-vault__back" onClick={backToList} aria-label="Back to notes"><Icon name="chevron-right" size={16} style={{ transform: "rotate(180deg)" }} /> <span>All notes</span></button>
             <div className="dw-vault__editorlabel">
               {creating ? 'NEW NOTE' : selected ? `UPDATED ${formatUpdated(selected.updated_at, timezone).toUpperCase()}` : 'YOUR NOTES'}
             </div>
@@ -467,17 +466,36 @@ export default function VaultPage({
 
           <div className="dw-vault__editorbody">
             <div className="dw-vault__editorhint">
-              <span aria-hidden="true">✦</span> A little space to think clearly
+              <Icon name="sparkle" size={20} /> A little space to think clearly
             </div>
+            {portrait ? (
+              <textarea
+                className="dw-vault__titleinput"
+                aria-label="Note title"
+                required placeholder="Note title *"
+                value={draft.title}
+                rows={1}
+                maxLength={200}
+                disabled={busy}
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+                }}
+                onChange={event => {
+                  const title = event.target.value.replace(/[\r\n]+/g, ' ')
+                  setDraft(current => ({ ...current, title }))
+                }}
+              />
+            ) : (
             <input
               className="dw-vault__titleinput"
               aria-label="Note title"
-              placeholder="Untitled note"
+              required placeholder="Note title *"
               value={draft.title}
               maxLength={200}
               disabled={busy}
               onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft((current) => ({ ...current, title: event.target.value }))}
             />
+            )}
             <textarea
               aria-label="Note content"
               className="dw-vault__contentinput"
@@ -496,8 +514,9 @@ export default function VaultPage({
       </div>
 
       {showDelete && selected && (
-        <div className="dw-vault__overlay" role="presentation">
-          <div className="dw-vault__dialog" role="dialog" aria-modal="true" aria-labelledby="dw-vault-delete-title">
+        <Modal titleId="dw-vault-delete-title" onCancel={() => { if (!busy) setShowDelete(false) }}>
+          <div className="dw-vault__overlay">
+          <div className="dw-vault__dialog">
             <div className="dw-vault__dialogicon" aria-hidden="true">!</div>
             <h2 id="dw-vault-delete-title">Delete this note?</h2>
             <p><strong>{selected.title}</strong> will be permanently deleted. This cannot be undone.</p>
@@ -506,13 +525,15 @@ export default function VaultPage({
               <button className="dw-vault__danger" type="button" disabled={busy} onClick={() => void deleteNote()}>{busy ? 'Deleting…' : 'Delete permanently'}</button>
             </div>
           </div>
-        </div>
+          </div>
+        </Modal>
       )}
 
       {showConflict && (
-        <div className="dw-vault__overlay" role="presentation">
-          <div className="dw-vault__dialog" role="dialog" aria-modal="true" aria-labelledby="dw-vault-conflict-title">
-            <div className="dw-vault__dialogicon" aria-hidden="true">↻</div>
+        <Modal titleId="dw-vault-conflict-title" onCancel={() => { if (!busy) setShowConflict(false) }}>
+          <div className="dw-vault__overlay">
+          <div className="dw-vault__dialog">
+            <div className="dw-vault__dialogicon" aria-hidden="true"><Icon name="refresh" /></div>
             <h2 id="dw-vault-conflict-title">This note changed elsewhere</h2>
             <p>Another session may have updated or deleted it. Your older version was not saved. Reloading will discard the edits currently in this editor.</p>
             <div className="dw-vault__dialogactions">
@@ -520,7 +541,8 @@ export default function VaultPage({
               <button className="dw-vault__primary" type="button" disabled={busy} onClick={() => void reloadLatest()}>{busy ? 'Reloading…' : 'Reload latest'}</button>
             </div>
           </div>
-        </div>
+          </div>
+        </Modal>
       )}
     </section>
   )

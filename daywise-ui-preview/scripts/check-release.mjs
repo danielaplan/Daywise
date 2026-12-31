@@ -17,7 +17,7 @@ const expected = [
   '  X-Content-Type-Options: nosniff',
   '  X-Frame-Options: DENY',
   '  Referrer-Policy: no-referrer',
-  '  Permissions-Policy: camera=(), microphone=(), geolocation=()',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(self)',
 ]
 assert.ok(rules.trimEnd().replaceAll('\r', '') === expected.join('\n'), 'Unexpected release header policy')
 
@@ -32,6 +32,13 @@ for (const file of files) {
   assert.doesNotMatch(file.name, /^(?:\.env|\.npmrc)|\.(?:map|key|pem|pfx|p12|sql(?:\.gz)?|zip|dump)$/i)
   if (!/\.(?:css|html|js)$/.test(file.name)) continue
   const contents = readFileSync(file.parentPath + '/' + file.name, 'utf8')
+  if (file.name.endsWith('.css')) {
+    assert.doesNotMatch(contents, /@font-face\s*\{[^}]*url\(\s*["']?data:/i,
+      'Embedded font blocked by the release policy in ' + file.name)
+    for (const [, asset] of contents.matchAll(/url\(\s*["']?\/(assets\/[\w.-]+\.woff2?)\b/gi)) {
+      assert.ok(existsSync('dist/' + asset), 'Missing font file ' + asset)
+    }
+  }
   if (/Development security tests|Invalid\/Daywise_QA|df-test-panel|ds-test-panel|sourceMappingURL|-----BEGIN .*PRIVATE KEY|postgres(?:ql)?:\/\//i.test(contents)) {
     throw new Error('Unexpected debug or sensitive content in ' + file.name)
   }

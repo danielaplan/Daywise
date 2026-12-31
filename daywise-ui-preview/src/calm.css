@@ -1,0 +1,799 @@
+/* Daywise Calm. Use the existing semantic roles so dialogs and controls follow the theme. */
+:root {
+  --dw-canvas:#fbf9f2;
+  --dw-sidebar-bg:#f6f4ed;
+  --dw-surface:#fff;
+  --dw-surface-soft:#f6f4ed;
+  --dw-surface-sunken:#f0eee7;
+  --dw-text:#1b1c18;
+  --dw-heading-text:#1b2621;
+  --dw-text-muted:#404944;
+  --dw-primary:#13513e;
+  --dw-primary-hover:#003929;
+  --dw-primary-soft:#e1efe8;
+  --dw-nav-active-bg:#e1efe8;
+  --dw-nav-active-text:#003929;
+  --dw-border:#e4e2dc;
+  --dw-divider:#eae8e1;
+  --dw-accent:#ffdaa3;
+  --dw-focus-panel:#003929;
+  --dw-focus-panel-light:#13513e;
+  --dw-shadow-card:0 1px 2px rgb(0 0 0 / 3%);
+  --dw-font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter Variable",Inter,"Segoe UI",sans-serif;
+  --dw-transition:150ms ease-out;
+}
+:root[data-theme="dark"] {
+  --dw-canvas:#131410;
+  --dw-sidebar-bg:#1b1c18;
+  --dw-surface:#0e0f0b;
+  --dw-surface-soft:#1b1c18;
+  --dw-surface-sunken:#1f201c;
+  --dw-text:#e4e2dc;
+  --dw-heading-text:#e4e2dc;
+  --dw-primary:#97d3ba;
+  --dw-on-primary:#003829;
+  --dw-text-muted:#bfc9c3;
+  --dw-border:#2a322e;
+  --dw-divider:#343b38;
+  --dw-primary-soft:#1b3b30;
+  --dw-nav-active-bg:#1b3b30;
+  --dw-nav-active-text:#b3efd5;
+}
+.app-shell, .app-shell :is(h1,h2,h3,.sidebar-brand strong,.focus-preview h3) {
+  font-family:var(--dw-font);
+  font-variant-numeric:tabular-nums;
+}
+.app-shell .main-view h1 { font:700 36px/1.17 var(--dw-font); letter-spacing:-.7px; }
+.app-shell .main-view h2 { font:600 22px/1.28 var(--dw-font); letter-spacing:-.3px; }
+.app-shell :is(.btn,.find-button,.dh-primary,.dh-secondary,.df-primary,.df-danger,.di-button,.ds-secondary,.ds-signout,.dw-vault__primary,.dw-vault__secondary,.task-collections button,.sidebar-nav button,.sidebar-settings) { border-radius:999px; }
+.app-shell :is(.agenda,.focus-preview,.aside-card,.ds-columns .ds-card,.df-layout .df-card,.di-card,.planner-calendar,.planner-agenda,.planner-backlog,.dw-vault__workspace,.dh-card,.task-deck) {
+  border-radius:20px;
+  box-shadow:var(--dw-shadow-card);
+}
+.app-shell .day-page .daily-banner { border-radius:24px; }
+.app-shell .tasks-page .task-overview { background:none; border:0; padding:0; box-shadow:none; }
+.app-shell .tasks-page .task-overview::before,.app-shell .tasks-page .task-overview::after { content:none; }
+.app-shell .tasks-page .task-deck { background:var(--dw-surface); border:1px solid var(--dw-border); gap:0; padding:0 18px; }
+.app-shell .task-deck .task-entry,.app-shell .task-entry .task-card { border:0; border-radius:0; background:transparent; box-shadow:none; }
+.app-shell .task-deck .task-entry + .task-entry { border-top:1px solid var(--dw-divider); }
+.app-shell .task-entry .task-card { padding-inline:0; }
+.app-shell .task-entry:focus-within { background:var(--dw-primary-soft); }
+.app-shell .tasks-page :is(.task-views,.toolbar-search,.agenda-tabs) { border-radius:999px; }
+.app-shell .tasks-page .task-views button { border-radius:999px; }
+.app-shell .ds-window .ds-mini { display:block; padding:0; }
+.app-shell .ds-mini img { object-position:center; }
+.app-shell .ds-mini span { display:none; }
+.app-shell .ds-signout { background:var(--dw-danger-bg); color:var(--dw-danger); border:1px solid var(--dw-danger-border); }
+.app-shell .dw-habits .dh-summary { padding:0; background:none; border:none; box-shadow:none; }
+.habit-gauge { position:relative; display:grid; place-items:center; width:68px; aspect-ratio:1; flex:none; font-weight:700; }
+.habit-gauge svg { position:absolute; inset:0; width:100%; transform:rotate(-90deg); fill:none; stroke:var(--dw-progress-track); stroke-width:8; }
+.habit-gauge circle + circle { stroke:var(--dw-primary); stroke-linecap:round; transition:stroke-dashoffset var(--dw-transition); }
+.focus-switch,.dock-profile,.focus-last { display:none; }
+@media (min-width:1200px) {
+  .app-shell .sidebar { width:256px; min-width:256px; }
+  .app-shell .app-right .main-view { padding-inline:24px; }
+  .app-shell .bottom-nav,.app-shell .mobile-menu-button { display:none; }
+}
+@media (max-width:1199px) {
+  .app-shell { display:block; padding-bottom:calc(100px + env(safe-area-inset-bottom)); }
+  .app-shell .app-right { width:100%; margin:0; }
+  .app-shell .sidebar:not(.mobile-open) { display:none; }
+  .app-shell .sidebar.mobile-open { display:flex; position:fixed; inset:0 auto 0 0; width:min(310px,90vw); transform:none; z-index:101; overflow:auto; }
+  .app-shell .mobile-menu-shade { display:block; position:fixed; inset:0; background:var(--dw-dialog-bg); z-index:100; }
+  .app-shell .sidebar .sidebar-close { display:grid; }
+  .app-shell .topbar { background:color-mix(in srgb,var(--dw-canvas) 86%,transparent); backdrop-filter:blur(18px); padding-inline:16px; gap:10px; }
+  .app-shell .topbar .mobile-menu-button { display:flex; align-items:center; gap:7px; width:auto; border-radius:12px; padding:0; font-size:16px; }
+  .app-shell .mobile-menu-button svg { width:30px; height:30px; }
+  .app-shell .topbar-right { margin-left:auto; gap:8px; }
+  .app-shell .topbar .topbar-add { display:inline-flex; align-items:center; gap:4px; background:var(--dw-primary); color:var(--dw-on-primary); }
+  .app-shell .dock-profile { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:50%; color:var(--dw-nav-active-text); background:var(--dw-nav-active-bg); font-weight:700; }
+  .app-shell .bottom-nav {
+    display:flex; position:fixed; inset:auto auto calc(16px + env(safe-area-inset-bottom)) 50%;
+    width:min(512px,calc(100% - 32px)); transform:translateX(-50%); z-index:25;
+    height:66px; padding:5px; border-radius:999px; border:1px solid var(--dw-border);
+    background:color-mix(in srgb,var(--dw-surface) 88%,transparent);
+    backdrop-filter:blur(22px) saturate(135%); box-shadow:0 6px 24px #102c211a,0 1px 4px #102c2110;
+  }
+  .app-shell .bottom-nav button { position:relative; display:flex; flex:1 1 0; flex-direction:column; align-items:center; justify-content:center; min-width:0; height:100%; gap:3px; padding:0; font:600 11px var(--dw-font); color:var(--dw-text-muted); background:none; border:none; border-radius:999px; }
+  .app-shell .bottom-nav button.active { color:var(--dw-nav-active-text); }
+  .app-shell .bottom-nav .dock-icon {
+    position:relative; display:grid; place-items:center; flex:none;
+    width:38px; height:38px; border-radius:50%; pointer-events:none;
+  }
+  .app-shell .bottom-nav button.active .dock-icon { background:var(--dw-nav-active-bg); }
+  .app-shell .bottom-nav button::before,.app-shell .bottom-nav button::after { content:none; }
+  .app-shell .bottom-nav .dock-icon b {
+    position:absolute; top:-3px; right:-5px; display:grid; place-items:center;
+    min-width:16px; height:16px; padding:0 4px; border-radius:999px;
+    background:var(--dw-primary); color:var(--dw-on-primary);
+    font-size:10px; font-weight:750; line-height:1; font-variant-numeric:tabular-nums;
+    box-shadow:0 0 0 2px var(--dw-surface);
+  }
+  .app-shell .main-view { padding:16px 24px 28px; }
+  html { scroll-padding-bottom:110px; }
+}
+@media (min-width:768px) and (max-width:959px) {
+  .app-shell .main-view { padding-inline:16px; }
+  .app-shell .df-layout,.app-shell .planner-layout { grid-template-columns:minmax(0,1fr); }
+  .app-shell .planner-right { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+.velocity { width:100%; color:var(--dw-primary); max-height:210px; }
+.focus-balance {
+  display:grid;
+  grid-template-columns:minmax(0,42fr) minmax(0,58fr);
+  grid-template-rows:minmax(0,1fr);
+  align-items:center;
+  gap:clamp(10px,2vw,28px);
+}
+.focus-days {
+  margin:0;
+  padding:0;
+  max-height:100%;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.focus-days li {
+  display:grid;
+  grid-template-columns:9px 1fr auto;
+  align-items:center;
+  gap:8px;
+  padding:10px 4px;
+}
+.focus-days li + li, .focus-summary { border-top:1px solid var(--dw-border); }
+.focus-days li span { width:9px; height:9px; border-radius:50%; }
+.focus-summary {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.2fr;
+  text-align:center;
+  color:var(--dw-text-muted);
+  font-size:12px;
+  padding-block:12px;
+}
+.focus-summary > div { padding-inline:4px; }
+.focus-summary > div + div { border-left:1px solid var(--dw-border); }
+.focus-summary strong {
+  display:block;
+  font-size:clamp(17px,1.5vw,22px);
+  color:var(--dw-text);
+  font-variant-numeric:tabular-nums;
+}
+@media (max-width:480px) {
+  .focus-days { font-size:12px; }
+  .focus-days li { gap:4px; padding-inline:0; }
+}
+.rhythm-label { display:flex; justify-content:space-between; font-size:12px; margin-top:16px; }
+.rhythm { display:grid; grid-template-columns:repeat(14,minmax(0,1fr)); gap:4px; margin:8px 0 18px; }
+.rhythm span { height:26px; border-radius:6px; }
+.rhythm span:last-child,.rhythm-week span:last-child b { outline:1px dashed var(--dw-warning); outline-offset:1px; }
+.dw-insights .di-habit.rhythm-row { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(220px,35%); gap:12px; align-items:center; overflow-wrap:anywhere; }
+.rhythm-row .habit-gauge { width:48px; font-size:11px; }
+.rhythm-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; font-size:12px; }
+.rhythm-week b { display:grid; place-items:center; margin:4px auto; width:min(24px,90%); aspect-ratio:1; border-radius:7px; background:var(--dw-surface-soft); }
+.rhythm-week b[data-done=true], .focus-switch button[aria-pressed=true] { background:var(--dw-primary); color:var(--dw-on-primary); }
+.app-shell .di-metrics { gap:1px; border:1px solid var(--dw-border); background:var(--dw-border); border-radius:20px; overflow:hidden; }
+.app-shell .di-metrics .di-card { background:var(--dw-surface); border:none; border-radius:0; box-shadow:none; }
+@media (max-width:767px), (max-width:932px) and (max-height:500px) {
+  .app-shell .app-right .main-view { padding:12px 16px 20px; }
+  .app-shell .topbar .route-title,.app-shell .topbar .refresh-button,.app-shell .topbar-add span,
+  .app-shell .bottom-nav button:is([data-page=vault],[data-page=insights]) { display:none; }
+  .app-shell .bottom-nav { bottom:calc(12px + env(safe-area-inset-bottom)); width:min(358px,calc(100% - 32px)); }
+  .app-shell .topbar .topbar-add { min-height:36px; padding:6px 12px; font-size:13px; }
+  .app-shell .topbar .find-button { display:grid; place-items:center; width:36px; min-width:0; height:36px; padding:0; border-radius:50%; }
+  .app-shell .topbar .find-button :is(span,kbd) { display:none; }
+  .app-shell .main-view h1,.app-shell .main-view .planner-page .page-title-row h1 {
+    position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal;
+    font:700 28px/1.2 var(--dw-font); letter-spacing:-.5px;
+  }
+  .app-shell .main-view h2 { font-size:18px; }
+  .app-shell .main-view :is(.dh-header,.df-header,.di-header,.ds-header,.dw-vault__intro,.task-overview) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+  .app-shell .main-view .planner-page .page-title-row:has(h1) { height:auto; margin-bottom:12px; }
+  .day-tools { display:grid; grid-template-columns:repeat(3,1fr); background:var(--dw-surface); border:1px solid var(--dw-border); border-radius:16px; padding:8px 0; }
+  .day-tools button { background:none; border:0; color:var(--dw-primary); display:grid; justify-items:center; gap:5px; padding:6px; font:600 12px var(--dw-font); }
+  .day-tools button + button { border-left:1px solid var(--dw-border); }
+  .app-shell .tasks-page .task-controls.task-controls-phone { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:0; background:none; border:0; box-shadow:none; }
+  .app-shell .tasks-page .task-controls-phone .toolbar-search { grid-area:1/1; max-width:none; min-width:0; }
+  .app-shell .tasks-page .task-controls-phone .task-filter-toggle { grid-area:1/2; }
+  .app-shell .tasks-page .task-controls-phone .task-views { grid-area:2/1/3/-1; }
+  .app-shell .tasks-page :is(.task-views,.task-collections) { display:flex; flex-wrap:nowrap; width:100%; min-width:0; overflow-x:auto; gap:4px; padding:4px; scroll-padding-inline:4px; }
+  .app-shell .tasks-page :is(.task-views,.task-collections) button { flex:none; font-size:12px; padding-inline:10px; white-space:nowrap; min-height:36px; }
+  .app-shell .task-table-row .task-name-button small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--dw-text-muted); margin-top:4px; }
+  .app-shell .dw-habits .dh-grid { grid-template-columns:1fr; gap:0; border:1px solid var(--dw-border); border-radius:20px; background:var(--dw-surface); }
+  .app-shell .dh-grid .dh-card { background:none; border-radius:0; border:0; min-width:0; }
+  .app-shell .dh-grid .dh-card + .dh-card { border-top:1px solid var(--dw-divider); }
+  .app-shell .dh-week { gap:2px; }
+  .app-shell .dh-day .dh-date { width:min(28px,100%); }
+  .app-shell .dw-vault .dw-vault__workspace { display:block; height:auto; }
+  .app-shell .dw-vault .dw-vault__listpane { display:flex; height:auto; border-right:0; }
+  .app-shell .dw-vault .dw-vault__listitems { display:flex; gap:8px; padding:8px; max-height:none; overflow-x:auto; scroll-snap-type:x proximity; }
+  .app-shell .dw-vault .dw-vault__noteitem { flex:0 0 66%; border:1px solid var(--dw-border); border-radius:12px; scroll-snap-align:start; }
+  .app-shell .dw-vault .dw-vault__privacy { display:none; }
+  .app-shell .dw-vault .dw-vault__editorpane { display:flex; min-height:360px; flex-direction:column; }
+  .app-shell .dw-vault .dw-vault__back { display:none; }
+  .focus-switch { display:flex; background:var(--dw-surface-sunken); padding:4px; border-radius:999px; margin-bottom:14px; }
+  .focus-switch button,.focus-last { flex:1; padding:10px; border:0; border-radius:999px; font-weight:600; }
+  .focus-switch button[aria-pressed=false] { background:transparent; color:var(--dw-text); }
+  .focus-last { display:block; width:100%; margin-top:12px; background:var(--dw-surface-soft); color:var(--dw-text-muted); }
+  .app-shell .df-layout { grid-template-columns:minmax(0,1fr); }
+  .df-layout[data-history=true] .df-timer-card,.df-layout[data-history=false] > section:last-child { display:none; }
+  .app-shell .df-actions .df-primary { width:100%; }
+  .dw-insights .di-habit.rhythm-row { grid-template-columns:auto minmax(0,1fr); }
+  .rhythm-week { grid-column:1/-1; }
+  .app-shell .dw-settings .ds-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+}
+@media (max-width:360px) {
+  .app-shell .app-right .main-view,.app-shell .topbar { padding-inline:12px; }
+  .app-shell .topbar-right { gap:4px; }
+  .app-shell .bottom-nav { width:calc(100% - 24px); bottom:calc(10px + env(safe-area-inset-bottom)); }
+  .app-shell .bottom-nav button { font-size:10px; }
+  .app-shell .dh-day .dh-date { width:24px; }
+  .rhythm-row .habit-gauge { width:40px; font-size:10px; }
+}
+
+/* A collapsed forecast shares the artwork row. Details have their own space. */
+@media (max-width:699px), (min-width:700px) and (max-width:767px) and (min-height:501px) {
+  .app-shell .main-view .day-page .day-hero.daily-banner .daily-forecast.wx-glass:has(.phone-weather[aria-expanded=false]) {
+    grid-area:3/1; justify-self:end; align-self:end; justify-items:end; text-align:right;
+    width:fit-content; max-width:100%; margin-bottom:2px; z-index:2;
+    color:#fff; text-shadow:0 1px 3px #001e18,0 0 6px #001e18;
+  }
+
+  .app-shell .main-view .day-page .daily-banner .wx-glass:has(.phone-weather[aria-expanded=false]) :is(.weather-now,.weather-now strong,.weather-actions,.weather-actions a,.phone-weather) {
+    color:inherit; text-shadow:inherit;
+  }
+  .app-shell .daily-banner .wx-glass:has(.phone-weather[aria-expanded=false]) .weather-actions { justify-content:flex-end; }
+}
+@media (max-width:767px) {
+  .app-shell .main-view :is(.dw-focus,.dw-insights,.dw-settings,.dw-habits) { padding:0; }
+  .app-shell .main-view .di-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; }
+  .app-shell .main-view .di-card.di-metric { padding:12px; }
+  .app-shell .topbar .mobile-menu-button { min-width:max-content; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .habit-gauge circle + circle { transition:none; }
+}
+
+@media (max-width:699px), (min-width:700px) and (max-width:767px) and (min-height:501px) {
+  .app-shell .main-view .day-page .daily-banner .dw-living-landscape,
+  .app-shell .main-view .day-page .day-hero.daily-banner .daily-forecast.wx-glass:has(.phone-weather[aria-expanded=false]) { grid-area:1/1; }
+  .app-shell .main-view .day-page .daily-banner .daily-banner-top { grid-area:2/1; }
+  .app-shell .main-view .day-page .daily-banner h1 { grid-area:3/1; }
+  .app-shell .day-page .dashboard-grid { display:flex; flex-direction:column; }
+  .app-shell .day-page .dashboard-aside { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; order:-1; width:100%; }
+  .app-shell .day-page .dashboard-aside .md-focus-card:has(.focus-clock) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:16px; text-align:left;
+  }
+  .app-shell .md-focus-card:has(.focus-clock) > :where(:not(.focus-clock)) { grid-column:1/-1; margin:0; }
+  .app-shell .md-focus-card:has(.focus-clock) > h3 { grid-area:2/1; }
+  .app-shell .md-focus-card:has(.focus-clock) > p:not([role]) { grid-area:3/1; }
+}
+@container daily (864px <= width < 1130px) {
+  .app-shell .main-view .day-page .dashboard-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:16px; }
+  .app-shell .main-view .day-page .dashboard-aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch; }
+  .app-shell .day-page .dashboard-aside > section { padding:14px; min-width:0; }
+  .app-shell .day-page .md-refresh { grid-column:1/-1; }
+  .app-shell .day-page .md-week-summary { flex-wrap:wrap; }
+}
+
+/* Stitch screen proportions. Keep the live view flexible with real accounts. */
+#workspace-main :is(h1,h2,h3),.app-shell .sidebar-brand strong { font-family:var(--dw-font); letter-spacing:-.035em; }
+#workspace-main h1 { font-size:clamp(28px,3vw,36px); line-height:1.15; font-weight:700; margin-block:0; }
+#workspace-main :is(.dw-focus,.dw-insights,.dw-habits,.dw-settings,.dw-vault) { padding:0; max-width:none; }
+#workspace-main :is(.ds-header,.di-header,.dh-header,.df-header,.dw-vault__intro,.page-title-row) { margin-bottom:14px; }
+.app-shell .topbar { min-height:60px; height:60px; border-bottom:1px solid var(--dw-divider); }
+.app-shell .sidebar { padding:16px; }
+.app-shell .sidebar-brand { padding:0 4px; margin:0 0 18px; }
+.app-shell .sidebar-nav button,.app-shell .sidebar-list-nav button { min-height:36px; height:auto; padding-block:7px; font-size:14px; }
+.app-shell .sidebar-nav { gap:2px; }
+.app-shell .sidebar .nav-group-label { margin-top:4px; }
+.app-shell .topbar-right .topbar-add { gap:4px; }
+.app-shell .topbar .add-word { display:inline; }
+#workspace-main .day-page { gap:16px; }
+#workspace-main .day-page .daily-banner { background-color:var(--dw-surface); border-color:var(--dw-border); padding:20px 24px; gap:12px; min-height:0; }
+#workspace-main .daily-banner .daily-plan { background:transparent; gap:4px; }
+#workspace-main .daily-plan .task-card,#workspace-main .agenda .task-card {
+  border:0; border-radius:0; box-shadow:none; background:transparent; padding:8px 0; min-height:56px;
+}
+#workspace-main .agenda .task-card + .task-card,#workspace-main .daily-plan .task-card { border-top:1px solid var(--dw-divider); }
+#workspace-main .daily-plan .catch-up { background:none; border-top:1px solid var(--dw-divider); border-radius:0; color:var(--dw-text); padding:4px 0; min-height:38px; }
+#workspace-main .agenda { padding:16px; }
+#workspace-main .agenda .task-card { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; }
+#workspace-main .agenda .task-card-actions { grid-area:1/3; margin:0; }
+#workspace-main .agenda .task-card-actions .icon-button { display:none; }
+#workspace-main .agenda .task-card-actions .btn,.quick-plan { border:0; background:var(--dw-surface-soft); color:var(--dw-text); border-radius:99px; font-size:12px; min-height:32px; padding:6px 10px; }
+#workspace-main .day-page .task-card-name { font-size:14px; line-height:1.32; }
+#workspace-main .day-page .task-card-meta { font-size:12px; gap:4px 8px; }
+#workspace-main .day-page .task-card-meta > * { font-size:inherit; }
+#workspace-main .day-page .dashboard-aside > section { padding:16px; }
+#workspace-main .md-focus-card .md-presets { flex-wrap:wrap; gap:4px; margin:4px 0; }
+#workspace-main .md-focus-card .md-presets span { font-size:11px; }
+#workspace-main .day-page .md-focus-button { border-radius:999px; min-height:38px; }
+#workspace-main .day-page .wx-strip { padding:12px 0; }
+#workspace-main .dw-living-landscape[data-still]::before { content:""; position:absolute; inset:0; z-index:5; background:center/cover url('/landscape/theme-light.png'); }
+#workspace-main .dw-living-landscape[data-still=night]::before { background-image:url('/landscape/theme-dark.png'); }
+#workspace-main .df-card:has(.df-history-item) { max-height:560px; overflow-y:auto; }
+#workspace-main .df-history-item { padding-block:10px; }
+#workspace-main .df-layout { align-items:stretch; }
+#workspace-main .df-card { padding:18px; }
+#workspace-main .df-presets { max-width:292px; }
+#workspace-main .df-presets button { min-height:34px; }
+#workspace-main .dh-header { margin-bottom:4px; }
+#workspace-main .dh-summary { margin-bottom:12px; }
+#workspace-main .dh-grid .dh-card { padding:14px; }
+#workspace-main .dh-week { margin:10px 0; }
+#workspace-main .dh-card h2 { font-size:16px; }
+#workspace-main .dh-check { min-height:36px; border-radius:999px; font-size:13px; }
+#workspace-main .rhythm span { height:16px; border-radius:4px; }
+#workspace-main .di-card { padding:16px; }
+#workspace-main .di-card h2 { font-size:18px; }
+#workspace-main .di-card .di-value { font:700 32px/1.2 var(--dw-font); }
+#workspace-main .focus-balance svg { max-height:100%; }
+.insight-summary { border-left:4px solid var(--dw-primary); padding:6px 12px; font-size:14px; margin:10px 0 14px; }
+#workspace-main .ds-card { padding:18px; }
+#workspace-main .ds-card h2 { font-size:20px; }
+#workspace-main .ds-card .ds-muted { font-size:12px; line-height:1.35; }
+#workspace-main .ds-option { grid-template-columns:minmax(0,1fr); padding:6px 0; gap:0; }
+#workspace-main .ds-option > :is(img,.ds-sample) { display:none; }
+#workspace-main .ds-option .ds-muted { grid-column:1; }
+#workspace-main .ds-window { aspect-ratio:2.1; height:auto; }
+#workspace-main .ds-personal h3 { margin:14px 0 6px; }
+#workspace-main .ds-card .dw-landscape-toggle { min-height:36px; }
+#workspace-main .ds-columns { gap:16px; }
+#workspace-main .ds-secondary { gap:16px; }
+@media(min-width:960px) {
+  #workspace-main .dw-settings .ds-columns { grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr); }
+}
+@media(min-width:768px) {
+  #workspace-main .day-page .daily-banner { grid-template-columns:minmax(0,55%) 1fr; grid-template-rows:auto auto auto; align-content:center; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { position:absolute; inset:0 0 0 auto; height:100%; width:47%; margin:0; --scene-frame:desktop; mask-image:linear-gradient(90deg,transparent,#000 42%); }
+  #workspace-main .daily-banner :is(.daily-banner-top,h1,.daily-plan) { grid-column:1; width:100%; max-width:none; }
+  #workspace-main .daily-banner .daily-forecast.wx-glass { grid-area:1/2/4/3; position:relative; inset:auto; align-self:end; justify-self:end; min-width:0; max-width:100%; gap:2px; padding:4px; font-size:12px; text-align:right; justify-items:end; }
+  #workspace-main .daily-banner .wx-glass[data-glass=false] { background:transparent; border:none; box-shadow:none; backdrop-filter:none; }
+  #workspace-main .daily-banner .weather-actions { padding-top:3px; }
+  #workspace-main .dw-vault .dw-vault__workspace { display:grid; grid-template-columns:minmax(220px,32%) minmax(0,1fr); }
+  #workspace-main .dw-vault :is(.dw-vault__listpane,.dw-vault__editorpane) { display:flex; flex-direction:column; min-height:540px; }
+  #workspace-main .dw-vault .dw-vault__back { display:none; }
+  #workspace-main .di-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #workspace-main .task-controls:has(.task-views) { grid-template-columns:minmax(0,1fr) minmax(135px,24%) auto; gap:8px; }
+  #workspace-main .tasks-page .task-controls .task-views { display:flex; grid-column:1; overflow-x:auto; }
+  #workspace-main .tasks-page .task-views button { font-size:12px; min-height:34px; padding:5px 8px; white-space:nowrap; }
+}
+@media(min-width:768px) and (max-width:959px) {
+  #workspace-main .daily-banner h1 { font-size:26px; }
+  #workspace-main .day-page .dashboard-grid { grid-template-columns:minmax(0,1fr); }
+  #workspace-main .day-page .dashboard-aside { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #workspace-main .day-page .wx-strip { display:grid; grid-template-columns:1fr 1.3fr 1fr; }
+  #workspace-main .day-page .wx-strip > section { min-width:0; padding:8px; }
+  #workspace-main .dh-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media(max-width:1199px) {
+  .app-shell .bottom-nav { height:62px; }
+}
+@media(max-width:767px) {
+  .app-shell .topbar { padding-inline:14px; height:58px; min-height:58px; }
+  .app-shell .topbar-right { gap:6px; }
+  .app-shell .app-right .topbar .mobile-menu-button { display:flex; width:auto; }
+  #workspace-main .day-page .daily-banner { padding:14px; gap:6px; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { margin-inline:-14px; }
+  #workspace-main .daily-banner .day-date { font-size:12px; }
+  #workspace-main .daily-banner h1 { font-size:clamp(23px,6.8vw,28px); }
+  #workspace-main .daily-plan-heading h2 { font-size:16px; }
+  #workspace-main .day-page .daily-plan .task-card { padding:4px 0; min-height:54px; }
+  #workspace-main .daily-banner .daily-plan .task-card-meta { gap:3px 6px; }
+  #workspace-main .daily-plan .day-progress { font-size:12px; background:none; padding:0; }
+  #workspace-main .day-tools { background:none; padding:0; border:0; gap:8px; }
+  #workspace-main .day-tools button { display:grid; gap:4px; padding:10px; justify-items:start; text-align:left; border-radius:16px; border:1px solid var(--dw-border); background:var(--dw-surface); color:var(--dw-text); }
+  .day-tools button svg { background:var(--dw-primary-soft); padding:6px; width:30px; height:30px; border-radius:10px; color:var(--dw-primary); }
+  .day-tools small { font-size:11px; font-weight:400; color:var(--dw-text-muted); }
+  #workspace-main .day-page .dashboard-grid { gap:14px; }
+  #workspace-main .day-page .dashboard-aside { order:-2; }
+  #workspace-main .dashboard-grid .wx-strip { order:-1; display:grid; grid-template-columns:1fr; min-width:0; width:100%; padding:12px; }
+  #workspace-main .dashboard-grid .wx-strip > section { padding:8px 0; min-width:0; }
+  #workspace-main .md-focus-card:has(.focus-clock) { grid-template-columns:minmax(0,1fr) min(36%, 160px); gap:5px; }
+  #workspace-main .md-focus-card:has(.focus-clock) h3 { grid-area:2/1; margin:0; text-align:left; }
+  #workspace-main .md-focus-card:has(.focus-clock) p:not([role]) { grid-area:3/1; font-size:12px; margin:0; }
+  #workspace-main .md-focus-card .md-presets { grid-area:4/1; justify-content:start; }
+  #workspace-main .md-focus-card .md-presets span,#workspace-main .md-focus-card .md-totals { display:none; }
+  #workspace-main .md-focus-card .focus-clock { grid-area:2/2/5/3; }
+  #workspace-main .md-habits-card .md-week-summary { margin-block:6px; }
+  #workspace-main .agenda .task-card { grid-template-columns:minmax(0,1fr) auto; padding:10px 0; }
+  #workspace-main .agenda .task-checkbox { grid-column:1; grid-row:1; align-self:start; margin-top:4px; }
+  #workspace-main .agenda .task-card-main { grid-area:1/1; margin-left:31px; width:auto; }
+  #workspace-main .agenda .task-card-actions { grid-area:1/2; }
+  #workspace-main .agenda .task-card-actions button { font-size:11px; padding-inline:7px; }
+  #workspace-main .agenda .task-card-meta > :first-child { display:none; }
+  #workspace-main .tasks-page .task-controls-phone .task-views button { display:flex; align-items:center; gap:4px; flex:none; font-size:12px; white-space:nowrap; padding:5px 8px; }
+  #workspace-main .task-table { border:none; background:none; display:grid; gap:10px; }
+  #workspace-main .task-table .task-table-row { background:var(--dw-surface); border:1px solid var(--dw-border); border-inline-start-width:3px; border-radius:16px; gap:6px; padding-block:12px; }
+  #workspace-main .task-table .task-table-row .row-summary { font-size:11px; gap:4px 7px; border-top:1px solid var(--dw-divider); padding:6px 0 0; }
+  .quick-plan { order:2; margin-left:auto; font-size:11px; }
+  #workspace-main .planner-page .page-subtitle { display:block; font-size:13px; }
+  #workspace-main .planner-section-head { flex-direction:row; align-items:center; gap:6px; }
+  #workspace-main .planner-section-head h2 { font-size:16px; }
+  #workspace-main .planner-section-head button { width:auto; font-size:12px; padding:6px 10px; }
+  #workspace-main .dw-vault .dw-vault__listpane { min-height:0; height:auto; padding:0; }
+  #workspace-main .dw-vault .dw-vault__listitems { flex:none; min-height:0; max-height:148px; }
+  #workspace-main .dw-vault .dw-vault__noteitem { flex-basis:57%; padding:10px; }
+  #workspace-main .dw-vault .dw-vault__contentinput { min-height:260px; line-height:1.5; }
+  #workspace-main .dw-vault .dw-vault__editorpane { min-height:0; }
+  #workspace-main .dw-vault .dw-vault__workspace { min-height:0; }
+  #workspace-main .dh-card { position:relative; }
+  #workspace-main .dh-grid .dh-card { padding:14px; }
+  #workspace-main .dh-card .dh-row:first-child { padding-right:36px; }
+  #workspace-main .dh-card .dh-row:last-child { display:contents; }
+  #workspace-main .dh-card .dh-row:last-child > div { display:none; }
+  #workspace-main .dh-card .dh-check { position:absolute; top:12px; right:8px; border-radius:50%; width:36px; height:36px; padding:0; font-size:0; }
+  #workspace-main .dh-card .dh-check:not(.checked)::before { content:'✓'; font-size:16px; }
+  #workspace-main .dh-card .dh-check.checked { color:var(--dw-on-primary); background:var(--dw-primary); }
+  #workspace-main .dh-grid .dh-week { margin:8px 0 0; }
+  #workspace-main .dh-card .dh-description { margin:2px 0; }
+  #workspace-main .df-timer-card > h2 { display:none; }
+  #workspace-main .df-card { padding:12px; }
+  #workspace-main .df-timer-card .df-actions { width:100%; }
+  #workspace-main .df-timer-card .df-presets { width:100%; margin:4px auto; }
+  #workspace-main .di-card { padding:14px; }
+  #workspace-main .di-metrics .di-value { font-size:26px; }
+  #workspace-main .ds-columns { display:flex; flex-direction:column; align-items:stretch; }
+  #workspace-main .ds-secondary { display:contents; }
+  #workspace-main .ds-secondary > .ds-card:first-child { order:-1; }
+  #workspace-main .ds-card { padding:14px; }
+}
+@media(max-width:360px) {
+  .app-shell .topbar .topbar-add .add-word { display:none; }
+  .app-shell .topbar .topbar-add { padding:6px; width:36px; height:36px; }
+  #workspace-main .day-page .dashboard-aside .md-focus-card:has(.focus-clock) { gap:4px; }
+  #workspace-main .md-focus-card:has(.focus-clock) p:not([role]),#workspace-main .md-focus-card .md-presets { display:none; }
+  #workspace-main .md-focus-card .focus-clock { grid-area:2/2/4/3; }
+  #workspace-main .md-focus-card .md-focus-button { grid-area:3/1; }
+}
+
+/* The image must span the whole banner rather than an implicit calendar row. */
+@media(min-width:768px) {
+  #workspace-main .day-page .day-hero.daily-banner .dw-living-landscape {
+    grid-area:auto; top:0; bottom:0; right:0; left:auto; transform:none; translate:none;
+    margin:0; aspect-ratio:auto; height:100%; width:50%; max-height:none;
+  }
+  #workspace-main .daily-banner .daily-forecast.wx-glass[data-glass=false] { align-content:end; }
+  #workspace-main .task-views button { display:inline-flex; flex-direction:row; gap:5px; }
+  #workspace-main .task-deck .task-entry .task-card { min-height:0; padding-block:10px; }
+  #workspace-main .task-card-desc { line-height:1.3; font-size:13px; }
+  #workspace-main .di-toolbar { margin:0 0 8px; }
+  #workspace-main .di-metric-icon { display:none; }
+  #workspace-main .di-charts { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
+}
+@media(min-width:768px) and (max-width:959px) {
+  #workspace-main .daily-banner .daily-forecast.wx-glass { font-size:11px; gap:1px; }
+  #workspace-main .daily-banner .daily-forecast.wx-glass .weather-now { flex-wrap:wrap; }
+  #workspace-main .dashboard-aside .md-focus-card { display:grid; grid-template-columns:minmax(0,1fr) min(36%, 160px); gap:5px; }
+  #workspace-main .md-focus-card > * { grid-column:1/-1; }
+  #workspace-main .md-focus-card > :is(h3,p,.md-presets) { grid-column:1; margin:0; text-align:left; }
+  #workspace-main .md-focus-card .focus-clock { grid-area:2/2/5/3; }
+  #workspace-main .dashboard-aside .md-habit-list { max-height:110px; overflow:auto; }
+  #workspace-main .tasks-page .task-controls:has(.task-views) { display:flex; flex-wrap:wrap; }
+  #workspace-main .tasks-page .task-views { max-width:100%; }
+  #workspace-main .tasks-page .toolbar-search { flex:1; }
+}
+@media(max-width:767px) {
+  #workspace-main .daily-banner .dw-living-landscape { --scene-edges:linear-gradient(transparent 24%,black 30%,black 48%,transparent 62%); }
+  #workspace-main .daily-banner .daily-banner-top { z-index:2; }
+  #workspace-main .day-page .daily-banner h1 { line-height:1.1; }
+  #workspace-main .dashboard-aside .md-week-summary { display:flex; align-items:center; gap:14px; padding:4px 0; }
+  #workspace-main .md-habits-card .md-week-summary > div { flex:1; min-width:0; }
+  #workspace-main .md-habits-card .md-habit-list { padding-block:4px; gap:0; }
+  #workspace-main .md-habits-card .md-habit-row { min-height:38px; padding-block:5px; }
+  #workspace-main .md-habits-card .md-week-summary .md-summary-caption { display:inline; }
+  #workspace-main .agenda .task-card-meta { flex-wrap:wrap; gap:3px; }
+  #workspace-main .agenda .task-card-meta svg { display:none; }
+  #workspace-main .agenda .task-card-meta span { font-size:11px; }
+  #workspace-main .task-controls-phone .task-views button { flex-direction:row; }
+  #workspace-main .task-controls-phone .task-views { border-radius:0; }
+  #workspace-main .tasks-page .task-controls-phone .task-views button { min-height:34px; flex-direction:row; }
+  #workspace-main .task-controls-phone .task-views button span { display:inline; }
+  #workspace-main .dw-vault .dw-vault__listpane .dw-vault__listitems { min-height:0; padding-block:6px; }
+  #workspace-main .dw-vault .dw-vault__editorbody { padding:14px; min-height:0; }
+  #workspace-main .dw-vault .dw-vault__editorbody .dw-vault__contentinput { min-height:220px; }
+  #workspace-main .dw-vault .dw-vault__editorhead { padding:8px 12px; min-height:54px; }
+  #workspace-main .di-card .di-metric-icon { display:none; }
+  #workspace-main .di-card .di-value { font-size:26px; }
+  #workspace-main .di-metrics .di-metric { padding:10px; min-height:0; gap:4px; }
+  #workspace-main .di-muted { font-size:12px; line-height:1.35; }
+  #workspace-main .di-toolbar { margin-block:6px; flex-wrap:wrap; gap:6px; }
+  #workspace-main .dw-insights .di-habit.rhythm-row { padding:10px 0; margin:0; gap:6px; }
+  #workspace-main .ds-card .ds-account { margin:0; }
+  #workspace-main .ds-card .ds-week-preview { display:none; }
+  #workspace-main .ds-card .ds-option { padding:4px 0; }
+  #workspace-main .ds-card .ds-option .dw-landscape-toggle { min-height:32px; }
+  #workspace-main .ds-card .ds-option .motion-state { display:none; }
+}
+
+@media(min-width:768px) and (max-width:959px) {
+  #workspace-main .agenda .task-card { padding-block:5px; min-height:48px; }
+}
+@media(max-width:767px) {
+  #workspace-main .dashboard-grid .wx-strip { gap:4px; padding:8px 14px; }
+  #workspace-main .dashboard-grid .wx-strip section { padding:6px 0; border:0; }
+  #workspace-main .dashboard-grid .wx-strip section + section { border-top:1px solid var(--dw-divider); }
+  #workspace-main .dashboard-grid .wx-strip .wx-metrics { flex-wrap:wrap; }
+  #workspace-main .dashboard-grid .wx-strip p { margin:3px 0; font-size:13px; }
+  #workspace-main .daily-banner .daily-plan .daily-plan-heading { margin:0; }
+  #workspace-main .daily-banner .daily-plan .daily-plan-items:has(> .task-card:only-child) { height:auto; min-height:0; }
+  #workspace-main .agenda h3 { font-size:14px; margin-block:6px; }
+}
+#workspace-main .ds-secondary .ds-week-preview { display:none; }
+#workspace-main .ds-secondary .ds-week-buttons + p { margin:4px 0; }
+#workspace-main .ds-secondary .ds-signout-row { gap:10px; }
+#workspace-main .ds-card .wx-options { padding:6px 0; }
+#workspace-main .ds-card .wx-options label { min-height:34px; }
+
+/* Habits overview and seven-day history */
+.habit-overview { display:flex; align-items:center; gap:clamp(10px,1.4vw,22px); margin:0 0 20px; }
+.habit-overview .habit-gauge { width:clamp(70px,8.5vw,96px); text-align:center; }
+.habit-gauge small { display:block; font-size:12px; font-weight:500; }
+.habit-title { min-width:0; overflow-wrap:anywhere; }
+.habit-timezone::before { content:" · "; }
+.habit-title small { color:var(--dw-text-muted); text-transform:uppercase; font-weight:600; font-size:11px; letter-spacing:.05em; }
+#workspace-main .habit-title h1 { margin:4px 0; font-size:clamp(28px,3.5vw,40px); }
+.habit-title strong { color:var(--dw-primary); font-size:15px; }
+#workspace-main .habit-overview .dh-toolbar { margin:0 0 0 auto; flex:0 1 360px; min-width:0; }
+.habit-overview .dh-primary { flex:none; }
+#workspace-main .habit-overview .dh-input { border-radius:999px; background:var(--dw-surface); border-color:var(--dw-border); padding-inline:16px; }
+#workspace-main .dh-card .dh-week { margin-block:12px; gap:4px; }
+#workspace-main .dh-card .dh-day { font-size:12px; line-height:16px; }
+#workspace-main .dh-card .dh-day .dh-date {
+  display:grid; place-items:center; width:min(100%,clamp(26px,3.2vw,34px)); height:auto;
+  min-height:0; aspect-ratio:1; padding:0; margin:5px auto 0; border:0; border-radius:50%;
+  font-size:12px; font-weight:600; background:var(--dw-surface-soft); color:var(--dw-text);
+}
+#workspace-main .dh-card .dh-date.today { outline:2px solid var(--dw-primary); outline-offset:-2px; }
+#workspace-main .dh-card .dh-day:has(.today) { font-weight:700; color:var(--dw-primary); }
+#workspace-main .dh-card .dh-day .dh-date.checked { background:var(--dw-primary); color:var(--dw-on-primary); }
+#workspace-main .dh-card .dh-date.today.checked { outline-offset:2px; }
+@media(max-width:959px) {
+  .habit-overview { flex-wrap:wrap; gap:12px; }
+  #workspace-main .habit-overview .dh-toolbar { order:3; flex:1 0 100%; }
+  .habit-overview .dh-primary { margin-left:auto; }
+}
+@media(max-width:600px) {
+  .habit-overview { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; }
+  .habit-overview .habit-gauge { width:60px; font-size:14px; }
+  .habit-overview .habit-gauge small,.habit-title small { font-size:10px; }
+  .habit-title strong { font-size:13px; }
+  .habit-overview .dh-toolbar { grid-column:1/-1; width:100%; }
+  #workspace-main .habit-overview .dh-primary { padding-inline:10px; font-size:12px; }
+  #workspace-main .dh-grid .dh-card .dh-week { margin-bottom:0; }
+}
+/* Let the graph own the full plot width, keeping axes and markers in pixels. */
+#workspace-main .di-charts .di-card { min-width:0; }
+#workspace-main .di-charts :is(svg.velocity,.focus-balance) {
+  width:100%;
+  height:clamp(148px,14vw,200px);
+  max-height:none;
+  margin-block:14px;
+}
+#workspace-main .di-charts svg.velocity { display:block; }
+/* Share title, description, plot, summary and daily values rows when paired. */
+@supports (grid-template-rows:subgrid) {
+  @media (min-width:741px) {
+    #workspace-main .di-charts > .di-card {
+      display:grid;
+      grid-row:span 5;
+      grid-template-rows:subgrid;
+      row-gap:0;
+    }
+  }
+}
+#workspace-main .focus-balance svg { width:100%; height:100%; max-width:200px; justify-self:center; }
+#workspace-main .rhythm-week b { border-radius:8px; }
+@media(max-width:740px) { #workspace-main .di-charts { grid-template-columns:minmax(0,1fr); } }
+
+/* Focus scales against its card, independently of the history column. */
+#workspace-main .df-layout { align-items:start; }
+#workspace-main .df-card:has(.df-history-item) { max-height:clamp(420px,53vw,570px); }
+#workspace-main .df-history-item { padding-block:8px; }
+@media(min-width:960px) {
+  #workspace-main .df-layout { grid-template-columns:minmax(0,1.42fr) minmax(0,1fr); }
+}
+@media(max-width:767px) {
+  #workspace-main .df-card:has(.df-history-item) { max-height:none; }
+}
+
+/* My Day typography follows the actual banner region, excluding the sidebar. */
+#workspace-main .day-page .daily-banner h1 { font-size:clamp(28px,4cqi,36px); line-height:1.17; overflow-wrap:anywhere; }
+#workspace-main .daily-banner .day-date { font-size:clamp(12px,1.25cqi,15px); }
+#workspace-main .daily-banner .daily-plan h2 { font-size:clamp(17px,2cqi,24px); }
+#workspace-main .daily-banner .daily-plan :is(.day-progress b,.plan-finished-details p,.task-card-meta,.catch-up,.catch-up span,.notice-banner,.today-scroll,.daily-plan-empty) { font-size:clamp(12px,1.2cqi,14px); }
+#workspace-main .daily-banner .daily-plan .task-card-name { font-size:clamp(14px,1.5cqi,17px); }
+#workspace-main .daily-banner .daily-plan .task-card-meta > * { font-size:inherit; }
+#workspace-main .daily-banner .daily-plan-heading { flex-wrap:wrap; gap:6px; }
+@container daily (max-width:500px) {
+  #workspace-main .daily-banner .daily-plan .task-card-meta { font-size:12px; }
+  #workspace-main .daily-banner .daily-plan .day-progress b { font-size:12px; }
+}
+
+/* Fade the artwork to a soft shadow behind the transparent forecast. */
+@media (min-width:768px) and (min-height:501px), (min-width:933px) {
+  #workspace-main .daily-banner .wx-glass[data-glass=false] {
+    isolation:isolate;
+    background:transparent;
+    color:white;
+    text-shadow:0 1px 2px #001714, 0 0 4px #001714cc;
+  }
+  #workspace-main .daily-banner .wx-glass[data-glass=false]::before {
+    content:""; position:absolute; inset:-36px -72px;
+    z-index:-1; pointer-events:none;
+    background:radial-gradient(ellipse closest-side,rgb(3 26 23 / 45%) 24%,rgb(3 26 23 / 30%) 62%,transparent);
+  }
+
+  #workspace-main .daily-banner .wx-glass[data-glass=false] :is(.weather-now,strong,small,.weather-actions,.weather-actions a,.weather-actions button,.weather-now button) {
+    color:white;
+    text-shadow:inherit;
+    border-color:#ffffff52;
+  }
+  #workspace-main .daily-banner .wx-glass[data-glass=false] :is(small,.weather-actions) {
+    font-size:clamp(12px,1.15cqi,14px);
+    font-weight:550;
+    line-height:1.45;
+  }
+  #workspace-main .daily-banner .wx-glass[data-glass=false] .weather-now button { background:transparent; }
+  #workspace-main .daily-banner .wx-glass[data-glass=false] :is(button,a):focus-visible { outline:2px solid white; outline-offset:2px; }
+}
+
+/* Match the Tasks controls and sliding selection to the list pills. */
+#workspace-main .tasks-page .task-layout,
+#workspace-main .tasks-page .task-layout::before,
+#workspace-main .tasks-page .task-layout button,
+#workspace-main .tasks-page .task-views,
+#workspace-main .tasks-page .task-views button,
+#workspace-main .tasks-page .task-collections button { border-radius:999px; }
+#workspace-main .tasks-page .task-collections i { border-radius:50%; }
+
+#workspace-main :is(.tasks-page,.dw-insights) {
+  --pill-inset:clamp(14px,1.25vw,18px);
+}
+#workspace-main .tasks-page .task-layout { padding:4px; }
+#workspace-main .tasks-page .task-controls:has(.task-views) {
+  align-items:center;
+  gap:12px;
+  padding:10px;
+  border-radius:30px;
+}
+#workspace-main .tasks-page .task-controls .task-views {
+  gap:4px;
+  padding:0;
+  align-items:center;
+  min-width:0;
+}
+#workspace-main .tasks-page .task-collections { gap:8px; }
+#workspace-main .tasks-page .task-controls .task-views button,
+#workspace-main .tasks-page .task-collections button,
+#workspace-main .tasks-page .task-layout button,
+#workspace-main .tasks-page .task-overdue,
+#workspace-main .tasks-page .task-filter-toggle,
+#workspace-main .dw-insights .di-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:40px;
+  padding:9px var(--pill-inset);
+  line-height:1.3;
+  box-sizing:border-box;
+  flex-shrink:0;
+}
+#workspace-main .tasks-page .task-controls :is(.toolbar-search,.task-filter-toggle) {
+  min-height:44px;
+  padding-inline:var(--pill-inset);
+  gap:10px;
+  border-radius:999px;
+}
+#workspace-main .tasks-page .toolbar-search input { min-width:0; padding-inline:0; }
+@container tasks (width > 930px) {
+  #workspace-main .tasks-page .task-controls:has(.task-views) { border-radius:999px; }
+}
+@container tasks (max-width:930px) {
+  #workspace-main .tasks-page .task-controls:not(.task-controls-phone):has(.task-views) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    padding:12px;
+  }
+  #workspace-main .tasks-page .task-controls:not(.task-controls-phone) .task-views {
+    grid-area:1/1/2/-1;
+    flex-wrap:wrap;
+  }
+  #workspace-main .tasks-page .task-controls:not(.task-controls-phone) .toolbar-search { grid-area:2/1; }
+  #workspace-main .tasks-page .task-controls:not(.task-controls-phone) .task-filter-toggle { grid-area:2/2; }
+  #workspace-main .tasks-page .task-controls-phone:has(.task-views) { padding:0; gap:10px; }
+  #workspace-main .tasks-page .task-controls-phone .task-views { flex-wrap:nowrap; overflow-x:auto; }
+  #workspace-main .tasks-page .task-controls .task-views button,
+  #workspace-main .tasks-page .task-collections button { min-height:44px; }
+}
+
+#workspace-main .dw-insights .di-periods { padding:4px; max-width:100%; }
+#workspace-main .dw-insights .di-periods,
+#workspace-main .dw-insights .di-periods::before,
+#workspace-main .dw-insights .di-button { border-radius:999px; }
+#workspace-main .dw-insights .di-button { min-height:44px; }
+#workspace-main .dw-insights .di-periods .di-button { flex:1 1 auto; min-width:0; }
+#workspace-main .dw-insights :is(.di-toolbar,.di-header) { flex-wrap:wrap; gap:12px; }
+
+
+/* Stitch V2 — daily totals remain in the document flow for both ranges. */
+.di-days {
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  align-self:start;
+  padding:12px 0 0;
+  margin:12px 0 0;
+  border-top:1px solid var(--dw-border);
+  text-align:center;
+  row-gap:12px;
+  font:500 12px/16px "SFMono-Regular","JetBrains Mono Variable",monospace;
+}
+.di-days time { color:var(--dw-text-muted); }
+.di-days strong { display:block; margin-top:4px; overflow-wrap:anywhere; }
+.di-days li { min-width:0; }
+.di-all-time { white-space:nowrap; }
+.di-all-time::before { content:" · "; }
+.period-short,.dh-letter { display:none; }
+#workspace-main .di-metrics .di-card.di-metric { border:0; border-radius:0; box-shadow:none; min-width:0; }
+#workspace-main .rhythm-row .habit-gauge { width:44px; }
+.rhythm-label span { display:flex; gap:4px; align-items:center; }
+.rhythm-label i { width:12px; height:12px; border-radius:4px; background:var(--dw-surface-sunken); }
+.rhythm-label i:nth-child(2) { background:var(--dw-primary-soft); }
+.rhythm-label i:last-child { background:var(--dw-primary); }
+#workspace-main .rhythm span:last-child,
+#workspace-main .rhythm-week span:last-child b { outline:1px dashed #f6d29b; }
+#workspace-main .ds-window { border-radius:8px; overflow:hidden; }
+#workspace-main .ds-mini img { width:100%; height:100%; object-fit:cover; }
+#workspace-main h1 { letter-spacing:-.7px; line-height:42px; font-size:36px; }
+#workspace-main :is(.di-section-title,.df-section-title,.ds-card h2) { font-size:18px; line-height:24px; font-weight:600; letter-spacing:-.2px; }
+#workspace-main :is(.di-card,.df-card,.ds-card) { border-radius:20px; padding:16px; }
+#workspace-main .dh-grid .dh-card { padding:16px; border-radius:16px; }
+@media (max-width:767px) {
+  .period-long,.dh-weekday { display:none; }
+  .period-short { display:inline; }
+  .dh-letter { display:block; }
+  #workspace-main h1 { font-size:28px; line-height:34px; letter-spacing:-.5px; }
+  #workspace-main .dh-grid .dh-card { border-radius:0; box-shadow:none; }
+  #workspace-main .dh-grid { overflow:hidden; }
+  #workspace-main .day-page .daily-banner h1 { font-size:28px; line-height:34px; letter-spacing:-.5px; }
+  #workspace-main .di-metrics .di-card.di-metric { padding:12px; }
+  #workspace-main .di-metrics .di-card .di-metric-icon { display:flex; align-items:center; width:20px; height:20px; }
+  #workspace-main .dw-insights .di-toolbar { gap:8px; }
+  #workspace-main .di-toolbar .di-periods { width:auto; }
+  #workspace-main .di-toolbar .di-periods button { padding:8px 16px; }
+  #workspace-main .ds-window { height:56px; }
+  .app-shell .topbar .topbar-right :is(.find-button,.dock-profile) { width:36px; height:36px; min-width:36px; }
+}
+@media (max-width:360px) {
+  #workspace-main .rhythm-row .habit-gauge { width:40px; }
+  #workspace-main .dh-grid .dh-card .dh-day .dh-date { width:24px; height:24px; }
+  #workspace-main :is(.di-card,.df-card,.ds-card,.dh-grid .dh-card) { padding:12px; }
+  .app-shell .topbar .topbar-right :is(.find-button,.dock-profile) { width:32px; height:32px; min-width:32px; }
+  .app-shell .topbar .mobile-menu-button svg { width:28px; height:28px; }
+}
+@media (min-width:1200px) {
+  .app-shell .app-right .main-view { width:100%; max-width:1280px; margin-inline:auto; padding:16px 24px; }
+  .app-shell .topbar { padding-inline:24px; }
+  .app-shell .topbar .find-button { width:208px; }
+  #workspace-main .day-page .daily-banner { grid-template-columns:minmax(0,7fr) minmax(0,5fr); }
+}
+@media (min-width:1536px) {
+  .app-shell .sidebar { width:288px; min-width:288px; }
+  .app-shell .app-right .main-view { max-width:1600px; padding:24px 40px; }
+  .app-shell .topbar { padding-inline:40px; }
+  .app-shell .topbar .find-button { width:288px; }
+  #workspace-main .day-page .daily-banner { grid-template-columns:repeat(2,minmax(0,1fr)); min-height:300px; }
+  #workspace-main .day-page .daily-banner .dw-living-landscape { width:52%; }
+  #workspace-main .dw-habits .dh-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+#workspace-main .task-list-options .list-actions {
+  border-radius:20px;
+  padding:12px 16px;
+  gap:12px;
+}

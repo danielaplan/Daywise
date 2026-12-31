@@ -1,3 +1,4 @@
+
 import { detectDeviceTimezone } from "../types/daywise";
 import { useActionDialog } from './ActionDialog'
 import {
@@ -15,7 +16,8 @@ import {
 
 import "./SettingsPage.css";
 import { useAppearance } from "../lib/appearance";
-import { LandscapeMotionToggle } from "./LivingLandscape";
+import { WeatherPreferences, WeatherAnimationToggle, WeatherToggle } from "./LocalWeather";
+import { LandscapeMotionToggle, SolarLocation } from "./LivingLandscape";
 
 // ==========================================
 // TYPES
@@ -28,6 +30,7 @@ type SettingsRecord = {
 };
 
 type SettingsPageProps = {
+  userId: string;
   name: string;
 
   onPreferences: (
@@ -189,6 +192,7 @@ async function readSettings():
 // ==========================================
 
 export default function SettingsPage({
+  userId,
   name,
   onPreferences,
   onSignOut,
@@ -197,7 +201,7 @@ export default function SettingsPage({
 }: SettingsPageProps) {
 
   const { confirm } = useActionDialog()
-  const { appearance, setAppearance, persistent } = useAppearance();
+  const { appearance, setAppearance, material, setMaterial, persistent } = useAppearance();
   const [record, setRecord] =
     useState<SettingsRecord | null>(null);
 
@@ -555,7 +559,7 @@ export default function SettingsPage({
                 : "Unable to confirm the save. "
             ) +
             message +
-            " Reload latest before retrying.",
+            " Reload settings before retrying.",
         });
       }
 
@@ -592,17 +596,7 @@ export default function SettingsPage({
     <section className="dw-settings">
 
       <header className="ds-header">
-        <div>
-          <p className="ds-eyebrow">
-            YOUR PRIVATE WORKSPACE
-          </p>
-
-          <h1>Settings</h1>
-
-          <p className="ds-muted">
-            Personalize your Daywise experience.
-          </p>
-        </div>
+        <h1>Settings</h1>
 
         <button
           type="button"
@@ -614,7 +608,7 @@ export default function SettingsPage({
           }
           onClick={reloadSettings}
         >
-          Reload latest
+          Reload settings
         </button>
       </header>
 
@@ -634,6 +628,78 @@ export default function SettingsPage({
         </div>
       )}
 
+      <div className="ds-columns">
+        <section className="ds-card ds-personal">
+          <h2>Appearance</h2>
+          <p className="ds-muted" role="status">{persistent
+            ? "Changes apply immediately in this browser."
+            : "Browser storage is unavailable. Changes may reset on refresh."}</p>
+          <fieldset className="ds-themes">
+            <legend>Theme</legend>
+            <div className="ds-choices">
+              {(["light", "dark", "system"] as const).map(mode => (
+                <label key={mode} className="ds-choice">
+                  <input type="radio" name="ds-theme" value={mode}
+                    checked={appearance === mode} onChange={() => setAppearance(mode)} />
+                  <span className="ds-window" aria-hidden="true">
+                    {(mode === "system" ? ["light", "dark"] : [mode]).map(tone => (
+                      <span key={tone} className={`ds-mini ds-mini-${tone}`}>
+                        <img alt="" src={`${import.meta.env.BASE_URL}landscape/stitch-${tone}.png`} />
+
+                      </span>
+                    ))}
+                  </span>
+                  <span className="ds-choice-label">
+                    {mode === "system" ? "System" : mode === "dark" ? "Dark" : "Light"}
+                    {appearance === mode && <Icon name="check" size={16} />}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset className="ds-themes ds-materials">
+            <legend>Interface style</legend>
+            <div className="ds-choices">
+              {(["standard", "glass"] as const).map(style => (
+                <label key={style} className="ds-choice">
+                  <input type="radio" name="ds-material" value={style}
+                    checked={material === style} onChange={() => setMaterial(style)} />
+                  <span className={`ds-material-preview ds-material-${style}`} aria-hidden="true">
+                    <span />
+                  </span>
+                  <span className="ds-choice-label">
+                    {style === "glass" ? "Liquid glass" : "Standard"}
+                    {material === style && <Icon name="check" size={16} />}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="ds-muted ds-transparency-note">Your display settings limit transparency.</p>
+          </fieldset>
+          <h3>My Day banner</h3>
+          <div className="ds-field ds-options">
+            <div className="ds-option">
+              <img alt="" src={`${import.meta.env.BASE_URL}landscape/evening-light-static.svg`} />
+              <LandscapeMotionToggle />
+              <p className="ds-muted">Pause motion and keep local time.</p>
+            </div>
+
+<div className="ds-option">
+              <span className="ds-sample ds-temperature" aria-hidden="true">26°</span>
+              <WeatherToggle userId={userId} />
+              <p className="ds-muted">Show the forecast in the corner. Turning it off clears the saved weather location.</p>
+            </div>
+            <div className="ds-option">
+              <span className="ds-sample ds-rain" aria-hidden="true" />
+              <WeatherAnimationToggle userId={userId} />
+              <p className="ds-muted">Add clouds, rain and snow to the landscape. The forecast works either way.</p>
+            </div>
+            <WeatherPreferences userId={userId} />
+
+<SolarLocation />
+          </div>
+        </section>
+        <div className="ds-secondary">
       {/* ACCOUNT */}
 
       <section className="ds-card">
@@ -670,24 +736,6 @@ export default function SettingsPage({
 
       </section>
 
-      <section className="ds-card">
-        <h2>Appearance</h2>
-        <p className="ds-muted">Choose how Daywise looks in this browser. Changes apply immediately.</p>
-        <div className="ds-field">
-          <label htmlFor="ds-appearance">Theme</label>
-          <select id="ds-appearance" value={appearance} onChange={(event) => {
-            const value = event.target.value;
-            if (value === "light" || value === "dark" || value === "system") setAppearance(value);
-          }}>
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-          <LandscapeMotionToggle />
-          <p className="ds-muted" role="status">{persistent ? "Saved on this browser, independently of workspace preferences." : "Browser storage is unavailable. This choice may reset on refresh."}</p>
-        </div>
-      </section>
-
       {/* WORKSPACE PREFERENCES */}
 
       <section
@@ -698,11 +746,6 @@ export default function SettingsPage({
         <h2>
           Workspace preferences
         </h2>
-
-        <p className="ds-muted">
-          Choose how Daywise organizes
-          your dates and calendar.
-        </p>
 
         {loading ? (
 
@@ -812,9 +855,7 @@ export default function SettingsPage({
               )}
 
               <p className="ds-muted">
-                This affects daily task dates,
-                habit check-ins, calendar dates,
-                and activity reports.
+                Sets the day for tasks, habits, Planner and reports.
               </p>
 
             </div>
@@ -823,37 +864,22 @@ export default function SettingsPage({
 
             <div className="ds-field">
 
-              <label htmlFor="ds-week-start">
-                First day of the week
-              </label>
-
-              <select
-                id="ds-week-start"
-                value={weekStart}
-                disabled={
-                  busy ||
-                  !ready
-                }
-                onChange={(event) =>
-                  setWeekStart(
-                    Number(
-                      event.target.value
-                    )
-                  )
-                }
-              >
-                {WEEKDAYS.map((day) => (
-                  <option
-                    key={day.value}
-                    value={day.value}
-                  >
-                    {day.label}
-                  </option>
-                ))}
-              </select>
+              <fieldset className="ds-week-select" disabled={busy || !ready}>
+                <legend>First day of the week</legend>
+                <div className="ds-week-buttons">
+                  {WEEKDAYS.map(day => (
+                    <label key={day.value} title={day.label}>
+                      <input type="radio" name="ds-week-start" value={day.value}
+                        aria-label={day.label} checked={weekStart === day.value}
+                        onChange={() => setWeekStart(day.value)} />
+                      <span>{day.short}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
 
               <p className="ds-muted">
-                Calendar week preview
+                Planner week preview
               </p>
 
               <div className="ds-week-preview">
@@ -875,11 +901,6 @@ export default function SettingsPage({
                   )
                 )}
               </div>
-
-              <p className="ds-muted">
-                This determines the first
-                column of your Planner calendar.
-              </p>
             </div>
 
             <div className="ds-separator" />
@@ -1010,6 +1031,9 @@ export default function SettingsPage({
         </div>
 
       </section>
+
+        </div>
+      </div>
 
       <p className="ds-footer">
         Daywise · Your day. Your priorities.

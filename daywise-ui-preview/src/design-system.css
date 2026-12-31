@@ -29,6 +29,11 @@
 body {
   background: var(--dw-canvas);
   color: var(--dw-text);
+  caret-color: var(--dw-primary);
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 button,
@@ -108,9 +113,10 @@ summary:focus-visible {
   .di-header,
   .ds-header
 ) {
-  align-items: flex-end;
-  gap: var(--dw-space-4);
-  margin-bottom: var(--dw-space-6);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--dw-space-3);
+  margin-bottom: var(--dw-space-4);
 }
 
 .main-view :is(
@@ -129,8 +135,7 @@ summary:focus-visible {
   line-height: 1.18;
   letter-spacing: -.04em;
 
-  margin-top: 6px;
-  margin-bottom: 7px;
+  margin: 0;
 }
 
 
@@ -174,7 +179,7 @@ summary:focus-visible {
   .md-summary-caption,
   .md-summary-message
 ) {
-  color: var(--dw-text-muted);
+  color: var(--dw-helper-text, var(--dw-text-muted));
 
   font-size: var(--dw-caption-size);
   line-height: 1.65;
@@ -183,7 +188,7 @@ summary:focus-visible {
 .main-view .dw-vault__intro p:not(
   .dw-vault__eyebrow
 ) {
-  color: var(--dw-text-muted);
+  color: var(--dw-helper-text, var(--dw-text-muted));
   font-size: var(--dw-caption-size);
   line-height: 1.65;
 }
@@ -191,7 +196,7 @@ summary:focus-visible {
 .main-view :is(
   .section-heading h2,
   .planner-section-head h2,
-  .dh-card h3,
+  .dh-card h2,
   .df-section-title,
   .di-section-title,
   .ds-card h2,
@@ -234,8 +239,8 @@ summary:focus-visible {
   .dw-vault__notemeta,
   .dw-vault__listhead span
 ) {
-  color: var(--dw-text-muted);
-  font-size: 12px;
+  color: var(--dw-helper-text, var(--dw-text-muted));
+  font-size: var(--dw-caption-size);
   line-height: 1.6;
 }
 
@@ -245,8 +250,6 @@ summary:focus-visible {
 .main-view :is(
   .progress-big,
   .dh-number,
-  .df-clock,
-  .focus-clock,
   .di-value,
   .md-habit-count,
   .planner-stats strong
@@ -322,16 +325,16 @@ summary:focus-visible {
 }
 
 
-/* Maintain the signature indigo Focus card */
+/* Maintain the signature forest-green Focus card (removed legacy indigo gradient) */
 
 .main-view .focus-preview {
   border-radius: var(--dw-radius-card);
 
-  background: linear-gradient(
-    145deg,
-    #344886,
-    var(--dw-primary)
-  );
+  background: radial-gradient(
+    ellipse at top right,
+    var(--dw-focus-panel-light),
+    transparent 68%
+  ), var(--dw-focus-panel);
 }
 
 
@@ -538,7 +541,7 @@ summary:focus-visible {
 ):focus {
   border-color: var(--dw-primary);
 
-  outline: 2px solid var(--dw-primary);
+  outline: 2px solid var(--dw-focus-ring);
   outline-offset: 1px;
 }
 
@@ -575,8 +578,15 @@ summary:focus-visible {
   .dw-vault__search
 ):focus-within {
   border-color: var(--dw-primary);
-  outline: 2px solid var(--dw-primary);
+}
+
+/* Draw a single ring around the grouped field. The clear button keeps its own. */
+.main-view :is(.toolbar-search, .toolbar-select, .dw-vault__search):has(> :is(input,select):focus-visible) {
+  outline: 2px solid var(--dw-focus-ring);
   outline-offset: 2px;
+}
+.app-shell .main-view :is(.toolbar-search, .toolbar-select, .dw-vault__search) > :is(input,select):focus-visible {
+  outline: none;
 }
 
 
@@ -649,7 +659,7 @@ summary:focus-visible {
 .main-view .dh-check:not(.checked) {
   background: var(--dw-primary-soft);
   color: var(--dw-primary);
-  border-color: var(--dw-info-border);
+  border-color: var(--dw-primary);
 }
 
 .main-view .dh-date.checked {
@@ -689,13 +699,7 @@ summary:focus-visible {
   color: var(--dw-primary);
 }
 
-.main-view .df-ring circle:first-of-type {
-  stroke: var(--dw-compat-color-105);
-}
 
-.main-view .df-ring circle:last-of-type {
-  stroke: var(--dw-primary);
-}
 
 
 /* ==============================================
@@ -709,7 +713,6 @@ summary:focus-visible {
   .notice-banner,
   .inline-error,
   .dw-vault__notice,
-  .dh-message,
   .df-notice,
   .di-error,
   .ds-notice
@@ -727,7 +730,6 @@ summary:focus-visible {
 
 .app-shell :is(
   .dw-vault__notice,
-  .dh-message,
   .df-notice,
   .ds-notice.info
 ) {
@@ -742,6 +744,7 @@ summary:focus-visible {
 
 .app-shell :is(
   .notice-banner:not(.notice-error):not(.notice-warning),
+  .dh-message:not(.error),
   .dw-vault__notice--success,
   .ds-notice.success
 ) {
@@ -877,7 +880,7 @@ summary:focus-visible {
 /* Visible focus on the dark Focus card */
 
 .main-view .md-focus-button:focus-visible {
-  outline-color: var(--dw-compat-color-106);
+  outline-color: var(--dw-focus-panel-text);
 }
 
 
@@ -922,8 +925,8 @@ summary:focus-visible {
     .di-header,
     .ds-header
   ) {
-    flex-wrap: wrap;
-    margin-bottom: 20px;
+    align-items: center;
+    margin-bottom: 14px;
   }
 
   .main-view :is(
@@ -961,9 +964,6 @@ summary:focus-visible {
     overflow-wrap: anywhere;
   }
 
-  .main-view .di-chart-label {
-    font-size: 9px;
-  }
 
   .main-view .ds-card {
     max-width: 100%;
@@ -1014,19 +1014,237 @@ summary:focus-visible {
    17. REDUCED MOTION
    ============================================== */
 
-@media (prefers-reduced-motion: reduce) {
-
-  .app-shell button,
-  .sidebar,
-  .progress-track > div,
-  .md-focus-progress > span,
-  .df-ring circle {
-    transition: none !important;
-  }
-
+/* Modern Organic tactile overrides — retains LivingLandscape / .day-hero untouched. */
+.app-shell :is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-danger-ghost,
+  .dw-vault__primary,
+  .dw-vault__secondary,
+  .dh-primary,
+  .dh-secondary,
+  .df-primary,
+  .df-secondary,
+  .di-button
+) {
+  transition:
+    background-color var(--dw-transition),
+    border-color var(--dw-transition),
+    color var(--dw-transition),
+    box-shadow var(--dw-transition),
+    transform var(--dw-transition-fast);
 }
 
+.app-shell :is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-danger-ghost,
+  .dw-vault__primary,
+  .dw-vault__secondary,
+  .dh-primary,
+  .dh-secondary,
+  .df-primary,
+  .df-secondary,
+  .di-button
+):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.app-shell .btn-primary,
+.auth-screen .btn-primary {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%), 0 2px 5px var(--dw-dialog-shadow);
+}
+
+/* Task cards: remove left stripe, rounded corners, soft right-edge severity gradient */
+.main-view .task-card {
+  border-left-width: 1px;
+  border-left-color: var(--dw-border);
+  border-radius: 16px;
+  box-shadow: var(--dw-shadow-card);
+  transition:
+    border-color var(--dw-transition),
+    box-shadow var(--dw-transition),
+    transform var(--dw-transition-fast);
+}
+.main-view .task-card:hover {
+  border-color: var(--dw-input-border);
+  box-shadow: var(--dw-shadow-hover);
+}
+/* Keep priority visible without tinting the whole row. */
+.main-view .task-card-high { --task-priority: var(--dw-priority-high); }
+.main-view .task-card-medium { --task-priority: var(--dw-priority-medium); }
+.main-view .task-card-low { --task-priority: var(--dw-priority-low); }
+.main-view .agenda .task-card {
+  background: var(--dw-surface);
+  border: 1px solid var(--dw-divider);
+  border-inline-start: 3px solid var(--task-priority, var(--dw-divider));
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.main-view :is(.badge-high, .badge-medium, .badge-low) {
+  background: transparent;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Bold, proper circular check/uncheck button */
+.main-view .task-checkbox {
+  width: 24px;
+  height: 24px;
+  border-width: 2px;
+  border-radius: 50%;
+  border-color: var(--dw-input-border);
+  background: var(--dw-surface);
+  transition:
+    background-color var(--dw-transition),
+    border-color var(--dw-transition),
+    color var(--dw-transition),
+    transform var(--dw-transition-fast);
+}
+.main-view .task-checkbox:hover:not(.is-checked) {
+  border-color: var(--dw-primary);
+  background: var(--dw-primary-soft);
+  color: var(--dw-primary);
+}
+.main-view .task-checkbox:active { transform: scale(0.88); }
+.main-view .task-checkbox.is-checked {
+  background: var(--dw-primary);
+  border-color: var(--dw-primary);
+  color: var(--dw-on-primary);
+}
+
+/* Prominent sidebar Tasks count badge */
+.sidebar-nav em,
+.sidebar-nav button.active em {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  border-radius: var(--dw-radius-pill);
+  background: var(--dw-primary);
+  color: var(--dw-on-primary);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--dw-primary) 26%, transparent);
+}
+
+/* Slightly larger workspace navigation & body type */
+.sidebar-nav button,
+.sidebar-settings {
+  font-size: 14.5px;
+}
+.sidebar .nav-group-label,
+.sidebar-lists-header {
+  font-size: 11px;
+}
+
+/* Soft sage input wells */
+.app-shell :is(.field input, .field textarea, .field select, .ds-field input, .ds-field select) {
+  border-radius: 14px;
+  background: var(--dw-surface-soft);
+  border-color: transparent;
+  transition: background-color var(--dw-transition), border-color var(--dw-transition), box-shadow var(--dw-transition);
+}
+.app-shell :is(.field input, .field textarea, .field select, .ds-field input, .ds-field select):hover {
+  border-color: var(--dw-primary);
+}
+.app-shell :is(.field input, .field textarea, .field select, .ds-field input, .ds-field select):focus {
+  background: var(--dw-surface);
+  border-color: var(--dw-primary);
+  box-shadow: none;
+}
+.app-shell :is(.field input, .field textarea, .field select, .ds-field input, .ds-field select):focus-visible {
+  outline: 2px solid var(--dw-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Alerts & Notifications: larger background-free solid icons */
+.app-shell .notice-banner {
+  border-radius: 14px;
+  padding: 13px 15px;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.app-shell .notice-banner > svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+/* Confirm dialog: centered, enlarged background-free icon */
+.app-shell .confirm-dialog {
+  text-align: center;
+  border-radius: 24px;
+  padding: 30px 26px 24px;
+  width: min(396px, calc(100vw - 32px));
+}
+.app-shell .confirm-dialog .dialog-symbol {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--dw-primary);
+  margin: 0 auto 14px;
+}
+.app-shell .confirm-dialog .dialog-symbol.danger {
+  background: transparent;
+  color: var(--dw-danger);
+}
+.app-shell .confirm-dialog .dialog-symbol svg {
+  width: 38px;
+  height: 38px;
+}
+.app-shell .confirm-dialog .dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Empty-state icon: clean background-free silhouette matching dialogs & alerts */
+.main-view .empty-state .empty-symbol {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--dw-primary);
+  margin-bottom: 14px;
+}
+.main-view .empty-state .empty-symbol svg {
+  width: 38px;
+  height: 38px;
+}
 
 /* ==============================================
    END OF DAYWISE DESIGN SYSTEM
    ============================================== */
+
+/* Shared interaction states live here. tokens.css owns color and timing,
+   App.css owns layout, field.css owns shell spacing. Component styles own
+   local motion (timer digits, landscape, palette and task completion).
+   Toast expiry stays on its JS timer, independent of CSS motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+
+  button, input, select, textarea,
+  .sidebar, .completed-toggle svg, .day-meter div,
+  .progress-track > div, .md-focus-progress > span,
+  .main-view .task-card {
+    transition: none !important;
+  }
+
+  .app-shell button:active:not(:disabled),
+  .action-buttons button:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  /* Keep loading text, disabled states and the refresh icon visible. */
+  .loading-spinner, .rotating { animation: none !important; }
+}

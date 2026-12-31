@@ -1,4 +1,10 @@
 export type Priority = 'high' | 'medium' | 'low'
+
+export const priorityLabels: Record<Priority, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+}
 export type TaskStatus = 'open' | 'completed'
 
 export type DaywiseTask = {
@@ -68,14 +74,16 @@ export function dateInTimeZone(timezone: string, date: Date = new Date()): strin
   return `${value('year')}-${value('month')}-${value('day')}`
 }
 
-export function formatDate(date: string | null): string {
+export function formatDate(date: string | null, relativeTo?: string): string {
   if (!date) return 'Not set'
   // Interpret date-only fields as calendar dates, not as instants.
   const [year, month, day] = date.split('-').map(Number)
   if (!year || !month || !day) return date
   const stable = new Date(Date.UTC(year, month - 1, day, 12))
   return new Intl.DateTimeFormat('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    month: 'short', day: 'numeric',
+    year: relativeTo?.slice(0, 4) === date.slice(0, 4) ? undefined : 'numeric',
+    timeZone: 'UTC',
   }).format(stable)
 }
 
